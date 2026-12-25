@@ -1,0 +1,22 @@
+{
+  "example": "matchbox-rally/screw",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_SCREW", "size": [7, 7] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [6, 6],
+  "size": [7, 7],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [236, 245] },
+  "colours": {
+    "k": { "$color": "#160a07", "name": "ink" },
+    "g": { "$color": "#f5c445", "name": "brassGold" },
+    "y": { "$color": "#ffeb82", "name": "brassBright" },
+    "d": { "$color": "#94611d", "name": "brassDark" },
+    "b": { "$color": "#5e3b12", "name": "brassDeep" }
+  },
+  "notes": {}
+}

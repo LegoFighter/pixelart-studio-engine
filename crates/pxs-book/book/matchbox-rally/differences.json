@@ -1,0 +1,9 @@
+{
+  "workbench-background": {
+    "pixels": 46743,
+    "distance": 1,
+    "also": [{ "pixels": 47184, "distance": 1 }, { "pixels": 45854, "distance": 1 }],
+    "primitives": ["picture: 256 levels a channel"],
+    "why": "The original multiplies every pixel of the wood by the lamp's light, a fraction from 1.12 at the top left to 0.90 at the bottom right, while it copies the tile, for the whole screen in every frame, and rounds once. The example keeps the lamp in two pictures: the tile stored at the lamp's full light, and a map of the light multiplied over it (gfx.blend(\"multiply\")). A picture has 256 levels a channel and none above white, so the lit tile and the light are each rounded before they meet: a little more than half of the pixels end one level off, none more. The runtime can draw the bench as the original does: one gfx.pixel for every pixel of the screen, the tile's colour with the light as its fraction, added onto black, is the same in every pixel of all three calls; that is 82,944 calls a frame, measured in a release build at 16 ms a frame on a layer under the top and 68 ms on the top layer, against 0.9 ms for the two pictures, so the example stays with the pictures. Grain, knots, seams, moulding and floor are exact."
+  }
+}

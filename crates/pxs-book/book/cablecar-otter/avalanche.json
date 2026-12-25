@@ -1,0 +1,40 @@
+{
+  "example": "cablecar-otter/avalanche",
+  "kind": "function",
+  "function": "drawAvalanche",
+  "params": ["wallScreenX", "time"],
+  "calls": [[118.4, 2.366666666666663], [-18.919999999999874, 2.366666666666663]],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [0, 12],
+  "size": [166, 204],
+  "also": [
+    { "calls": [[60.5, 11.31]], "at": [0, 12], "size": [114, 204], "picture": "avalanche.2.png" },
+    { "calls": [[-3.2, 5.5]], "at": [0, 20], "size": [44, 196], "picture": "avalanche.3.png" },
+    {
+      "calls": [[-18.919999999999874, 2.366666666666663]],
+      "at": [1, 36],
+      "size": [19, 171],
+      "picture": "avalanche.4.png"
+    },
+    { "calls": [[60.5, -2.31]], "at": [0, 12], "size": [114, 204], "picture": "avalanche.5.png" },
+    {
+      "calls": [[-18.919999999999874, -1.6333333333333333]],
+      "at": [0, 33],
+      "size": [14, 60],
+      "picture": "avalanche.6.png"
+    },
+    { "calls": [[-40.2, -0.775]], "at": [0, 39], "size": [13, 159], "picture": "avalanche.7.png" }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [967, 1032] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["iceBright", "skyMist", "snowCream", "snowDeep", "snowLight", "snowPure", "snowShade"] },
+    "outside": ["SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 41, "circle": 88, "px": 5 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

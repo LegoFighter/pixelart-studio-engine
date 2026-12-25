@@ -1,0 +1,68 @@
+{
+  "example": "matchbox-rally/snap-wave",
+  "kind": "function",
+  "function": "drawSnapWave",
+  "params": ["wx", "wy", "angle", "lifeRatio", "camX", "camY"],
+  "calls": [
+    [
+      247.7101107920477,
+      325.05611357181647,
+      0.9463216152781266,
+      0.9358974358974359,
+      70.89487526625791,
+      143.9999784410708
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [169, 173],
+  "size": [10, 8],
+  "also": [
+    {
+      "calls": [
+        [
+          355.38563576844683,
+          284.51270713683914,
+          -0.3400000000000002,
+          0.9358974358974359,
+          205.16568507032383,
+          143.089467580318
+        ]
+      ],
+      "at": [142, 138],
+      "size": [6, 11],
+      "picture": "snap-wave.2.png"
+    },
+    {
+      "calls": [
+        [
+          333.45654879803647,
+          36.690472568497945,
+          2.609411166633968,
+          0.7435897435897436,
+          96.92119636692235,
+          2.6085031999049932e-12
+        ]
+      ],
+      "at": [239, 26],
+      "size": [10, 14],
+      "picture": "snap-wave.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1426, 1449] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["bandAmber", "bandGold", "bandHot"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "px": 22 },
+  "notes": { "px at a fraction (the surface rounds, gfx.pixel floors)": 22 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 394,
+    "index": [27],
+    "also": [0, 387]
+  }
+}

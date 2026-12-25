@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A game's save file of the pixelart.studio Engine (crates/pxs-pxge/FORMAT.md): known by its ending and by its
+     first eight bytes. install.sh puts this into the user's MIME database. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-pixelart-studio-game">
+    <comment>pixelart.studio game</comment>
+    <comment xml:lang="de">pixelart.studio-Spiel</comment>
+    <icon name="application-x-pixelart-studio-game"/>
+    <glob pattern="*.pxge"/>
+    <magic priority="60">
+      <match type="string" offset="0" value="PXGE\r\n\032\n"/>
+    </magic>
+  </mime-type>
+</mime-info>

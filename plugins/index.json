@@ -1,0 +1,241 @@
+{
+  "format": 1,
+  "rules": {
+    "reserved": [
+      "all",
+      "categories",
+      "check",
+      "index",
+      "installed",
+      "new",
+      "official",
+      "ours",
+      "plugins",
+      "search",
+      "store",
+      "withdrawn"
+    ],
+    "refused_exec": [
+      "sh",
+      "bash",
+      "dash",
+      "zsh",
+      "fish",
+      "ksh",
+      "mksh",
+      "csh",
+      "tcsh",
+      "ash",
+      "busybox",
+      "nu",
+      "elvish",
+      "xonsh",
+      "cmd",
+      "command",
+      "powershell",
+      "pwsh",
+      "python",
+      "pypy",
+      "py",
+      "node",
+      "nodejs",
+      "deno",
+      "bun",
+      "perl",
+      "ruby",
+      "lua",
+      "luajit",
+      "php",
+      "tclsh",
+      "wish",
+      "osascript",
+      "wscript",
+      "cscript",
+      "mshta",
+      "java",
+      "javaw",
+      "awk",
+      "gawk",
+      "mawk",
+      "nawk",
+      "make",
+      "gmake",
+      "env",
+      "xargs",
+      "find",
+      "nohup",
+      "timeout",
+      "nice",
+      "setsid",
+      "sudo",
+      "su",
+      "doas",
+      "pkexec",
+      "runas",
+      "start",
+      "open",
+      "xdg-open",
+      "rundll32",
+      "wsl"
+    ],
+    "files": {
+      "README.md": 32768,
+      "manifest.json": 16384,
+      "plugin.lua": 262144
+    }
+  },
+  "categories": [
+    {
+      "id": "stores",
+      "name": "Stores",
+      "about": "Upload your game to a store such as itch.io or Steam."
+    },
+    {
+      "id": "hosting",
+      "name": "Upload and hosting",
+      "about": "Put the export on a server or a web host of your own."
+    },
+    {
+      "id": "packaging",
+      "name": "Packaging and signing",
+      "about": "Wrap the export as an installer or sign it for a platform."
+    },
+    {
+      "id": "notify",
+      "name": "Notifying",
+      "about": "Tell your team or your players that a new build is there."
+    },
+    {
+      "id": "checks",
+      "name": "Checks and reports",
+      "about": "Look over the finished export and write down what was built."
+    }
+  ],
+  "plugins": [
+    {
+      "id": "itch-butler",
+      "name": "itch.io upload",
+      "version": "1.0.0",
+      "kind": "publish",
+      "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. Install butler and log in once (butler login) or set BUTLER_API_KEY.",
+      "author": "pixelart.studio",
+      "ours": true,
+      "licence": "LicenseRef-pixelart-studio-Engine",
+      "category": "stores",
+      "targets": [
+        "linux-x86_64",
+        "linux-aarch64",
+        "windows-x86_64",
+        "macos",
+        "web"
+      ],
+      "permissions": {
+        "exec": [
+          "butler"
+        ],
+        "env": [
+          "BUTLER_API_KEY"
+        ]
+      },
+      "settings": [
+        {
+          "key": "target",
+          "label": "itch.io project (user/game)",
+          "required": true,
+          "example": "someone/moon-garden"
+        },
+        {
+          "key": "channel",
+          "label": "Channel",
+          "default": "{target}"
+        }
+      ],
+      "entry": "plugin.lua",
+      "sha256": "49d274be050ee6b9084df1aec3a44f93b4d279ff3636cbc0ac153e1e00dae05f",
+      "file_list": [
+        {
+          "path": "README.md",
+          "sha256": "9e4165de1b4a0381290b77d070d73ab24c13081596dd65c190ed4f727d8a9de9",
+          "size": 1019
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "15ac29463ae41fe2608f20f70de6e9ae7d55835c7e64cef9e2188bc9567b90e8",
+          "size": 933
+        },
+        {
+          "path": "plugin.lua",
+          "sha256": "49d274be050ee6b9084df1aec3a44f93b4d279ff3636cbc0ac153e1e00dae05f",
+          "size": 1014
+        }
+      ]
+    },
+    {
+      "id": "steamworks",
+      "name": "Steam upload (stub)",
+      "version": "0.1.0",
+      "kind": "publish",
+      "about": "Writes the app build script for SteamPipe and runs steamcmd with it. A stub: depot layout, launch options and the Steamworks SDK in the game are not done yet. Needs your Steamworks partner account and steamcmd.",
+      "author": "pixelart.studio",
+      "ours": true,
+      "licence": "LicenseRef-pixelart-studio-Engine",
+      "category": "stores",
+      "targets": [
+        "linux-x86_64",
+        "windows-x86_64",
+        "macos"
+      ],
+      "permissions": {
+        "exec": [
+          "steamcmd"
+        ],
+        "env": []
+      },
+      "settings": [
+        {
+          "key": "app_id",
+          "label": "Steam App ID",
+          "required": true,
+          "example": "480"
+        },
+        {
+          "key": "steam_user",
+          "label": "Steam build account",
+          "required": true,
+          "example": "moon_garden_build"
+        },
+        {
+          "key": "depot_id",
+          "label": "Depot ID",
+          "required": true,
+          "example": "481"
+        },
+        {
+          "key": "branch",
+          "label": "Branch to set live (empty: none)",
+          "default": ""
+        }
+      ],
+      "entry": "plugin.lua",
+      "sha256": "1d14340f4f354003a00e51f576d6ff735677da417578232756ba9a91188c39c5",
+      "stub": true,
+      "file_list": [
+        {
+          "path": "README.md",
+          "sha256": "5f817a70e5ff2305128447f1aec6efe806e6459a9cbf87e0b1db998794461077",
+          "size": 1163
+        },
+        {
+          "path": "manifest.json",
+          "sha256": "ea6047f7ba5a9a8b67793cedb91ad576c2f672779e82789a582d600c75bfb9e5",
+          "size": 1191
+        },
+        {
+          "path": "plugin.lua",
+          "sha256": "1d14340f4f354003a00e51f576d6ff735677da417578232756ba9a91188c39c5",
+          "size": 1186
+        }
+      ]
+    }
+  ]
+}

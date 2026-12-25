@@ -1,0 +1,17 @@
+[package]
+name = "pxs-export"
+description = "Exports games made with the pixelart.studio Engine, and runs store plugins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pxs-api = { path = "../pxs-api", default-features = false }
+pxs-runtime = { path = "../pxs-runtime" }
+serde.workspace = true
+serde_json.workspace = true
+mlua.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"

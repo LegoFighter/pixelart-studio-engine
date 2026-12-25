@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# The runtime and the player that go into every export depend on no other crate of this repo: not on the editor's
+# crates, and not on the book of examples the editor carries.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for c in pxs-runtime pxs-player; do
+  if cargo tree -p $c --prefix none -e normal | grep -E '^pxs-(api|export|editor|book) ' ; then
+    echo "check-deps: $c depends on a crate it must not"; exit 1
+  fi
+done
+echo "check-deps: the runtime and the player stand alone"

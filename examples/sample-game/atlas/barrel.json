@@ -1,0 +1,23 @@
+{
+  "name": "Barrel",
+  "kind": "prop",
+  "tags": [
+    "prop",
+    "iso"
+  ],
+  "cell": [
+    22,
+    24
+  ],
+  "anchor": [
+    11,
+    17
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 1,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

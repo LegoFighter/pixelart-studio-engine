@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="player.css">
+<script type="module" src="player.js"></script>
+</head>
+<body>
+<main class="pxs" data-pxs-game>
+  <div class="stage">
+    <canvas aria-label="{{TITLE}}"></canvas>
+    <button class="gate" type="button" hidden>Click to play</button>
+    <button class="resume" type="button" aria-label="Go on" title="Go on" hidden><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M2 1h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2z"/></svg></button>
+  </div>
+  <div class="touch" hidden>
+    <div class="dpad" role="group" aria-label="Move"><span class="arm up"></span><span class="arm left"></span><span class="arm right"></span><span class="arm down"></span><span class="knob"></span></div>
+    <div class="acts">
+      <button type="button" class="round back" data-key="escape" aria-label="Back">B</button>
+      <button type="button" class="round act" data-key="space" aria-label="Action">A</button>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="bar" role="toolbar" aria-label="Game">
+      <button type="button" class="mute" aria-pressed="false" aria-label="No sound" title="No sound"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M4 1h1v7h-1v-1h-1v-1h-2v-3h2v-1h1z"/><path class="waves" d="M6 3h1v3h-1zM7 2h1v1h-1zM8 3h1v3h-1zM7 6h1v1h-1z"/></svg></button>
+      <button type="button" class="restart" aria-label="From the start" title="From the start"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M3 1h4v1h1v4h-1v1h-4v1h-1v-1h-1v-1h1v-1h1v1h3v-3h-3v1h-1v-1h-1v-1h1v-1h1z"/></svg></button>
+    </div>
+    <p class="said" role="status"></p>
+    <p class="keys">Arrows or WASD move · Space or Z acts · Esc goes back</p>
+    <p class="made">Made with the <a href="https://pixelart.studio/engine" target="_blank" rel="noopener">pixelart.studio Engine</a></p>
+  </div>
+</main>
+</body>
+</html>

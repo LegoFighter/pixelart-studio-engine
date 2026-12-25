@@ -1,0 +1,108 @@
+name=backdrops-0 model=ops-backdrops w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-0.37 model=ops-backdrops t=0.37 w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-0.8 model=ops-backdrops t=0.8 w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-dusk model=ops-backdrops t=0.6 time=dusk lights=true w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-ground-nebula model=ops-backdrops t=0.5 ground=nebula w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-ground-underwater model=ops-backdrops t=0.5 ground=underwater w=320 h=200 ax=160 ay=164 lights_n=3
+name=backdrops-night model=ops-backdrops t=0.2 time=night w=320 h=200 ax=160 ay=164 lights_n=3
+name=cat-familiar-side-walk-0.25 model=cat-familiar-side anim=walk t=0.25 w=40 h=32 ax=20 ay=30 lights_n=0
+name=cat-familiar-side-walk-0.6-flip model=cat-familiar-side anim=walk t=0.6 flip=1 w=40 h=32 ax=19 ay=30 lights_n=0
+name=cricket-pavilion-side model=cricket-pavilion-side w=144 h=104 ax=72 ay=91 lights_n=0
+name=expr-0 model=ops-expr w=160 h=100 ax=80 ay=88 lights_n=0
+name=expr-0.2 model=ops-expr t=0.2 w=160 h=100 ax=80 ay=88 lights_n=0
+name=expr-0.5 model=ops-expr t=0.5 w=160 h=100 ax=80 ay=88 lights_n=0
+name=expr-0.95 model=ops-expr t=0.95 w=160 h=100 ax=80 ay=88 lights_n=0
+name=flying-papers-0 model=flying-papers-side w=64 h=48 ax=32 ay=46 lights_n=0
+name=flying-papers-0.125 model=flying-papers-side t=0.125 w=64 h=48 ax=32 ay=46 lights_n=0
+name=flying-papers-0.5 model=flying-papers-side t=0.5 w=64 h=48 ax=32 ay=46 lights_n=0
+name=flying-papers-0.875 model=flying-papers-side t=0.875 w=64 h=48 ax=32 ay=46 lights_n=0
+name=fx-bolt-0.6 model=ops-fx anim=bolt t=0.6 w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-bolt-dusk-0.7 model=ops-fx anim=bolt t=0.7 time=dusk ramps=hsv w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-0 model=ops-fx anim=burst w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-0.05 model=ops-fx anim=burst t=0.05 w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-0.3 model=ops-fx anim=burst t=0.3 w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-0.55 model=ops-fx anim=burst t=0.55 w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-0.97 model=ops-fx anim=burst t=0.97 w=160 h=112 ax=80 ay=56 lights_n=1
+name=fx-burst-night-flip model=ops-fx anim=burst t=0.4 flip=1 time=night w=160 h=112 ax=79 ay=56 lights_n=1
+name=glow model=ops-glow w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-crop model=ops-glow t=0.2 crop=1 w=90 h=42 ax=42 ay=38 lights_n=0
+name=glow-dusk-hsv-flip model=ops-glow t=0.6 flip=1 time=dusk ramps=hsv w=96 h=80 ax=47 ay=70 lights_n=0
+name=glow-flare-0 model=ops-glow anim=flare w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-flare-0.25 model=ops-glow anim=flare t=0.25 w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-flare-0.5 model=ops-glow anim=flare t=0.5 w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-flare-0.95 model=ops-glow anim=flare t=0.95 w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-flare-night model=ops-glow anim=flare t=0.4 time=night outline=ink w=96 h=80 ax=48 ay=70 lights_n=0
+name=glow-night-0.3 model=ops-glow t=0.3 time=night w=96 h=80 ax=48 ay=70 lights_n=0
+name=heroes-attack-0 model=ops-heroes anim=attack w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-attack-0.3 model=ops-heroes anim=attack t=0.3 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-attack-0.75 model=ops-heroes anim=attack t=0.75 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-idle-0 model=ops-heroes anim=idle w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-idle-0.3 model=ops-heroes anim=idle t=0.3 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-idle-0.75 model=ops-heroes anim=idle t=0.75 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-jump-0 model=ops-heroes anim=jump w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-jump-0.3 model=ops-heroes anim=jump t=0.3 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-jump-0.75 model=ops-heroes anim=jump t=0.75 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-run-0 model=ops-heroes anim=run w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-run-0.3 model=ops-heroes anim=run t=0.3 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-run-0.75 model=ops-heroes anim=run t=0.75 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-walk-0 model=ops-heroes anim=walk w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-walk-0.3 model=ops-heroes anim=walk t=0.3 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-walk-0.75 model=ops-heroes anim=walk t=0.75 w=220 h=64 ax=110 ay=56 lights_n=0
+name=heroes-walk-flip model=ops-heroes anim=walk t=0.4 flip=1 w=220 h=64 ax=109 ay=56 lights_n=0
+name=leaf-raker-side model=leaf-raker-side w=64 h=64 ax=32 ay=56 lights_n=0
+name=lights-0 model=ops-lights w=140 h=100 ax=70 ay=88 lights_n=3
+name=lights-0.25 model=ops-lights t=0.25 w=140 h=100 ax=70 ay=88 lights_n=3
+name=lights-0.6 model=ops-lights t=0.6 w=140 h=100 ax=70 ay=88 lights_n=3
+name=lights-day model=ops-lights time=day season=summer w=140 h=100 ax=70 ay=88 lights_n=3
+name=lights-night-autumn model=ops-lights t=0.4 time=night season=autumn w=140 h=100 ax=70 ay=88 lights_n=3
+name=muzzle-flash-side model=muzzle-flash-side w=38 h=28 ax=4 ay=26 lights_n=0
+name=oracle-dusk model=oracle-side t=0.3 time=dusk w=64 h=48 ax=32 ay=42 lights_n=1
+name=oracle-night-nolights model=oracle-side t=0.3 time=night lights=false w=64 h=48 ax=32 ay=42 lights_n=1
+name=oracle-side-walk-0.25 model=oracle-side anim=walk t=0.25 w=64 h=48 ax=32 ay=42 lights_n=1
+name=oracle-side-walk-0.6-flip model=oracle-side anim=walk t=0.6 flip=1 w=64 h=48 ax=31 ay=42 lights_n=1
+name=palette model=ops-palette w=120 h=80 ax=60 ay=70 lights_n=0
+name=palette-hsv model=ops-palette time=dusk ramps=hsv w=120 h=80 ax=60 ay=70 lights_n=0
+name=palette-project model=ops-palette palette=dark:#203040;brick:#ff8800;whatever:#00ffff;plum:neon_lime w=120 h=80 ax=60 ay=70 lights_n=0
+name=pizza-courier-side-walk-0.25 model=pizza-courier-side anim=walk t=0.25 w=64 h=48 ax=32 ay=42 lights_n=0
+name=pizza-courier-side-walk-0.6-flip model=pizza-courier-side anim=walk t=0.6 flip=1 w=64 h=48 ax=31 ay=42 lights_n=0
+name=private-eye-walkup-side-walk-0.25 model=private-eye-walkup-side anim=walk t=0.25 w=88 h=112 ax=44 ay=106 lights_n=3
+name=private-eye-walkup-side-walk-0.6-flip model=private-eye-walkup-side anim=walk t=0.6 flip=1 w=88 h=112 ax=43 ay=106 lights_n=3
+name=rice-paddy-side model=rice-paddy-side w=84 h=40 ax=42 ay=35 lights_n=0
+name=sea-0 model=ops-sea w=200 h=120 ax=100 ay=60 lights_n=0
+name=sea-0.37 model=ops-sea t=0.37 w=200 h=120 ax=100 ay=60 lights_n=0
+name=sea-0.8 model=ops-sea t=0.8 w=200 h=120 ax=100 ay=60 lights_n=0
+name=shapes model=ops-shapes w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-cozy-selout-flip model=ops-shapes flip=1 outline=selout ramps=cozy w=200 h=140 ax=99 ay=123 lights_n=0
+name=shapes-crop model=ops-shapes crop=1 w=192 h=127 ax=94 ay=123 lights_n=0
+name=shapes-crop-pad5-flip model=ops-shapes flip=1 crop=1 pad=5 w=197 h=130 ax=99 ay=123 lights_n=0
+name=shapes-ground-asphalt-spring model=ops-shapes season=spring ground=asphalt w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-ground-dirt-winter model=ops-shapes season=winter ground=dirt w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-ground-stone model=ops-shapes ground=stone w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-hsv-ink model=ops-shapes outline=ink ramps=hsv w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-lit-none model=ops-shapes season=autumn outline=none ramps=lit w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-project-palette model=ops-shapes palette=stone:#556677;leaf:rose;glow_pane:#ffee00;roof:camel;iron:ice_blue w=200 h=140 ax=100 ay=123 lights_n=0
+name=shapes-sway-0.3 model=ops-shapes anim=sway t=0.3 w=200 h=140 ax=100 ay=123 lights_n=0
+name=ship model=ops-ship t=0.1 w=96 h=64 ax=48 ay=56 lights_n=0
+name=ship-crop model=ops-ship anim=fly t=0.2 crop=1 w=48 h=19 ax=29 ay=11 lights_n=0
+name=ship-idle model=ops-ship anim=idle w=96 h=64 ax=48 ay=56 lights_n=0
+name=ship-lantern-night-0 model=ship-lantern-side time=night w=36 h=64 ax=18 ay=56 lights_n=1
+name=ship-lantern-night-0.125 model=ship-lantern-side t=0.125 time=night w=36 h=64 ax=18 ay=56 lights_n=1
+name=ship-lantern-night-0.5 model=ship-lantern-side t=0.5 time=night w=36 h=64 ax=18 ay=56 lights_n=1
+name=ship-lantern-night-0.875 model=ship-lantern-side t=0.875 time=night w=36 h=64 ax=18 ay=56 lights_n=1
+name=ship-lantern-side model=ship-lantern-side w=36 h=64 ax=18 ay=56 lights_n=1
+name=sky-0 model=ops-sky w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-0.3 model=ops-sky t=0.3 w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-0.7 model=ops-sky t=0.7 w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-flip-selout-winter model=ops-sky t=0.85 flip=1 season=winter outline=selout w=200 h=120 ax=99 ay=100 lights_n=0
+name=sky-ground-none model=ops-sky t=0.15 ground=none w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-ground-space model=ops-sky t=0.15 ground=space w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-hsv-dusk model=ops-sky t=0.55 time=dusk ramps=hsv w=200 h=120 ax=100 ay=100 lights_n=0
+name=sky-night model=ops-sky t=0.45 time=night w=200 h=120 ax=100 ay=100 lights_n=0
+name=smuggler-side model=smuggler-side w=64 h=48 ax=32 ay=42 lights_n=1
+name=smuggler-side-walk-0.25 model=smuggler-side anim=walk t=0.25 w=64 h=48 ax=32 ay=42 lights_n=1
+name=smuggler-side-walk-0.6-flip model=smuggler-side anim=walk t=0.6 flip=1 w=64 h=48 ax=31 ay=42 lights_n=1
+name=space-0 model=ops-space w=320 h=180 ax=160 ay=90 lights_n=0
+name=space-0.37 model=ops-space t=0.37 w=320 h=180 ax=160 ay=90 lights_n=0
+name=space-0.8 model=ops-space t=0.8 w=320 h=180 ax=160 ay=90 lights_n=0
+name=walking-broom-side-walk-0.25 model=walking-broom-side anim=walk t=0.25 w=44 h=50 ax=22 ay=48 lights_n=0
+name=walking-broom-side-walk-0.6-flip model=walking-broom-side anim=walk t=0.6 flip=1 w=44 h=50 ax=21 ay=48 lights_n=0

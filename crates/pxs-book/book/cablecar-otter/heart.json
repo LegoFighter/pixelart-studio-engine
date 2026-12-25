@@ -1,0 +1,24 @@
+{
+  "example": "cablecar-otter/heart",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "full", "constant": "SPR_HEART_FULL", "size": [7, 6] },
+    { "frame": "empty", "constant": "SPR_HEART_EMPTY", "size": [7, 6] }
+  ],
+  "palette": "built by the game outside art.ts",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [[6, 6, "full"], [18, 6, "empty"]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [6, 6],
+  "size": [19, 6],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [405, 423] },
+  "colours": {
+    "k": { "$color": "#0c1724", "name": "ink" },
+    "h": { "$color": "#ff786b", "name": "redHot" },
+    "r": { "$color": "#f0323c", "name": "redBright" },
+    "s": { "$color": "#40658a", "name": "slateLight" }
+  },
+  "notes": {}
+}

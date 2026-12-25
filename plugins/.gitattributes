@@ -1,0 +1,2 @@
+# A plugin's files are hashed byte for byte: the same line ends on every machine.
+* text eol=lf

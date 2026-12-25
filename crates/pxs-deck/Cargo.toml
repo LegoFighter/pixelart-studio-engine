@@ -1,0 +1,13 @@
+[package]
+name = "pxs-deck"
+description = "The slides of a game made with the pixelart.studio Engine: what maker and agent agreed on, as pictures and placed words, without a window (docs/decks.md)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pxs-pxge = { path = "../pxs-pxge" }
+pxs-runtime = { path = "../pxs-runtime" }
+serde.workspace = true
+serde_json.workspace = true

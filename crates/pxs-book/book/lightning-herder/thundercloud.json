@@ -1,0 +1,23 @@
+{
+  "example": "lightning-herder/thundercloud",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "CLOUD_SPRITE", "size": [44, 19] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [6, 6],
+  "size": [41, 19],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [439, 463] },
+  "colours": {
+    "u": { "$color": "#151934", "name": "cloudVoid" },
+    "U": { "$color": "#242c54", "name": "cloudDark" },
+    "z": { "$color": "#3a457a", "name": "cloudMid" },
+    "Z": { "$color": "#5c68a6", "name": "cloudLight" },
+    "f": { "$color": "#6d4cc4", "name": "cloudBelly" },
+    "F": { "$color": "#d9b3ff", "name": "cloudFlash" }
+  },
+  "notes": {}
+}

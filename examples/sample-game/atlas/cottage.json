@@ -1,0 +1,23 @@
+{
+  "name": "Cottage",
+  "kind": "building",
+  "tags": [
+    "building",
+    "iso"
+  ],
+  "cell": [
+    126,
+    119
+  ],
+  "anchor": [
+    68,
+    86
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 48,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

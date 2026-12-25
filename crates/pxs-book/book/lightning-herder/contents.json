@@ -1,0 +1,68 @@
+{
+  "game": {
+    "slug": "lightning-herder",
+    "title": "Lightning Herder",
+    "url": "https://pixelart.studio/games/lightning-herder"
+  },
+  "art": {
+    "file": "packages/px-lightning-herder/art.ts",
+    "lines": 728,
+    "drawingFunctions": 3,
+    "helpers": 0,
+    "sprites": 21
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "ball-lightning",
+      "kind": "sprites",
+      "of": ["BALL_LIGHTNING_1", "BALL_LIGHTNING_2"],
+      "size": [25, 10],
+      "lines": 44
+    },
+    {
+      "name": "copper-rod",
+      "kind": "sprites",
+      "of": ["ROD_STAGE_1", "ROD_STAGE_2", "ROD_STAGE_3", "ROD_STAGE_3_LIVE", "ROD_STAGE_3_HOT"],
+      "size": [60, 17],
+      "lines": 158
+    },
+    { "name": "crystal", "kind": "sprites", "of": ["CRYSTAL_SPRITE"], "size": [9, 11], "lines": 36 },
+    { "name": "dashed-conduit", "kind": "function", "of": "drawDashedConduit", "size": [49, 41], "lines": 26 },
+    { "name": "granite-cairn", "kind": "sprites", "of": ["CAIRN_SPRITE"], "size": [20, 14], "lines": 44 },
+    { "name": "heart-icon", "kind": "function", "of": "drawCoatHeart", "size": [25, 6], "lines": 30 },
+    {
+      "name": "heather",
+      "kind": "sprites",
+      "of": ["HEATHER_SWAY_0", "HEATHER_SWAY_1", "HEATHER_SWAY_2"],
+      "size": [39, 6],
+      "lines": 52
+    },
+    {
+      "name": "herder",
+      "kind": "sprites",
+      "of": [
+        "HERDER_IDLE",
+        "HERDER_RUN_1",
+        "HERDER_RUN_2",
+        "HERDER_RUN_3",
+        "HERDER_PLANT",
+        "HERDER_DASH",
+        "HERDER_ZAP"
+      ],
+      "size": [114, 17],
+      "lines": 191
+    },
+    {
+      "name": "lightning-bolt",
+      "kind": "function",
+      "of": "drawLightningBolt",
+      "size": [65, 57],
+      "lines": 127
+    },
+    { "name": "tesla-tower", "kind": "sprites", "of": ["BATTERY_TOWER_BASE"], "size": [20, 28], "lines": 70 },
+    { "name": "thundercloud", "kind": "sprites", "of": ["CLOUD_SPRITE"], "size": [41, 19], "lines": 47 }
+  ],
+  "folded": {},
+  "open": []
+}

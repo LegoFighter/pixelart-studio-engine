@@ -1,0 +1,31 @@
+{
+  "name": "Music Box",
+  "version": "0.1.0",
+  "width": 384,
+  "height": 216,
+  "scale": 3,
+  "entry": "main.lua",
+  "background": "night",
+  "palette": {
+    "night": "#0d0c24",
+    "panel": "#15143a",
+    "line": "#26245a",
+    "edge": "#3a3673",
+    "cursor": "#6ce8ff",
+    "lit": "#f2c14e",
+    "text": "#e8e6ff",
+    "dim": "#8d89c9",
+    "hint": "#6d68ba",
+    "dark": "#0d0c24",
+    "note1": "#6ce8ff",
+    "note2": "#a78bfa",
+    "note3": "#f472b6",
+    "note4": "#5eead4",
+    "note5": "#fb923c",
+    "note6": "#fde047",
+    "note7": "#94a3b8"
+  },
+  "assets": [],
+  "scene": [],
+  "sounds": {}
+}

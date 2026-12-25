@@ -1,0 +1,23 @@
+{
+  "name": "Well",
+  "kind": "prop",
+  "tags": [
+    "prop",
+    "iso"
+  ],
+  "cell": [
+    35,
+    49
+  ],
+  "anchor": [
+    17,
+    40
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 1,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

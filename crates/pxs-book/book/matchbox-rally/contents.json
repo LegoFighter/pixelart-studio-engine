@@ -1,0 +1,85 @@
+{
+  "game": {
+    "slug": "matchbox-rally",
+    "title": "Matchbox Rally",
+    "url": "https://pixelart.studio/games/matchbox-rally"
+  },
+  "art": {
+    "file": "packages/px-matchbox-rally/art.ts",
+    "lines": 1472,
+    "drawingFunctions": 13,
+    "helpers": 1,
+    "sprites": 11
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    { "name": "brass-compass", "kind": "function", "of": "drawBrassCompass", "size": [79, 56], "lines": 123 },
+    {
+      "name": "chalk-track-guide",
+      "kind": "function",
+      "of": "drawChalkTrackGuide",
+      "size": [338, 199],
+      "lines": 37
+    },
+    {
+      "name": "checkered-tape",
+      "kind": "function",
+      "of": "drawCheckeredTape",
+      "size": [125, 19],
+      "lines": 137
+    },
+    { "name": "coffee-stain", "kind": "function", "of": "drawCoffeeStain", "size": [47, 47], "lines": 28 },
+    { "name": "glue-puddle", "kind": "function", "of": "drawGluePuddle", "size": [51, 33], "lines": 49 },
+    { "name": "hazard-tape", "kind": "function", "of": "drawHazardEdgeTape", "size": [111, 5], "lines": 40 },
+    { "name": "hud-band", "kind": "sprites", "of": ["SPR_HUD_BAND"], "size": [9, 7], "lines": 31 },
+    { "name": "hud-flag", "kind": "sprites", "of": ["SPR_HUD_FLAG"], "size": [9, 7], "lines": 28 },
+    {
+      "name": "masking-tape-roll",
+      "kind": "function",
+      "of": "drawMaskingTapeRoll",
+      "size": [48, 49],
+      "lines": 112
+    },
+    { "name": "pencil-ramp", "kind": "function", "of": "drawPencilRamp", "size": [44, 33], "lines": 150 },
+    {
+      "name": "rubber-band-slingshot",
+      "kind": "function",
+      "of": "drawRubberBandSlingshot",
+      "size": [217, 96],
+      "lines": 153
+    },
+    { "name": "screw", "kind": "sprites", "of": ["SPR_SCREW"], "size": [7, 7], "lines": 33 },
+    {
+      "name": "shaving",
+      "kind": "sprites",
+      "of": ["SPR_SHAVING_A", "SPR_SHAVING_B"],
+      "size": [24, 8],
+      "lines": 42
+    },
+    { "name": "snap-wave", "kind": "function", "of": "drawSnapWave", "size": [10, 8], "lines": 31 },
+    { "name": "spark-star", "kind": "sprites", "of": ["SPR_SPARK_STAR"], "size": [9, 9], "lines": 27 },
+    { "name": "tin-car", "kind": "function", "of": "drawTinCar", "size": [25, 17], "lines": 196 },
+    { "name": "trophy", "kind": "sprites", "of": ["SPR_TROPHY"], "size": [15, 15], "lines": 42 },
+    {
+      "name": "washer",
+      "kind": "sprites",
+      "of": ["SPR_WASHER_A", "SPR_WASHER_B"],
+      "size": [22, 9],
+      "lines": 52
+    },
+    { "name": "wooden-ruler", "kind": "function", "of": "drawWoodenRuler", "size": [250, 17], "lines": 133 },
+    {
+      "name": "workbench-background",
+      "kind": "function",
+      "of": "drawWorkbenchBackground",
+      "size": [384, 216],
+      "lines": 182
+    }
+  ],
+  "folded": {
+    "SPR_TACK_GOLD": { "into": ["checkered-tape"], "why": "rows a drawing function draws" },
+    "SPR_TACK_RED": { "into": ["checkered-tape"], "why": "rows a drawing function draws" },
+    "buildOakTile": { "into": ["workbench-background"], "why": "a helper without a surface" }
+  },
+  "open": []
+}

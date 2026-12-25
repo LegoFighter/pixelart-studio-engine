@@ -1,0 +1,29 @@
+{
+  "example": "cablecar-otter/skier",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "a", "constant": "SPR_SKIER_A", "size": [12, 15] },
+    { "frame": "b", "constant": "SPR_SKIER_B", "size": [12, 15] }
+  ],
+  "palette": "SKIER_PAL",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [[6, 6, "a"], [23, 6, "b"]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [6, 6],
+  "size": [29, 15],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [261, 297] },
+  "colours": {
+    "k": { "$color": "#0c1724", "name": "ink" },
+    "a": { "$color": "#ff9524", "name": "amberBright" },
+    "r": { "$color": "#f0323c", "name": "redBright" },
+    "c": { "$color": "#e8c8a2", "name": "furBelly" },
+    "b": { "$color": "#142638", "name": "slateDeep" },
+    "t": { "$color": "#1cd9be", "name": "tealBright" },
+    "d": { "$color": "#0b6e68", "name": "tealDark" },
+    "y": { "$color": "#ffd447", "name": "goldBright" },
+    "s": { "$color": "#bcd6eb", "name": "steelBright" }
+  },
+  "notes": {}
+}

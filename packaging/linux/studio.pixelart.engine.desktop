@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=pixelart.studio Engine
+Comment=Make pixel art games with AI
+Exec=@EXEC@ %u
+MimeType=x-scheme-handler/pixelart-engine;application/x-pixelart-studio-game;
+Icon=studio.pixelart.engine
+Terminal=false
+Categories=Development;Game;Graphics;
+StartupWMClass=studio.pixelart.engine

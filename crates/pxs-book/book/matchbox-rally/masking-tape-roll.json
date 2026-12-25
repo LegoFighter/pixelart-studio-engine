@@ -1,0 +1,76 @@
+{
+  "example": "matchbox-rally/masking-tape-roll",
+  "kind": "function",
+  "function": "drawMaskingTapeRoll",
+  "params": ["wx", "wy", "radius", "camX", "camY", "squish", "time"],
+  "calls": [[146, 181, 22, 104.43788106225514, 9.519142528936403, 0, 28.360666666666365]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [19, 149],
+  "size": [48, 49],
+  "also": [
+    {
+      "calls": [[468, 184, 22, 211.66619205609805, 136.96, 0, 1.6326666666666656]],
+      "at": [234, 24],
+      "size": [48, 50],
+      "picture": "masking-tape-roll.2.png"
+    },
+    {
+      "calls": [[472, 181, 22, 155.1789503969389, 2.9548300309876516e-10, 0, 27.78399999999972]],
+      "at": [294, 158],
+      "size": [48, 50],
+      "picture": "masking-tape-roll.3.png"
+    },
+    {
+      "calls": [[146, 181, 22, 104.43788106225514, 9.519142528936403, 0.85, 28.360666666666365]],
+      "at": [16, 146],
+      "size": [52, 53],
+      "picture": "masking-tape-roll.4.png"
+    },
+    {
+      "calls": [[146, 181, 22, 104.43788106225514, 9.519142528936403, 0.4, 28.41]],
+      "at": [9, 139],
+      "size": [66, 66],
+      "picture": "masking-tape-roll.5.png"
+    },
+    {
+      "calls": [[300.5, 140.25, 22, 190.3, 60.7, 0.06, -3.3]],
+      "at": [71, 41],
+      "size": [79, 79],
+      "picture": "masking-tape-roll.6.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [635, 730] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "bandGold",
+        "brassSpec",
+        "cardboardDark",
+        "cardboardMid",
+        "ink",
+        "tapeBright",
+        "tapeDark",
+        "tapeMid",
+        "tapeShade",
+        "walnutVoid"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 1409, "line": 3, "px": 1399 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 1409,
+    "line between fractions (the surface rounds, gfx.line floors)": 3
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 1660,
+    "index": [1645],
+    "also": [0, 1610],
+    "byHand": 3
+  }
+}

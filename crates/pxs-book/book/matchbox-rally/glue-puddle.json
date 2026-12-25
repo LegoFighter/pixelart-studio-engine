@@ -1,0 +1,41 @@
+{
+  "example": "matchbox-rally/glue-puddle",
+  "kind": "function",
+  "function": "drawGluePuddle",
+  "params": ["wx", "wy", "rx", "ry", "camX", "camY"],
+  "calls": [[282, 80, 24, 15, 211.89881767352838, 0.0000015495067419199995]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [45, 66],
+  "size": [51, 33],
+  "also": [
+    {
+      "calls": [[282, 80, 24, 15, 234.20772532477457, 42.1749621657488]],
+      "at": [23, 24],
+      "size": [50, 33],
+      "picture": "glue-puddle.2.png"
+    },
+    {
+      "calls": [[282, 80, 24, 15, 96.92119636692235, 2.6085031999049932e-12]],
+      "at": [160, 66],
+      "size": [51, 33],
+      "picture": "glue-puddle.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [965, 1005] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["glueBase", "glueShine", "tapeDark"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 1269 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 1269 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 840,
+    "index": [792],
+    "also": [198, 828]
+  }
+}

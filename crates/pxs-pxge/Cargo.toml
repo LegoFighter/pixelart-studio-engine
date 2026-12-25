@@ -1,0 +1,11 @@
+[package]
+name = "pxs-pxge"
+description = "Reads and writes a game's save file (.pxge): the whole game of the pixelart.studio Engine in one file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sha2.workspace = true
+miniz_oxide = "0.9"

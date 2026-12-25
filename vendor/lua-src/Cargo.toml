@@ -1,0 +1,19 @@
+# lua-src 551.1.1 as on crates.io, with Lua 5.4 alone and the Engine's budget in it: README.md
+[package]
+name = "lua-src"
+version = "551.1.1"
+authors = ["Aleksandr Orlenko <zxteam@protonmail.com>"]
+edition = "2024"
+repository = "https://github.com/mlua-rs/lua-src-rs"
+license = "MIT"
+description = "Sources of Lua 5.4 and logic to build them, with a budget for scripts"
+publish = false
+
+[features]
+ucid = []
+
+[dependencies]
+cc = "1.2"
+
+# (a package of its own, not one of the Engine's)
+[workspace]

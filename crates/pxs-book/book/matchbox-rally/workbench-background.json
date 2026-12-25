@@ -1,0 +1,55 @@
+{
+  "example": "matchbox-rally/workbench-background",
+  "kind": "function",
+  "function": "drawWorkbenchBackground",
+  "params": ["camX", "camY", "worldW", "worldH"],
+  "calls": [[229.10522950232368, 92.72541922123207, 620, 360]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [0, 0],
+  "size": [384, 216],
+  "also": [
+    {
+      "calls": [[211.66619205609805, 136.96, 620, 360]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "workbench-background.2.png"
+    },
+    {
+      "calls": [[93.29255114514214, 0.08422484895151633, 620, 360]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "workbench-background.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [418, 484] },
+  "needs": {
+    "functions": ["buildOakTile"],
+    "constants": ["OAK_TILE_W", "OAK_TILE_H", "OAK_TILE", "OAK_STOPS"],
+    "palette": {
+      "PAL": [
+        "ink",
+        "oakDark",
+        "oakDeep",
+        "oakLight",
+        "oakMid",
+        "oakSeam",
+        "oakSun",
+        "oakWarm",
+        "walnutDark",
+        "walnutMid",
+        "walnutVoid"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": {},
+  "notes": {},
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 820,
+    "index": [162],
+    "also": [0, 810]
+  }
+}

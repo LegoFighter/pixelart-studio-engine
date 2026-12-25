@@ -1,0 +1,23 @@
+{
+  "example": "matchbox-rally/trophy",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_TROPHY", "size": [15, 15] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [6, 6],
+  "size": [15, 15],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [304, 321] },
+  "colours": {
+    "k": { "$color": "#160a07", "name": "ink" },
+    "g": { "$color": "#f5c445", "name": "brassGold" },
+    "y": { "$color": "#ffeb82", "name": "brassBright" },
+    "w": { "$color": "#fffce6", "name": "brassSpec" },
+    "d": { "$color": "#94611d", "name": "brassDark" },
+    "m": { "$color": "#cf932b", "name": "brassMid" }
+  },
+  "notes": { "1 of 1 frames were not drawn in the run": 1 }
+}

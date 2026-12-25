@@ -1,0 +1,246 @@
+{
+  "name": "Harvest Watch",
+  "version": "0.1.0",
+  "width": 480,
+  "height": 270,
+  "scale": 3,
+  "entry": "main.lua",
+  "background": "#3f6b3a",
+  "assets": [
+    {
+      "name": "chapel",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/chapel.png",
+          "meta": "atlas/chapel.json"
+        }
+      ]
+    },
+    {
+      "name": "cottage",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/cottage.png",
+          "meta": "atlas/cottage.json"
+        }
+      ]
+    },
+    {
+      "name": "rock",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/rock.png",
+          "meta": "atlas/rock.json"
+        }
+      ]
+    },
+    {
+      "name": "pine",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/pine.png",
+          "meta": "atlas/pine.json"
+        }
+      ]
+    },
+    {
+      "name": "oak",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/oak.png",
+          "meta": "atlas/oak.json"
+        }
+      ]
+    },
+    {
+      "name": "crow",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/crow.png",
+          "meta": "atlas/crow.json"
+        },
+        {
+          "name": "fly",
+          "image": "atlas/crow--fly.png",
+          "meta": "atlas/crow--fly.json"
+        }
+      ]
+    },
+    {
+      "name": "knight",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/knight.png",
+          "meta": "atlas/knight.json"
+        },
+        {
+          "name": "walk",
+          "image": "atlas/knight--walk.png",
+          "meta": "atlas/knight--walk.json"
+        }
+      ]
+    },
+    {
+      "name": "torch-stand",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/torch-stand.png",
+          "meta": "atlas/torch-stand.json"
+        }
+      ]
+    },
+    {
+      "name": "barrel",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/barrel.png",
+          "meta": "atlas/barrel.json"
+        }
+      ]
+    },
+    {
+      "name": "hay-bale",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/hay-bale.png",
+          "meta": "atlas/hay-bale.json"
+        }
+      ]
+    },
+    {
+      "name": "war-banner",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/war-banner.png",
+          "meta": "atlas/war-banner.json"
+        }
+      ]
+    },
+    {
+      "name": "campfire",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/campfire.png",
+          "meta": "atlas/campfire.json"
+        }
+      ]
+    },
+    {
+      "name": "well",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/well.png",
+          "meta": "atlas/well.json"
+        }
+      ]
+    },
+    {
+      "name": "keep",
+      "anims": [
+        {
+          "name": "default",
+          "image": "atlas/keep.png",
+          "meta": "atlas/keep.json"
+        }
+      ]
+    }
+  ],
+  "scene": [
+    {
+      "asset": "keep",
+      "x": 400,
+      "y": 210,
+      "name": "keep"
+    },
+    {
+      "asset": "chapel",
+      "x": 170,
+      "y": 190
+    },
+    {
+      "asset": "cottage",
+      "x": 620,
+      "y": 200
+    },
+    {
+      "asset": "well",
+      "x": 430,
+      "y": 330
+    },
+    {
+      "asset": "campfire",
+      "x": 300,
+      "y": 330
+    },
+    {
+      "asset": "torch-stand",
+      "x": 355,
+      "y": 250
+    },
+    {
+      "asset": "torch-stand",
+      "x": 450,
+      "y": 250
+    },
+    {
+      "asset": "war-banner",
+      "x": 500,
+      "y": 255
+    },
+    {
+      "asset": "oak",
+      "x": 90,
+      "y": 420
+    },
+    {
+      "asset": "pine",
+      "x": 720,
+      "y": 430
+    },
+    {
+      "asset": "oak",
+      "x": 70,
+      "y": 140
+    },
+    {
+      "asset": "pine",
+      "x": 740,
+      "y": 120
+    },
+    {
+      "asset": "pine",
+      "x": 250,
+      "y": 90
+    },
+    {
+      "asset": "rock",
+      "x": 540,
+      "y": 390
+    },
+    {
+      "asset": "rock",
+      "x": 150,
+      "y": 320
+    },
+    {
+      "asset": "knight",
+      "x": 400,
+      "y": 300,
+      "name": "hero"
+    }
+  ],
+  "sounds": {}
+}

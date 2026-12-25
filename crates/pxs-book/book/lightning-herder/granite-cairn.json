@@ -1,0 +1,25 @@
+{
+  "example": "lightning-herder/granite-cairn",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "CAIRN_SPRITE", "size": [18, 12] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": { "$color": "#090b18", "name": "PAL.ink" },
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [5, 5],
+  "size": [20, 14],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [465, 482] },
+  "colours": {
+    "x": { "$color": "#12172e", "name": "slateDark" },
+    "S": { "$color": "#3f4e7d", "name": "slateLight" },
+    "R": { "$color": "#5c6ea3", "name": "slateRim" },
+    "X": { "$color": "#252f54", "name": "slateMid" },
+    "M": { "$color": "#285866", "name": "mossMid" },
+    "J": { "$color": "#7d3d91", "name": "heatherMid" },
+    "E": { "$color": "#3d7a85", "name": "mossLight" },
+    "B": { "$color": "#b85ed1", "name": "heatherBright" }
+  },
+  "notes": {}
+}

@@ -1,0 +1,174 @@
+{
+  "example": "matchbox-rally/rubber-band-slingshot",
+  "kind": "function",
+  "function": "drawRubberBandSlingshot",
+  "params": ["carX", "carY", "launchAngle", "tension", "preview", "camX", "camY", "time"],
+  "calls": [
+    [
+      406.24825384915994,
+      311.9881605345632,
+      -0.17960661253282642,
+      0.92893045559803,
+      {
+        "startX": 416.08739429566015,
+        "startY": 310.20173525651654,
+        "hitX": 543.0123060555127,
+        "hitY": 287.1568491697152,
+        "banked": true,
+        "bankEndX": 568.0179585517479,
+        "bankEndY": 234.4702561163038,
+        "hitKind": "ruler"
+      },
+      231.70373193646748,
+      143.91978428594516,
+      9.384000000000004
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [122, 91],
+  "size": [217, 96],
+  "also": [
+    {
+      "calls": [
+        [
+          169.3866238752092,
+          271.908517220678,
+          -2.5392031907232733,
+          1,
+          {
+            "startX": 161.14678319689662,
+            "startY": 266.2423875366675,
+            "hitX": 158.67483099340285,
+            "hitY": 264.54254863146434,
+            "banked": true,
+            "bankEndX": 217.95483099340285,
+            "bankEndY": 311.66254863146435,
+            "hitKind": "ramp"
+          },
+          0.1398329298471232,
+          142.5274135597301,
+          14.872666666666811
+        ]
+      ],
+      "at": [155, 119],
+      "size": [65, 52],
+      "picture": "rubber-band-slingshot.2.png"
+    },
+    {
+      "calls": [
+        [
+          209.24101555466856,
+          175.53095581366205,
+          -0.012479616211088814,
+          0.9679523475246741,
+          {
+            "startX": 219.24023686067096,
+            "startY": 175.4061628908354,
+            "hitX": 378.21537726518665,
+            "hitY": 173.4221111511315,
+            "banked": false,
+            "bankEndX": 378.21537726518665,
+            "bankEndY": 173.4221111511315,
+            "hitKind": "none"
+          },
+          83.24777307945287,
+          54.50254730169085,
+          16.88333333333349
+        ]
+      ],
+      "at": [72, 112],
+      "size": [225, 19],
+      "picture": "rubber-band-slingshot.3.png"
+    },
+    {
+      "calls": [
+        [
+          312.1282446906448,
+          106.76211300087864,
+          -0.9081440953501163,
+          0.3025,
+          {
+            "startX": 318.28034404386614,
+            "startY": 98.8784797301022,
+            "hitX": 334.8910122975638,
+            "hitY": 77.59266989900578,
+            "banked": true,
+            "bankEndX": 258.8910122975638,
+            "bankEndY": 77.59266989900578,
+            "hitKind": "ramp"
+          },
+          124.62520788310678,
+          7.799852217190322,
+          28.453333333333028
+        ]
+      ],
+      "at": [134, 67],
+      "size": [81, 54],
+      "picture": "rubber-band-slingshot.4.png"
+    },
+    {
+      "calls": [
+        [
+          209.24101555466856,
+          175.53095581366205,
+          -0.012479616211088814,
+          0.9679523475246741,
+          {
+            "startX": 219.24023686067096,
+            "startY": 175.4061628908354,
+            "hitX": 378.21537726518665,
+            "hitY": 173.4221111511315,
+            "banked": true,
+            "bankEndX": 330.5,
+            "bankEndY": 120.25,
+            "hitKind": "tape"
+          },
+          100.3,
+          60.7,
+          -2.615
+        ]
+      ],
+      "at": [54, 60],
+      "size": [229, 65],
+      "picture": "rubber-band-slingshot.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1304, 1424] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "bandAmber",
+        "bandDark",
+        "bandGold",
+        "bandHot",
+        "brassBright",
+        "brassSpec",
+        "ink",
+        "mintBright",
+        "pencilBright",
+        "tapeBright",
+        "walnutVoid"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "line": 14, "circle": 5, "px": 2, "glow": 1, "rect": 56 },
+  "notes": {
+    "line between fractions (the surface rounds, gfx.line floors)": 14,
+    "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 5,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 2,
+    "glow round a fraction (gfx.glow keeps the fraction too: the centre goes on unrounded)": 1,
+    "rect at a fraction (the surface rounds x and x + w, gfx.rect floors x and w)": 56
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 416,
+    "index": [144],
+    "also": [234, 261, 414],
+    "byHand": 1
+  }
+}

@@ -1,0 +1,12 @@
+[package]
+name = "pxs-book"
+description = "The Engine's book of examples: drawing code of our own pixel games in the Engine's Lua, each held to the picture of its original"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dev-dependencies]
+pxs-runtime = { path = "../pxs-runtime" }
+serde_json.workspace = true

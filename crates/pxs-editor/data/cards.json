@@ -1,0 +1,392 @@
+{
+ "place": [
+  {
+   "id": "lighthouse",
+   "say": "A lighthouse in the fog"
+  },
+  {
+   "id": "night-train",
+   "say": "A night train with no driver"
+  },
+  {
+   "id": "moon-greenhouse",
+   "say": "A greenhouse on the moon"
+  },
+  {
+   "id": "sea-library",
+   "say": "A library under the sea"
+  },
+  {
+   "id": "giant-kitchen",
+   "say": "A giant’s kitchen"
+  },
+  {
+   "id": "turtle-island",
+   "say": "An island that is really a turtle"
+  },
+  {
+   "id": "giant-clock",
+   "say": "The inside of a giant clock"
+  },
+  {
+   "id": "museum",
+   "say": "A museum after closing time"
+  },
+  {
+   "id": "fairground",
+   "say": "A fairground after the last guest"
+  },
+  {
+   "id": "volcano-bakery",
+   "say": "A bakery in a volcano"
+  },
+  {
+   "id": "tree-town",
+   "say": "A town in a single tree"
+  },
+  {
+   "id": "ghost-hairdresser",
+   "say": "A hairdresser for ghosts"
+  },
+  {
+   "id": "beehive",
+   "say": "A beehive as big as a castle"
+  },
+  {
+   "id": "under-the-bed",
+   "say": "The dark under a bed"
+  },
+  {
+   "id": "walking-bridges",
+   "say": "A town where the bridges walk"
+  },
+  {
+   "id": "robot-workshop",
+   "say": "A repair shop for old robots"
+  },
+  {
+   "id": "airport",
+   "say": "An empty airport at night"
+  },
+  {
+   "id": "snow-globe",
+   "say": "A town in a snow globe"
+  },
+  {
+   "id": "boat-market",
+   "say": "A market on a hundred boats"
+  },
+  {
+   "id": "witch-attic",
+   "say": "The attic of a witch"
+  },
+  {
+   "id": "mushroom-campsite",
+   "say": "A campsite between giant mushrooms"
+  },
+  {
+   "id": "well",
+   "say": "A well without a bottom"
+  },
+  {
+   "id": "weather-shop",
+   "say": "A shop that sells weather"
+  },
+  {
+   "id": "night-school",
+   "say": "A school at night"
+  }
+ ],
+ "deed": [
+  {
+   "id": "carry-light",
+   "say": "You carry the only light",
+   "mechanic": "fuel-gauge",
+   "how": "a light with a tank that burns down and is only refilled at certain spots; how far one sees is what is left in it"
+  },
+  {
+   "id": "too-big",
+   "say": "You carry something much too big",
+   "mechanic": "weight-limit",
+   "how": "a load that slows the player, blocks gaps and has to be put down before anything else can be done"
+  },
+  {
+   "id": "umbrella",
+   "say": "You fly with an umbrella",
+   "mechanic": "glide",
+   "how": "a fall that turns into a slow drift while the umbrella is open, with currents that lift or push it"
+  },
+  {
+   "id": "rope",
+   "say": "You swing on a rope",
+   "mechanic": "grappling-hook",
+   "how": "a rope that catches the first anchor in its way and swings or pulls while the button is held"
+  },
+  {
+   "id": "junk-bridges",
+   "say": "You build bridges out of junk",
+   "mechanic": "grid-building-placement",
+   "how": "odd pieces from what lies around, previewed on a grid and set down where they fit"
+  },
+  {
+   "id": "seeds",
+   "say": "You plant seeds that shoot up in seconds",
+   "mechanic": "crop-farming",
+   "how": "a few kinds of seed, each of which grows at once into something to climb, bounce on or hide under, and wilts after a while"
+  },
+  {
+   "id": "cook-monsters",
+   "say": "You cook for monsters",
+   "mechanic": "recipe-discovery",
+   "how": "guests who show what they are in the mood for; the right ingredients in any order make the dish, and the game remembers it"
+  },
+  {
+   "id": "bring-home",
+   "say": "You bring lost animals home",
+   "mechanic": "enemy-patrol-and-chase",
+   "how": "animals that notice the player, follow while they see them, and wander off when they lose sight"
+  },
+  {
+   "id": "tiptoe",
+   "say": "You tiptoe past a sleeping giant",
+   "mechanic": "threat-and-aggro",
+   "how": "a sleeper with a hidden number that noise raises and quiet lowers, shown by how the giant breathes"
+  },
+  {
+   "id": "fling",
+   "say": "You fling yourself through the air",
+   "mechanic": "charge-jump",
+   "how": "a button that is held to gather strength while one aims; letting go decides how far it carries"
+  },
+  {
+   "id": "glue",
+   "say": "You glue any two things together",
+   "mechanic": "crafting-system",
+   "how": "any two things can be joined, and the pair does something neither did alone"
+  },
+  {
+   "id": "snail",
+   "say": "You ride a giant snail",
+   "mechanic": "moving-platforms",
+   "how": "a slow mount that crawls up walls and along ceilings, hides in its house, and leaves a trail that others slip on"
+  },
+  {
+   "id": "bathtub",
+   "say": "You race in a bathtub on wheels",
+   "mechanic": "vehicle-drift",
+   "how": "a vehicle that points one way and travels another, with grip that comes back slowly, and water that slops out"
+  },
+  {
+   "id": "sounds",
+   "say": "You catch sounds in a jar",
+   "mechanic": "ability-gates",
+   "how": "a sound caught where it is made and let out somewhere else, where it does what it did at home: scares, wakes, calls, opens"
+  },
+  {
+   "id": "push-walls",
+   "say": "You push the walls around",
+   "mechanic": "procedural-dungeons",
+   "how": "rooms that slide on a grid; what is joined changes, and everybody inside comes along"
+  },
+  {
+   "id": "borrow-animals",
+   "say": "You borrow what animals can do",
+   "mechanic": "ability-gates",
+   "how": "one borrowed ability at a time (a mole's digging, a gecko's feet), and gaps, walls and doors that only open for the right one"
+  },
+  {
+   "id": "belly",
+   "say": "You slide on your belly",
+   "mechanic": "crouch-slide",
+   "how": "a run that turns into a slide with no steering, only friction, under and through things"
+  },
+  {
+   "id": "tunnels",
+   "say": "You dig tunnels",
+   "mechanic": "gathering-nodes",
+   "how": "ground that is taken away where one digs and stays open, layers of different hardness, and things buried in it"
+  },
+  {
+   "id": "machine",
+   "say": "You build a crazy machine",
+   "mechanic": "tech-tree",
+   "how": "parts that push, pull, blow and roll, set down one after the other, and a lever that starts it all"
+  },
+  {
+   "id": "weather",
+   "say": "You make the weather",
+   "mechanic": "weather-system",
+   "how": "sun, wind, rain and snow at the press of a button, each of which changes the ground, the plants and everybody's mood"
+  },
+  {
+   "id": "tiny-dragon",
+   "say": "You look after a tiny dragon",
+   "mechanic": "experience-and-levels",
+   "how": "a small companion who follows, gets into trouble, grows with what it gets to do, and can do a little more each time"
+  },
+  {
+   "id": "shrink",
+   "say": "You shrink and grow whenever you like",
+   "mechanic": "status-effects",
+   "how": "two sizes and one button: small fits through every gap and is light, big is strong and heavy"
+  },
+  {
+   "id": "paint",
+   "say": "What you paint becomes real",
+   "mechanic": "grid-building-placement",
+   "how": "strokes that turn into ground, water or fire by their colour, and only so much paint in the pot"
+  },
+  {
+   "id": "ceiling",
+   "say": "You walk on the ceiling",
+   "mechanic": "one-way-platforms",
+   "how": "a button that turns up and down around for the player alone; everything else stays where it is"
+  }
+ ],
+ "catch": [
+  {
+   "id": "once",
+   "say": "Everything works only once",
+   "mechanic": "item-durability",
+   "how": "each thing does its job once and is gone, so when it is used is the whole question"
+  },
+  {
+   "id": "smaller",
+   "say": "Every mistake makes you smaller",
+   "mechanic": "status-effects",
+   "how": "small is a state that stays for a while: weaker, but it fits where nothing else does"
+  },
+  {
+   "id": "falls-away",
+   "say": "The ground falls away behind you",
+   "mechanic": "moving-platforms",
+   "how": "what was stepped on shakes, then drops; there is no going back, only on"
+  },
+  {
+   "id": "copycat",
+   "say": "Somebody copies everything you do",
+   "mechanic": "enemy-patrol-and-chase",
+   "how": "a second figure that repeats the player's own way a few seconds later"
+  },
+  {
+   "id": "dark-when-still",
+   "say": "When you stand still, it gets dark",
+   "mechanic": "day-night-cycle",
+   "how": "brightness that sinks while nothing moves and comes back with the next step"
+  },
+  {
+   "id": "noise",
+   "say": "Every noise wakes somebody up",
+   "mechanic": "threat-and-aggro",
+   "how": "each action has a loudness one can see as a ring, and whoever is inside it comes to look"
+  },
+  {
+   "id": "water",
+   "say": "The water keeps rising",
+   "mechanic": "swimming",
+   "how": "a level that climbs by itself, slows for a while when something is done right, and changes how one moves"
+  },
+  {
+   "id": "floating",
+   "say": "Now and then everything floats",
+   "mechanic": "glide",
+   "how": "weight goes away for a few seconds, with a sign before it, for the player and for everything lying around"
+  },
+  {
+   "id": "melting",
+   "say": "Everything is slowly melting",
+   "mechanic": "fuel-gauge",
+   "how": "everything has a size that shrinks with time, faster where it is warm"
+  },
+  {
+   "id": "unseen",
+   "say": "Nobody may see you",
+   "mechanic": "enemy-patrol-and-chase",
+   "how": "others with a line of sight one can read, a pause when they notice something, and a search where they last saw it"
+  },
+  {
+   "id": "magpie",
+   "say": "A magpie steals whatever you put down",
+   "mechanic": "loot-table",
+   "how": "a bird that follows and picks up what lies about; its nest can be found, and what it took with it"
+  },
+  {
+   "id": "rain-cloud",
+   "say": "A rain cloud follows you everywhere",
+   "mechanic": "weather-system",
+   "how": "a cloud a little behind the player that wets, waters and puts out what it reaches"
+  },
+  {
+   "id": "own-shadow",
+   "say": "Your shadow has a mind of its own",
+   "mechanic": "enemy-patrol-and-chase",
+   "how": "a shadow that leaves when the light is low, does something of its own, and comes back"
+  },
+  {
+   "id": "cannot-stop",
+   "say": "You cannot stop",
+   "mechanic": "sprint",
+   "how": "the figure is always moving; the player decides where to and how fast"
+  },
+  {
+   "id": "sunrise",
+   "say": "You only have until sunrise",
+   "mechanic": "day-night-cycle",
+   "how": "one night on one clock, read from the sky and not from a number"
+  },
+  {
+   "id": "one-can-move",
+   "say": "There are two of you, and only one can move",
+   "mechanic": "weapon-switching",
+   "how": "two figures and one button that hands over; whoever is not moving stands where they were left"
+  },
+  {
+   "id": "pockets",
+   "say": "Your pockets have holes",
+   "mechanic": "inventory-system",
+   "how": "a few slots, and now and then something falls out and lies where the player walked"
+  },
+  {
+   "id": "hiccups",
+   "say": "You have the hiccups",
+   "mechanic": "variable-jump-height",
+   "how": "a small hop of its own every few seconds, with a sign just before it"
+  },
+  {
+   "id": "nap",
+   "say": "Every now and then everybody falls asleep",
+   "mechanic": "ability-cooldowns",
+   "how": "at a steady beat everybody but the player sleeps for a moment"
+  },
+  {
+   "id": "freezes",
+   "say": "Everything you touch freezes",
+   "mechanic": "status-effects",
+   "how": "what is touched turns to ice and thaws after a while: water carries, friends stand still, fire goes out"
+  },
+  {
+   "id": "tied-sheep",
+   "say": "You are tied to a sheep",
+   "mechanic": "stamina-system",
+   "how": "a rope of a fixed length to an animal with a will of its own: it pulls towards grass, and catches a fall"
+  },
+  {
+   "id": "left-right",
+   "say": "Left and right swap now and then",
+   "mechanic": "status-effects",
+   "how": "the two directions trade places for a while, with a sign before it and a colour as long as it lasts"
+  },
+  {
+   "id": "grumpy",
+   "say": "Everything here is alive, and in a bad mood",
+   "mechanic": "ambient-barks",
+   "how": "chairs, doors and lamps with a mood of their own, which one can read, calm or make worse"
+  },
+  {
+   "id": "think-ghost",
+   "say": "Everybody thinks you are a ghost",
+   "mechanic": "faction-reputation",
+   "how": "whoever sees the player runs, faints or throws something; scaring is of use, being trusted has to be earned"
+  }
+ ]
+}

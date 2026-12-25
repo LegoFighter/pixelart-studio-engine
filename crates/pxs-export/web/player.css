@@ -1,0 +1,67 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1119; color: #e8e6df; font: 14px/1.4 system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* the picture in the middle of what is left over the foot, at a whole scale when that is 2 or more (player.js fit()),
+   the rest of the stage in the page's colour */
+.pxs { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; touch-action: none; }
+canvas { display: block; image-rendering: crisp-edges; image-rendering: pixelated; background: #000; outline: none; }
+
+.gate, .resume { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 12px 22px; border: 0; border-radius: 8px; background: #ffd75e; color: #1a1400; font: 800 16px/1 system-ui, sans-serif; box-shadow: 0 3px 0 #b8901f; cursor: pointer; white-space: nowrap; }
+.gate[hidden], .resume[hidden] { display: none; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 12px max(6px, env(safe-area-inset-bottom)); font-size: 12.5px; color: #9aa0b4; }
+.foot p { margin: 0; }
+.bar { display: flex; gap: 6px; }
+.bar button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #e8e6df; cursor: pointer; }
+.pxs svg { display: block; width: 18px; height: 18px; fill: currentColor; shape-rendering: crispEdges; }
+.pxs .resume { top: 50%; bottom: auto; transform: translate(-50%, -50%); padding: 18px; }
+.pxs .resume svg { width: 36px; height: 36px; }
+.mute[aria-pressed="true"] .waves { display: none; }
+.bar button:hover { background: #31374d; }
+.bar button:focus-visible { outline: 2px solid #6cb6ff; outline-offset: 1px; }
+.bar .mute[aria-pressed="true"] { color: #9aa0b4; }
+.said { color: #ff8a8a; }
+.said:empty { display: none; }
+.foot .made { margin-left: auto; }
+.made a { color: #6cb6ff; }
+
+/* touch: a d-pad on the left (the thumb may roll from one direction to the next) and two round buttons on the right,
+   above the foot; shown on coarse pointers, hidden again by a key. The picture then sits at the top, so on a phone
+   held upright they lie under it and not over it */
+.pxs[data-touch] .stage { place-items: start center; }
+.touch { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+.touch[hidden] { display: none; }
+.dpad, .acts { position: fixed; bottom: calc(var(--foot, 44px) + 14px); pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.dpad { left: max(14px, env(safe-area-inset-left)); width: 132px; height: 132px; opacity: 0.88; }
+.dpad .arm { position: absolute; background: #272c3f; border-radius: 8px; box-shadow: 0 3px 0 #161924; }
+.dpad .up, .dpad .down { left: 44px; width: 44px; height: 50px; }
+.dpad .up { top: 0; }
+.dpad .down { bottom: 0; }
+.dpad .left, .dpad .right { top: 44px; width: 50px; height: 44px; }
+.dpad .left { left: 0; }
+.dpad .right { right: 0; }
+.dpad[data-dirs~="up"] .up, .dpad[data-dirs~="down"] .down, .dpad[data-dirs~="left"] .left, .dpad[data-dirs~="right"] .right { background: #6cb6ff; }
+/* a round stick in the pad's place: a ring, and a knob that follows the thumb ("touch": "stick" or "thumbs" in game.json) */
+.dpad .knob { display: none; }
+.pxs[data-stick] .dpad .arm { display: none; }
+.pxs[data-stick] .dpad { border-radius: 50%; background: rgba(39, 44, 63, 0.62); box-shadow: inset 0 0 0 3px #272c3f, 0 3px 0 #161924; }
+.pxs[data-stick] .dpad .knob { display: block; position: absolute; left: 34px; top: 34px; width: 64px; height: 64px; border-radius: 50%; background: #e8e6df; box-shadow: 0 3px 0 #a9a69b; }
+.pxs[data-stick] .dpad[data-dirs]:not([data-dirs=""]) .knob { background: #6cb6ff; box-shadow: 0 3px 0 #3f7fbf; }
+/* (a game that draws its own buttons on the picture: these two only where there is room under it) */
+.pxs[data-thumbs]:not([data-room]) .acts { display: none; }
+.acts { right: max(14px, env(safe-area-inset-right)); display: flex; align-items: flex-end; gap: 14px; }
+.round { width: 64px; height: 64px; border: 0; border-radius: 50%; background: #272c3f; color: #e8e6df; font: 800 18px/1 system-ui, sans-serif; box-shadow: 0 3px 0 #161924; touch-action: none; opacity: 0.92; }
+.round.act { width: 72px; height: 72px; background: #ffd75e; color: #1a1400; box-shadow: 0 3px 0 #b8901f; }
+.round.back { margin-bottom: 26px; }
+.round[data-down] { transform: translateY(2px); box-shadow: 0 1px 0 #161924; }
+
+@media (pointer: coarse) { .keys { display: none; } }
+
+/* on a page of ours, which says these things itself */
+.pxs[data-here] .keys, .pxs[data-here] .made { display: none; }
+.pxs[data-here] .stage { place-items: start center; }
+/* (a page that has the buttons itself: the foot is only there for what the game says when it breaks) */
+.pxs[data-bare] .bar, .pxs[data-bare] .foot:not(:has(.said:not(:empty))) { display: none; }
+.pxs[data-here][data-fill]:not([data-touch]) .stage { place-items: center; }
+html:has(.pxs[data-here]), html:has(.pxs[data-here]) body { background: transparent; }

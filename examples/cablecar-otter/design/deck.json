@@ -1,0 +1,18 @@
+{
+  "slides": [
+    { "id": "mood", "title": "High up, cold and bright", "words": "The sun is out, and a small otter has a job to do.", "at": "bottom" },
+    { "id": "view", "title": "From the side, along the ropes", "words": "The mountains glide by in layers, each at its own speed.", "at": "top" },
+    { "id": "peaks", "page": "art", "title": "Four peaks, four skies", "words": "Cobalt Valley, Spruce Gorge, Crystal Span, Summit Express.", "at": "bottom" },
+    { "id": "palette", "title": "Everything has its own colour", "words": "The mountains stay blue and white, so you see at once what matters.", "at": "top" },
+    { "id": "light", "title": "Some things glow", "words": "The windows of the chalet, and the lamp on its roof.", "at": "bottom" },
+    { "id": "outline", "title": "A dark line round what you can touch", "words": "The mountains have none, and so they stay behind.", "at": "left" },
+    { "id": "never", "hide": true },
+    { "id": "goal", "title": "Reach the chalet", "words": "One stands at the end of each of the four peaks.", "at": "bottom" },
+    { "id": "loop", "title": "From cabin to cabin", "words": "Run, jump, ride on a roof or swing on a rope.", "at": "bottom" },
+    { "id": "twist", "title": "Two cabins hang on one rope", "words": "Throw snow on the one, and the other goes up with you on its roof.", "at": "top" },
+    { "id": "controls", "title": "Swing, then let go", "words": "Arrow keys or A and D run and swing. Space jumps and holds on. X throws a snowball.", "at": "bottom" },
+    { "id": "skiers", "page": "mechanic", "title": "Nobody stays behind", "words": "Stranded skiers wave from the ridges. Reach them, and they come along.", "at": "bottom" },
+    { "id": "resistance", "title": "The avalanche never stops", "words": "Stay ahead of it, and mind the icicles on the way.", "at": "bottom" },
+    { "id": "end", "title": "Everybody is home", "words": "The chalet of the fourth peak is the end of the way.", "at": "bottom" }
+  ]
+}

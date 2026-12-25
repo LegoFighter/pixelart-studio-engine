@@ -1,0 +1,23 @@
+{
+  "name": "Rock",
+  "kind": "prop",
+  "tags": [
+    "prop",
+    "iso"
+  ],
+  "cell": [
+    24,
+    21
+  ],
+  "anchor": [
+    14,
+    13
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 1,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

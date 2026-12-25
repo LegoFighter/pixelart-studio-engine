@@ -1,0 +1,24 @@
+{
+  "loop": [
+    "Run and swing from cabin to cabin",
+    "Throw snow on one cabin to lift the other",
+    "Bring stranded skiers along",
+    "Stay ahead of the avalanche"
+  ],
+  "controls": [
+    {
+      "key": "Arrow keys or A / D",
+      "does": "run and swing"
+    },
+    {
+      "key": "Space or Z",
+      "does": "jump, hold on to a rope"
+    },
+    {
+      "key": "X or Shift",
+      "does": "throw a snowball"
+    }
+  ],
+  "win": "You reach the chalet of the fourth peak.",
+  "lose": "The avalanche catches you, or three hearts are gone."
+}

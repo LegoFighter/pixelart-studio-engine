@@ -1,0 +1,107 @@
+{
+  "example": "matchbox-rally/checkered-tape",
+  "kind": "function",
+  "function": "drawCheckeredTape",
+  "params": ["x1", "y1", "x2", "y2", "camX", "camY", "opts"],
+  "calls": [
+    [
+      496,
+      182,
+      602,
+      182,
+      235.19522762814475,
+      16.75572987644737,
+      { "isFinish": false, "isNext": true, "passed": false, "time": 24.509333333333185 }
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [252, 156],
+  "size": [125, 19],
+  "also": [
+    {
+      "calls": [
+        [
+          248,
+          234,
+          248,
+          342,
+          211.66619205609805,
+          136.96,
+          { "isFinish": true, "isNext": false, "passed": true, "time": 1.6326666666666656 }
+        ]
+      ],
+      "at": [32, 94],
+      "size": [10, 115],
+      "picture": "checkered-tape.2.png"
+    },
+    {
+      "calls": [
+        [
+          18,
+          182,
+          122,
+          182,
+          9.459617631021281,
+          93.97059167112039,
+          { "isFinish": false, "isNext": false, "passed": false, "time": 15.757333333333507 }
+        ]
+      ],
+      "at": [6, 85],
+      "size": [111, 7],
+      "picture": "checkered-tape.3.png"
+    },
+    {
+      "calls": [
+        [
+          18,
+          182,
+          122,
+          182,
+          93.29255114514214,
+          0.08422484895151633,
+          { "isFinish": false, "isNext": false, "passed": false, "time": 28.26066666666637 }
+        ]
+      ],
+      "at": [0, 179],
+      "size": [33, 7],
+      "picture": "checkered-tape.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1007, 1086] },
+  "needs": {
+    "functions": [],
+    "constants": ["SPRITE_PAL", "SPR_TACK_RED", "SPR_TACK_GOLD"],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassDark",
+        "brassDeep",
+        "brassGold",
+        "brassSpec",
+        "checkBlack",
+        "ink",
+        "mintMid",
+        "redBright",
+        "redHot",
+        "redMid",
+        "tapeBright",
+        "tapeShade"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 742, "sprite": 2, "glow": 2 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 742,
+    "sprite at a fraction (the surface rounds, gfx.draw floors)": 2,
+    "glow round a fraction (gfx.glow keeps the fraction too: the centre goes on unrounded)": 2
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 3280,
+    "index": [2829],
+    "also": [0, 1863, 3243]
+  }
+}

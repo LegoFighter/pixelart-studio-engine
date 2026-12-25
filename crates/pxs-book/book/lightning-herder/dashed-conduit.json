@@ -1,0 +1,74 @@
+{
+  "example": "lightning-herder/dashed-conduit",
+  "kind": "function",
+  "function": "drawDashedConduit",
+  "params": ["x0", "y0", "x1", "y1", "color", "phase", "dashLen", "gapLen"],
+  "calls": [
+    [
+      150.95556641453564,
+      119.27147687666633,
+      98.46312048321788,
+      162.66458099348415,
+      { "$color": "#ff558087" },
+      183,
+      3,
+      3
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [101, 121],
+  "size": [49, 41],
+  "also": [
+    {
+      "calls": [
+        [
+          196.27561052689413,
+          110.95408993435667,
+          117.36329558632714,
+          81.19078396717946,
+          { "$color": "#bc8aff5f" },
+          34,
+          2,
+          5
+        ]
+      ],
+      "at": [122, 83],
+      "size": [74, 29],
+      "picture": "dashed-conduit.2.png"
+    },
+    {
+      "calls": [
+        [
+          211.40164009167705,
+          93.59835990832293,
+          152.6416023654149,
+          134.11831830177078,
+          { "$color": "#64eeffa5" },
+          -116,
+          3,
+          4
+        ]
+      ],
+      "at": [155, 96],
+      "size": [54, 38],
+      "picture": "dashed-conduit.3.png"
+    },
+    {
+      "calls": [[272.43734253680316, 141.0378688511745, 320, 108, { "$color": "#6ef0ff73" }, 622, 2, 5]],
+      "at": [273, 109],
+      "size": [47, 32],
+      "picture": "dashed-conduit.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [681, 706] },
+  "needs": { "functions": [], "constants": [], "palette": {}, "outside": [], "unsteady": [] },
+  "uses": { "px": 33 },
+  "notes": { "px at a fraction (the surface rounds, gfx.pixel floors)": 33, "px in a colour with alpha": 33 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 4000,
+    "index": [756],
+    "also": [0, 336, 3948]
+  }
+}

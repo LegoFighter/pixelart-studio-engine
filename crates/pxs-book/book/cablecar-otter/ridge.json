@@ -1,0 +1,49 @@
+{
+  "example": "cablecar-otter/ridge",
+  "kind": "function",
+  "function": "drawRidge",
+  "params": ["sx", "y", "w", "isChaletDeck", "seed"],
+  "calls": [[85.08114473180581, 96, 74, false, 11], [190.6, 120, 92, false, 4], [300.3, 150, 60, true, 7]],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [85, 76],
+  "size": [275, 140],
+  "also": [
+    { "calls": [[-10.5, 100.4, 30, false, 0]], "at": [0, 89], "size": [21, 127], "picture": "ridge.2.png" },
+    {
+      "calls": [[40.3, 130.6, 45.6, false, 37]],
+      "at": [40, 111],
+      "size": [47, 105],
+      "picture": "ridge.3.png"
+    },
+    { "calls": [[120, 60, 120.2, false, 3]], "at": [120, 40], "size": [120, 176], "picture": "ridge.4.png" }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [564, 642] },
+  "needs": {
+    "functions": [],
+    "constants": ["PROP_PAL", "SPR_PINE_TALL", "SPR_PINE_SMALL"],
+    "palette": {
+      "PAL": [
+        "ink",
+        "pineDeep",
+        "pineLight",
+        "pineMid",
+        "pineTip",
+        "redBright",
+        "slateDeep",
+        "slateLight",
+        "slateMid",
+        "snowLight",
+        "snowPure",
+        "snowShade",
+        "woodDark",
+        "woodMid"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 423, "px": 57, "sprite": 3 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

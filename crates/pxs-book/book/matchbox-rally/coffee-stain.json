@@ -1,0 +1,41 @@
+{
+  "example": "matchbox-rally/coffee-stain",
+  "kind": "function",
+  "function": "drawCoffeeStain",
+  "params": ["wx", "wy", "r", "camX", "camY"],
+  "calls": [[382, 182, 22, 229.10522950232368, 92.72541922123207]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [130, 67],
+  "size": [47, 47],
+  "also": [
+    {
+      "calls": [[232, 188, 20, 211.66619205609805, 136.96]],
+      "at": [0, 31],
+      "size": [43, 43],
+      "picture": "coffee-stain.2.png"
+    },
+    {
+      "calls": [[382, 182, 22, 93.29255114514214, 0.08422484895151633]],
+      "at": [266, 160],
+      "size": [47, 47],
+      "picture": "coffee-stain.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1451, 1472] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["oakDeep", "walnutDark"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 264 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 264, "blendPx at a fraction": 264 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 820,
+    "index": [162],
+    "also": [0, 810]
+  }
+}

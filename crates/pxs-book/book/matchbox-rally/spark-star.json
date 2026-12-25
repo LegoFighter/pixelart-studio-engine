@@ -1,0 +1,16 @@
+{
+  "example": "matchbox-rally/spark-star",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_SPARK_STAR", "size": [9, 9] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [6, 6],
+  "size": [9, 9],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [269, 280] },
+  "colours": { "w": { "$color": "#fffce6", "name": "brassSpec" }, "y": { "$color": "#ffeb82", "name": "brassBright" } },
+  "notes": {}
+}

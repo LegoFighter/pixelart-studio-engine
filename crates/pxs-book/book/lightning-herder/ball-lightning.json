@@ -1,0 +1,23 @@
+{
+  "example": "lightning-herder/ball-lightning",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "a", "constant": "BALL_LIGHTNING_1", "size": [11, 10] },
+    { "frame": "b", "constant": "BALL_LIGHTNING_2", "size": [11, 10] }
+  ],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [[6, 6, "a"], [22, 6, "b"]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [7, 6],
+  "size": [25, 10],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [500, 528] },
+  "colours": {
+    "l": { "$color": "#c88aff", "name": "arcBright" },
+    "K": { "$color": "#ff477e", "name": "warnCoral" },
+    "W": { "$color": "#ffffff", "name": "arcWhite" }
+  },
+  "notes": { "2 of 2 frames were not drawn in the run": 1 }
+}

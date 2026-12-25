@@ -1,0 +1,281 @@
+{
+ "what": "What the port of Cablecar Otter is held to, and what is known to differ from the original. The numbers are measured by crates/pxs-port/tests/cablecar_otter.rs and must be exactly these.",
+ "scripts": {
+  "buried": {
+   "what": "Nobody touches anything: the avalanche takes the three hearts, the game is over; a press that comes too early does nothing, a click plays again. Begins with a best score of 4200 from an earlier day.",
+   "numbers": {
+    "frames": 25,
+    "frames_equal": 25,
+    "frames_equal_inside": 0,
+    "frames_under_card": 0,
+    "most_uncovered": 0,
+    "sound_steps": 8,
+    "states_equal": 638,
+    "steps": 637,
+    "voices": 18,
+    "voices_equal": 18
+   }
+  },
+  "controls": {
+   "what": "Every key and every button once, each where it does something: A, D and the arrows, W, S, the four keys that jump, the four that throw, a click on a cabin, the right button, a held and a short click, M twice, H, ?, Escape, a click beside the card, the lost focus, R. Between the parts a pilot plays.",
+   "numbers": {
+    "frames": 32,
+    "frames_equal": 32,
+    "frames_equal_inside": 0,
+    "frames_under_card": 2,
+    "most_uncovered": 0,
+    "sound_steps": 35,
+    "states_equal": 712,
+    "steps": 711,
+    "voices": 89,
+    "voices_equal": 89
+   }
+  },
+  "cover": {
+   "what": "A pilot's run through the first peak to its chalet without losing a heart. Its keys up to step 360 are the shot of the game's card.",
+   "numbers": {
+    "frames": 21,
+    "frames_equal": 21,
+    "frames_equal_inside": 0,
+    "frames_under_card": 0,
+    "most_uncovered": 0,
+    "sound_steps": 29,
+    "states_equal": 561,
+    "steps": 560,
+    "voices": 62,
+    "voices_equal": 62
+   }
+  },
+  "long": {
+   "what": "Two minutes of a pilot: all four peaks, a victory, a second round that ends buried on the last peak, and on.",
+   "numbers": {
+    "frames": 124,
+    "frames_equal": 122,
+    "frames_equal_inside": 2,
+    "frames_under_card": 0,
+    "most_uncovered": 599,
+    "sound_steps": 359,
+    "states_equal": 7201,
+    "steps": 7200,
+    "voices": 824,
+    "voices_equal": 824
+   }
+  },
+  "peak-1": {
+   "what": "A pilot plays the first peak to its end and a little of the second.",
+   "numbers": {
+    "frames": 30,
+    "frames_equal": 29,
+    "frames_equal_inside": 1,
+    "frames_under_card": 0,
+    "most_uncovered": 599,
+    "sound_steps": 40,
+    "states_equal": 805,
+    "steps": 804,
+    "voices": 91,
+    "voices_equal": 91
+   }
+  },
+  "peak-2": {
+   "what": "The second peak to its end.",
+   "numbers": {
+    "frames": 36,
+    "frames_equal": 35,
+    "frames_equal_inside": 1,
+    "frames_under_card": 0,
+    "most_uncovered": 599,
+    "sound_steps": 50,
+    "states_equal": 1018,
+    "steps": 1017,
+    "voices": 118,
+    "voices_equal": 118
+   }
+  },
+  "peak-3": {
+   "what": "The third peak to its end.",
+   "numbers": {
+    "frames": 43,
+    "frames_equal": 43,
+    "frames_equal_inside": 0,
+    "frames_under_card": 0,
+    "most_uncovered": 0,
+    "sound_steps": 54,
+    "states_equal": 1156,
+    "steps": 1155,
+    "voices": 127,
+    "voices_equal": 127
+   }
+  },
+  "peak-4": {
+   "what": "The last peak to the victory, and a press that plays again.",
+   "numbers": {
+    "frames": 48,
+    "frames_equal": 48,
+    "frames_equal_inside": 0,
+    "frames_under_card": 0,
+    "most_uncovered": 0,
+    "sound_steps": 60,
+    "states_equal": 1340,
+    "steps": 1339,
+    "voices": 137,
+    "voices_equal": 137
+   }
+  },
+  "sounds": {
+   "what": "Each of the sixteen sounds the rules name, three times: without a pitch, lower (0.85), higher (1.24); then R and its click.",
+   "numbers": {
+    "frames": 3,
+    "frames_equal": 3,
+    "frames_equal_inside": 0,
+    "frames_under_card": 0,
+    "most_uncovered": 0,
+    "sound_steps": 53,
+    "states_equal": 349,
+    "steps": 348,
+    "voices": 138,
+    "voices_equal": 138
+   }
+  }
+ },
+ "every_picture": {
+  "what": "The same scripts with a picture after every step ([pictures, the same in every pixel, the same wherever the shaken world is drawn]); held by the test every_picture_of_every_script, which needs traces that are not kept (tools/port/README.md).",
+  "buried": [
+   638,
+   628,
+   10
+  ],
+  "controls": [
+   712,
+   712,
+   0
+  ],
+  "cover": [
+   561,
+   561,
+   0
+  ],
+  "long": [
+   7201,
+   7159,
+   42
+  ],
+  "peak-1": [
+   805,
+   800,
+   5
+  ],
+  "peak-2": [
+   1018,
+   1010,
+   8
+  ],
+  "peak-3": [
+   1156,
+   1154,
+   2
+  ],
+  "peak-4": [
+   1340,
+   1337,
+   3
+  ],
+  "sounds": [
+   349,
+   340,
+   9
+  ]
+ },
+ "screens": {
+  "the first picture": {
+   "script": "peak-1",
+   "step": 0,
+   "stands": "playing peak 1",
+   "pixels_that_differ": 0
+  },
+  "a peak's name": {
+   "script": "peak-1",
+   "step": 634,
+   "stands": "playing peak 2",
+   "pixels_that_differ": 0
+  },
+  "a hit": {
+   "script": "peak-1",
+   "step": 218,
+   "stands": "playing peak 1 hearts 2",
+   "pixels_that_differ": 88
+  },
+  "peak clear": {
+   "script": "peak-1",
+   "step": 550,
+   "stands": "peak_clear peak 1",
+   "pixels_that_differ": 0
+  },
+  "victory": {
+   "script": "peak-4",
+   "step": 964,
+   "stands": "victory peak 4",
+   "pixels_that_differ": 0
+  },
+  "victory with one heart": {
+   "script": "long",
+   "step": 3163,
+   "stands": "victory peak 4",
+   "pixels_that_differ": 0
+  },
+  "game over": {
+   "script": "buried",
+   "step": 444,
+   "stands": "gameover peak 1",
+   "pixels_that_differ": 0
+  },
+  "game over on the last peak": {
+   "script": "long",
+   "step": 6240,
+   "stands": "gameover peak 4",
+   "pixels_that_differ": 0
+  }
+ },
+ "card_of_controls": {
+  "script": "controls",
+  "step": 20,
+  "picture": "309a609bc00f43f6"
+ },
+ "differences": [
+  {
+   "what": "The strip beside a shaken world",
+   "where": "The few pictures after a hit (the screen shakes by one or two pixels for about five pictures).",
+   "numbers": "Of 13780 pictures (every picture of every script) 79 are drawn under a shake. All 79 are the original's wherever the shaken world is drawn. In the strip of one or two pixels it moved out of, at most 458 pixels of a picture differ (measured pixel by pixel in the 37 such pictures of all scripts but the long one; 4555 pixels in all). The screen 'a hit' holds one of them: 88 pixels.",
+   "why": "The original never clears its picture: where the shaken world does not reach, the pixels of the picture before stay. The Engine begins every picture empty, so the game draws its world once more, unshaken, underneath: the strip then shows the world as it stands now and not as it stood a step earlier."
+  },
+  {
+   "what": "The card of controls",
+   "where": "H or ?.",
+   "numbers": "No pixel to compare: 36 of the 712 pictures of 'controls' are taken while it is open, and the game under it is the original's in all of them.",
+   "why": "In the original the card is the page's (text laid over the game). The Engine's players have no such card, so the game draws its own, with the same keys in the same words; it says AND where the page's says & (the font has no such sign), adds the line for M (the page shows a button for the sound), and closes on any key a keyboard names, not on any key at all."
+  },
+  {
+   "what": "Sine, cosine, arc tangent and the exponential",
+   "where": "The rules (a swing, a throw, the sway of a cabin).",
+   "numbers": "With the machine's own four the original's state has other bits than the port's after 5141 of 13780 steps (in the long script no number of it is ever further off than 2.3e-13); all 362 sampled pictures, all 1604 voices and the course and the end of every script are the same (measured with Node 22.23 on Linux aarch64; the test the_browsers_own_maths).",
+   "why": "The original leaves the four to the browser, whose answers differ in the last bit from one browser and machine to the next. The port counts them itself (scripts/exact.lua), so a run is the same numbers on every machine, and the traces were made with the same four (tools/port/exact.mjs), which are never further than one bit from the machine's."
+  },
+  {
+   "what": "The two Shift keys",
+   "where": "Throwing.",
+   "numbers": "None: both throw.",
+   "why": "The Engine names both 'shift'. Pressing the second while the first is held is no new press; in the original it is."
+  },
+  {
+   "what": "The window without the focus",
+   "where": "Clicking into another window while playing.",
+   "numbers": "None.",
+   "why": "The Engine's players pause the game and write PAUSED over it until a key or a click. The original lets go of the keys and runs on."
+  },
+  {
+   "what": "The page around the game",
+   "where": "The bar with the sound, the new start and the question mark; the stick and the two buttons on a touch screen.",
+   "numbers": "None.",
+   "why": "They are the page's and not the game's. The Engine's web page has its own: a bar with sound and restart, and on a touch screen a pad and the buttons A (jumps and clamps) and B (throws)."
+  }
+ ]
+}

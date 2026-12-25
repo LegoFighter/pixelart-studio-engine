@@ -1,0 +1,5 @@
+{"game":"cablecar-otter","name":"buried","steps":637,"frames":30,"shots":[0,269,444,494],"best":4200,"events":[
+[433,"key","Space",1],
+[435,"key","Space",0],
+[485,"pointer","down",190,120,0],
+[488,"pointer","up",190,120,0]]}

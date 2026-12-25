@@ -1,0 +1,12 @@
+crates/pxs-book/book/ | our own: pictures of our own games, drawn by their code (tools/book) | The Unlicense
+crates/pxs-model/tests/ | our own: drawn by pixelart.studio's engine from our own models | The Unlicense
+tools/port/traces/ | our own: pictures of our own games, drawn by their code (tools/port) | The Unlicense
+examples/ | our own: sheets drawn by pixelart.studio's engine from our own models | The Unlicense
+docs/engine.webp | our own: a picture of the app with three of our own games | The Unlicense
+crates/pxs-editor/assets/icon.ico | our own: the logo, drawn by crates/pxs-editor/src/icon.rs | The Unlicense
+crates/pxs-editor/assets/inter-medium.ttf | Inter, The Inter Project Authors | SIL Open Font License 1.1 (OFL-inter.txt)
+crates/pxs-editor/assets/inter-bold.ttf | Inter, The Inter Project Authors | SIL Open Font License 1.1 (OFL-inter.txt)
+crates/pxs-editor/assets/inter-black.ttf | Inter, The Inter Project Authors | SIL Open Font License 1.1 (OFL-inter.txt)
+crates/pxs-editor/assets/nunito-regular.ttf | Nunito, The Nunito Project Authors | SIL Open Font License 1.1 (OFL-nunito.txt)
+crates/pxs-editor/assets/nunito-bold.ttf | Nunito, The Nunito Project Authors | SIL Open Font License 1.1 (OFL-nunito.txt)
+crates/pxs-editor/assets/plex-mono.ttf | IBM Plex Mono, IBM Corp. | SIL Open Font License 1.1 (LICENSE-IBMPlex.txt)

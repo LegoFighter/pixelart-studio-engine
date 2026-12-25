@@ -1,0 +1,80 @@
+{
+  "example": "cablecar-otter/alpine-backdrop",
+  "kind": "function",
+  "function": "drawAlpineBackdrop",
+  "params": ["camX", "peakIdx", "time", "avalancheCloseness"],
+  "calls": [[99.43948171764771, 0, 18.216666666666914, 1]],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [0, 0],
+  "size": [384, 216],
+  "also": [
+    {
+      "calls": [[24.66246864318847, 0, 2.1833333333333305, 0.544761904761905]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "alpine-backdrop.2.png"
+    },
+    {
+      "calls": [[180.25355941242697, 0, 3.6666666666666585, 0]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "alpine-backdrop.3.png"
+    },
+    {
+      "calls": [[99.43948171764771, 0, -3.25, 1]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "alpine-backdrop.4.png"
+    },
+    {
+      "calls": [[-250.6, 2, -0.4, 0.3]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "alpine-backdrop.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [425, 562] },
+  "needs": {
+    "functions": [],
+    "constants": ["PEAK_SKIES"],
+    "palette": {
+      "PAL": [
+        "iceBright",
+        "pineDeep",
+        "pineLight",
+        "pineMid",
+        "skyAlpen",
+        "skyAzure",
+        "skyCobalt",
+        "skyDeep",
+        "skyIce",
+        "skyMist",
+        "slateDeep",
+        "slateLight",
+        "slateMid",
+        "snowCream",
+        "snowDeep",
+        "snowLight",
+        "snowPure",
+        "snowShade",
+        "sunGlow"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "mixColor (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 1, "glow": 1, "circle": 2, "rect": 49, "px": 80146 },
+  "notes": {
+    "glow round a fraction (gfx.glow keeps the fraction too: the centre goes on unrounded)": 1,
+    "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 2,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 54
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 820,
+    "index": [720],
+    "also": [0, 810],
+    "byHand": 2
+  }
+}

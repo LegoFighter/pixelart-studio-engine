@@ -1,0 +1,171 @@
+{
+  "example": "matchbox-rally/tin-car",
+  "kind": "function",
+  "function": "drawTinCar",
+  "params": ["wx", "wy", "z", "angle", "livery", "camX", "camY", "opts"],
+  "calls": [
+    [
+      178.70055843125203,
+      41.878563182117475,
+      0,
+      -3.0275421519868475,
+      {
+        "id": "07",
+        "name": "RED #07",
+        "deep": { "$color": "#6e0f18", "name": "PAL.redDeep" },
+        "mid": { "$color": "#c71e29", "name": "PAL.redMid" },
+        "bright": { "$color": "#fa4141", "name": "PAL.redBright" },
+        "hot": { "$color": "#ff9480", "name": "PAL.redHot" },
+        "stripe": { "$color": "#fffcf5", "name": "PAL.chromeWhite" }
+      },
+      2.034747627670658,
+      0.011401437943222644,
+      {
+        "drifting": true,
+        "boosting": true,
+        "hitFlash": 0,
+        "wheelSpin": 879.5325223273418,
+        "isPlayer": true,
+        "bandReady": true
+      }
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [168, 34],
+  "size": [25, 17],
+  "also": [
+    {
+      "calls": [
+        [
+          158.095135348529,
+          285.38711936327354,
+          0,
+          -6.413530913287566,
+          {
+            "id": "12",
+            "name": "BLU #12",
+            "deep": { "$color": "#0e2d66", "name": "PAL.blueDeep" },
+            "mid": { "$color": "#1e5eb8", "name": "PAL.blueMid" },
+            "bright": { "$color": "#459eff", "name": "PAL.blueBright" },
+            "hot": { "$color": "#a8dcff", "name": "PAL.blueHot" },
+            "stripe": { "$color": "#ffeb82", "name": "PAL.brassBright" }
+          },
+          0.06493898408798439,
+          140.29688602749175,
+          {
+            "drifting": false,
+            "boosting": true,
+            "hitFlash": 0,
+            "wheelSpin": 433.4875202064665,
+            "isPlayer": false,
+            "bandReady": false
+          }
+        ]
+      ],
+      "at": [150, 138],
+      "size": [19, 16],
+      "picture": "tin-car.2.png"
+    },
+    {
+      "calls": [
+        [
+          242.15177456131875,
+          90.03687482446362,
+          26.19255661464386,
+          -9.419878559251291,
+          {
+            "id": "12",
+            "name": "BLU #12",
+            "deep": { "$color": "#0e2d66", "name": "PAL.blueDeep" },
+            "mid": { "$color": "#1e5eb8", "name": "PAL.blueMid" },
+            "bright": { "$color": "#459eff", "name": "PAL.blueBright" },
+            "hot": { "$color": "#a8dcff", "name": "PAL.blueHot" },
+            "stripe": { "$color": "#ffeb82", "name": "PAL.brassBright" }
+          },
+          40.58000308176414,
+          4.152654454117517e-11,
+          {
+            "drifting": false,
+            "boosting": false,
+            "hitFlash": 0,
+            "wheelSpin": 619.105711019198,
+            "isPlayer": false,
+            "bandReady": false
+          }
+        ]
+      ],
+      "at": [190, 59],
+      "size": [36, 56],
+      "picture": "tin-car.3.png"
+    },
+    {
+      "calls": [
+        [
+          415.1711027670309,
+          63.40815450542012,
+          0,
+          4.187781042491123,
+          {
+            "id": "07",
+            "name": "RED #07",
+            "deep": { "$color": "#6e0f18", "name": "PAL.redDeep" },
+            "mid": { "$color": "#c71e29", "name": "PAL.redMid" },
+            "bright": { "$color": "#fa4141", "name": "PAL.redBright" },
+            "hot": { "$color": "#ff9480", "name": "PAL.redHot" },
+            "stripe": { "$color": "#fffcf5", "name": "PAL.chromeWhite" }
+          },
+          205.87776531105948,
+          2.010446043685997e-9,
+          {
+            "drifting": false,
+            "boosting": true,
+            "hitFlash": 0,
+            "wheelSpin": 1206.7198186293506,
+            "isPlayer": true,
+            "bandReady": true
+          }
+        ]
+      ],
+      "at": [201, 54],
+      "size": [20, 25],
+      "picture": "tin-car.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1121, 1287] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "bandGold",
+        "brassSpec",
+        "chromeGray",
+        "glassDark",
+        "glassGlint",
+        "glassMid",
+        "ink",
+        "redMid",
+        "sparkRed",
+        "tapeMid",
+        "tireDark",
+        "tireMid",
+        "walnutVoid"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 187, "glow": 1, "px": 218 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 187,
+    "blendPx at a fraction": 187,
+    "glow round a fraction (gfx.glow keeps the fraction too: the centre goes on unrounded)": 1
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 2480,
+    "index": [1768],
+    "also": [1352, 1924, 2392]
+  }
+}

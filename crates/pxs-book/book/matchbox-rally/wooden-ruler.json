@@ -1,0 +1,55 @@
+{
+  "example": "matchbox-rally/wooden-ruler",
+  "kind": "function",
+  "function": "drawWoodenRuler",
+  "params": ["x1", "y1", "x2", "y2", "halfWidth", "camX", "camY", "hitFlash"],
+  "calls": [[185, 230, 430, 230, 6, 86.98802861615263, 143.99999999961102, 0]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [97, 79],
+  "size": [250, 17],
+  "also": [
+    {
+      "calls": [[168, 238, 396, 222, 6, 211.66619205609805, 136.96, 0]],
+      "at": [0, 78],
+      "size": [188, 30],
+      "picture": "wooden-ruler.2.png"
+    },
+    {
+      "calls": [[185, 230, 430, 230, 6, 4.316743194735999e-7, 14.839894250481747, 0]],
+      "at": [184, 209],
+      "size": [200, 7],
+      "picture": "wooden-ruler.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [518, 633] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassGold",
+        "brassSpec",
+        "ink",
+        "mapleBright",
+        "mapleLight",
+        "mapleMid",
+        "mapleShade",
+        "oakDark",
+        "rulerInk",
+        "walnutVoid"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 3211, "px": 3720 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 3211 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 4000,
+    "index": [2520],
+    "also": [0, 3360]
+  }
+}

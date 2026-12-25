@@ -1,0 +1,117 @@
+{
+  "example": "lightning-herder/lightning-bolt",
+  "kind": "function",
+  "function": "drawLightningBolt",
+  "params": ["x0", "y0", "x1", "y1", "seed", "opts"],
+  "calls": [
+    [
+      150.95556641453564,
+      106.27147687666633,
+      98.46312048321788,
+      149.66458099348415,
+      1062136,
+      {
+        "thick": true,
+        "outerColor": { "$color": "#8d4dff", "name": "PAL.arcViolet" },
+        "midColor": { "$color": "#c88aff", "name": "PAL.arcBright" },
+        "coreColor": { "$color": "#ffffff", "name": "PAL.arcWhite" },
+        "glowStrength": 0.4,
+        "branches": 2
+      }
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [92, 100],
+  "size": [65, 57],
+  "also": [
+    {
+      "calls": [
+        [
+          172.148956608665,
+          86,
+          190.148956608665,
+          88,
+          404081,
+          {
+            "thick": false,
+            "jitter": 3,
+            "outerColor": { "$color": "#ffe169", "name": "PAL.warnGold" },
+            "midColor": { "$color": "#f5ecff", "name": "PAL.arcCore" },
+            "coreColor": { "$color": "#ffffff", "name": "PAL.arcWhite" },
+            "glowStrength": 0.18,
+            "branches": 0
+          }
+        ]
+      ],
+      "at": [168, 80],
+      "size": [27, 13],
+      "picture": "lightning-bolt.2.png"
+    },
+    {
+      "calls": [
+        [
+          218.52951488479638,
+          84,
+          236.52951488479638,
+          86,
+          419866,
+          {
+            "thick": false,
+            "jitter": 3,
+            "outerColor": { "$color": "#c88aff", "name": "PAL.arcBright" },
+            "midColor": { "$color": "#f5ecff", "name": "PAL.arcCore" },
+            "coreColor": { "$color": "#ffffff", "name": "PAL.arcWhite" },
+            "glowStrength": 0.18,
+            "branches": 0
+          }
+        ]
+      ],
+      "at": [214, 80],
+      "size": [27, 11],
+      "picture": "lightning-bolt.3.png"
+    },
+    {
+      "calls": [
+        [
+          169.1814217691802,
+          43,
+          187.1814217691802,
+          45,
+          6335359,
+          {
+            "thick": false,
+            "jitter": 3,
+            "outerColor": { "$color": "#ffe169", "name": "PAL.warnGold" },
+            "midColor": { "$color": "#f5ecff", "name": "PAL.arcCore" },
+            "coreColor": { "$color": "#ffffff", "name": "PAL.arcWhite" },
+            "glowStrength": 0.18,
+            "branches": 0
+          }
+        ]
+      ],
+      "at": [166, 38],
+      "size": [27, 12],
+      "picture": "lightning-bolt.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [561, 679] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["arcBright", "arcViolet", "arcWhite"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "glow": 5, "line": 53 },
+  "notes": {
+    "glow round a fraction (gfx.glow keeps the fraction too: the centre goes on unrounded)": 5,
+    "line between fractions (the surface rounds, gfx.line floors)": 53
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 1105,
+    "index": [456],
+    "also": [0, 384, 1104]
+  }
+}

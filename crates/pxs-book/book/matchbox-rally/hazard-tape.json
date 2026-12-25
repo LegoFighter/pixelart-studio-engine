@@ -1,0 +1,36 @@
+{
+  "example": "matchbox-rally/hazard-tape",
+  "kind": "function",
+  "function": "drawHazardEdgeTape",
+  "params": ["x1", "y1", "x2", "y2", "camX", "camY"],
+  "calls": [[60, 204, 170, 204, 12.4, 30.25]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [48, 172],
+  "size": [111, 5],
+  "also": [
+    {
+      "calls": [[60, 60, 170, 130, 12.4, 30.25]],
+      "at": [47, 28],
+      "size": [112, 74],
+      "picture": "hazard-tape.2.png"
+    },
+    {
+      "calls": [[100, 40, 100.5, 160, 3.5, 2.5]],
+      "at": [95, 37],
+      "size": [5, 122],
+      "picture": "hazard-tape.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [1088, 1119] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["chromeWhite", "ink", "redBright"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "px": 555 },
+  "notes": { "px at a fraction (the surface rounds, gfx.pixel floors)": 555 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,596 @@
+//! The game's Lua: a sandbox (no os, io, debug, loading C or loading code from anywhere but the game's scripts) with
+//! the runtime's tables. What a script may take is limited: its turns and calls a frame and its memory (`guard.rs`), and
+//! what it makes the runtime keep for it (`State::note`, `State::ask`, the draws, sprites and images).
+
+use crate::game::Source;
+use crate::runtime::{Origin, SoundEvent, State, LUA_MEMORY};
+use mlua::chunk::ChunkMode;
+use mlua::state::{GcIncParams, GcMode};
+use mlua::{Lua, LuaOptions, MetaMethod, StdLib, Table, UserData, UserDataFields, UserDataMethods, Value};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub(crate) type Shared = Rc<RefCell<State>>;
+
+/// A sprite as Lua holds it: its number in the runtime.
+#[derive(Clone, Copy)]
+pub struct SpriteRef(pub crate::runtime::SpriteId);
+
+pub(crate) fn state(lua: &Lua) -> Shared {
+    lua.app_data_ref::<Shared>().expect("runtime state").clone()
+}
+
+fn gone() -> mlua::Error {
+    mlua::Error::runtime("this sprite was removed")
+}
+
+/// Where the script that calls the runtime is: the innermost Lua line, and the named functions up the stack.
+pub(crate) fn origin(lua: &Lua) -> Option<Origin> {
+    let mut at: Option<(String, usize)> = None;
+    let mut funcs: Vec<String> = vec![];
+    for level in 0..16 {
+        let Some(frame) = lua.inspect_stack(level, |d| {
+            let src = d.source().source.map(|s| s.to_string()).unwrap_or_default();
+            (src, d.current_line(), d.names().name.map(|n| n.to_string()))
+        }) else {
+            break;
+        };
+        let (src, line, name) = frame;
+        let Some(file) = src.strip_prefix('@') else { continue }; // (the runtime's own functions)
+        if at.is_none() {
+            at = Some((file.to_string(), line.unwrap_or(0)));
+        }
+        if let Some(n) = name {
+            if funcs.len() < 3 && !funcs.contains(&n) {
+                funcs.push(n);
+            }
+        }
+    }
+    funcs.reverse();
+    // the outermost is the function the host called, which Lua's stack does not name
+    let host = state(lua).borrow().calling.clone();
+    if !host.is_empty() && funcs.first() != Some(&host) {
+        funcs.insert(0, host);
+        funcs.truncate(3);
+    }
+    at.map(|(file, line)| Origin { file, line, funcs })
+}
+
+macro_rules! field {
+    ($fields:ident, $name:literal, $f:ident, $ty:ty) => {
+        $fields.add_field_method_get($name, |lua, this| {
+            let st = state(lua);
+            let st = st.borrow();
+            st.sprite(this.0).map(|s| s.$f.clone()).ok_or_else(gone)
+        });
+        $fields.add_field_method_set($name, |lua, this, v: $ty| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            st.sprite_mut(this.0).map(|s| s.$f = v).ok_or_else(gone)
+        });
+    };
+    // a field that moves the sprite: the place in the script that moved it last is kept
+    ($fields:ident, $name:literal, $f:ident, $ty:ty, moves) => {
+        $fields.add_field_method_get($name, |lua, this| {
+            let st = state(lua);
+            let st = st.borrow();
+            st.sprite(this.0).map(|s| s.$f.clone()).ok_or_else(gone)
+        });
+        $fields.add_field_method_set($name, |lua, this, v: $ty| {
+            let at = origin(lua);
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            st.sprite_mut(this.0)
+                .map(|s| {
+                    if s.$f != v {
+                        s.moved = at;
+                    }
+                    s.$f = v
+                })
+                .ok_or_else(gone)
+        });
+    };
+}
+
+impl UserData for SpriteRef {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        field!(fields, "x", x, f32, moves);
+        field!(fields, "y", y, f32, moves);
+        field!(fields, "flip", flip, bool);
+        field!(fields, "visible", visible, bool);
+        field!(fields, "layer", layer, i32);
+        fields.add_field_method_get("dir", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.dir).ok_or_else(gone));
+        fields.add_field_method_set("dir", |lua, this, v: u32| {
+            state(lua).borrow_mut().sprite_mut(this.0).map(|s| {
+                s.dir = v % 8;
+                s.angle = None;
+            }).ok_or_else(gone)
+        });
+        fields.add_field_method_get("angle", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.angle.unwrap_or(s.dir as f32 * 45.0)).ok_or_else(gone));
+        fields.add_field_method_set("angle", |lua, this, v: f32| {
+            state(lua).borrow_mut().sprite_mut(this.0).map(|s| s.angle = Some(v.rem_euclid(360.0))).ok_or_else(gone)
+        });
+        fields.add_field_method_get("spin", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.spin).ok_or_else(gone));
+        fields.add_field_method_set("spin", |lua, this, v: f32| state(lua).borrow_mut().sprite_mut(this.0).map(|s| s.spin = v.rem_euclid(360.0)).ok_or_else(gone));
+        fields.add_field_method_get("tint", |lua, this| {
+            state(lua).borrow().sprite(this.0).map(|s| s.tint.map(|c| format!("#{c:06x}"))).ok_or_else(gone)
+        });
+        fields.add_field_method_set("tint", |lua, this, v: Option<String>| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let c = v.map(|c| st.palette.color(&c).rgb);
+            st.sprite_mut(this.0).map(|s| s.tint = c).ok_or_else(gone)
+        });
+        fields.add_field_method_get("scale", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.scale).ok_or_else(gone));
+        fields.add_field_method_set("scale", |lua, this, v: u32| {
+            state(lua).borrow_mut().sprite_mut(this.0).map(|s| s.scale = v.clamp(1, 16)).ok_or_else(gone)
+        });
+        fields.add_field_method_get("anim", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.anim.clone()).ok_or_else(gone));
+        fields.add_field_method_set("anim", |lua, this, mut v: String| {
+            crate::runtime::cut(&mut v, crate::runtime::NAME_MOST);
+            let at = origin(lua);
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let s = st.sprite_mut(this.0).ok_or_else(gone)?;
+            if s.anim != v {
+                s.anim = v;
+                s.t = 0.0;
+                s.played = at;
+            }
+            Ok(())
+        });
+        fields.add_field_method_get("frame", |lua, this| {
+            let st = state(lua);
+            let st = st.borrow();
+            let s = st.sprite(this.0).ok_or_else(gone)?;
+            Ok(st.sheet_of(s).map(|sh| sh.frame_at(s.t, s.fps)).unwrap_or(0))
+        });
+        fields.add_field_method_get("asset", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.asset.clone()).ok_or_else(gone));
+        fields.add_field_method_get("name", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.name.clone()).ok_or_else(gone));
+        fields.add_field_method_get("alive", |lua, this| Ok(state(lua).borrow().sprite(this.0).is_some()));
+        // squash and stretch, a fade, upside down and an outline, drawn by the same sampler as every image
+        field!(fields, "sx", sx, f32);
+        field!(fields, "sy", sy, f32);
+        field!(fields, "flipy", flipy, bool);
+        fields.add_field_method_get("alpha", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.alpha).ok_or_else(gone));
+        fields.add_field_method_set("alpha", |lua, this, v: f32| state(lua).borrow_mut().sprite_mut(this.0).map(|s| s.alpha = v.clamp(0.0, 1.0)).ok_or_else(gone));
+        fields.add_field_method_get("outline", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.outline.map(|c| c.hex())).ok_or_else(gone));
+        fields.add_field_method_set("outline", |lua, this, v: Value| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let c = match &v {
+                Value::Nil | Value::Boolean(false) => None,
+                Value::String(s) => Some(st.palette.color(&s.to_str()?)),
+                _ => Some(crate::gfx::Rgba::MAGENTA),
+            };
+            st.sprite_mut(this.0).map(|s| s.outline = c).ok_or_else(gone)
+        });
+    }
+
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("play", |lua, this, (anim, fps): (Option<String>, Option<f32>)| {
+            let at = origin(lua);
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let s = st.sprite_mut(this.0).ok_or_else(gone)?;
+            if let Some(mut a) = anim {
+                crate::runtime::cut(&mut a, crate::runtime::NAME_MOST);
+                if s.anim != a {
+                    s.anim = a;
+                    s.t = 0.0;
+                    s.played = at;
+                }
+            }
+            s.fps = fps;
+            s.playing = true;
+            Ok(())
+        });
+        methods.add_method("stop", |lua, this, ()| {
+            state(lua).borrow_mut().sprite_mut(this.0).map(|s| s.playing = false).ok_or_else(gone)
+        });
+        methods.add_method("remove", |lua, this, ()| {
+            state(lua).borrow_mut().remove(this.0);
+            Ok(())
+        });
+        methods.add_method("overlaps", |lua, this, other: mlua::UserDataRef<SpriteRef>| {
+            let st = state(lua);
+            let st = st.borrow();
+            let (Some(a), Some(b)) = (st.bounds(this.0), st.bounds(other.0)) else { return Ok(false) };
+            Ok(a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3)
+        });
+        methods.add_method("move", |lua, this, (dx, dy): (f32, f32)| {
+            state(lua).borrow_mut().sprite_mut(this.0).map(|s| {
+                s.x += dx;
+                s.y += dy;
+            }).ok_or_else(gone)
+        });
+        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::UserDataRef<SpriteRef>| Ok(this.0 == other.0));
+        methods.add_meta_method(MetaMethod::ToString, |lua, this, ()| {
+            let st = state(lua);
+            let st = st.borrow();
+            Ok(match st.sprite(this.0) {
+                Some(s) => format!("sprite({}, {:.0}, {:.0})", s.asset, s.x, s.y),
+                None => "sprite(removed)".into(),
+            })
+        });
+    }
+}
+
+/// A Lua error as a person reads it: the message and the line, without Rust's wrapping.
+pub fn says(e: mlua::Error) -> String {
+    match e {
+        mlua::Error::CallbackError { cause, traceback } => {
+            let inner = says((*cause).clone());
+            let line = traceback.lines().find(|l| l.contains(".lua:")).map(|l| l.trim().to_string());
+            match line {
+                Some(l) if !inner.contains(".lua:") => format!("{inner} ({l})"),
+                _ => inner,
+            }
+        }
+        mlua::Error::RuntimeError(m) | mlua::Error::SyntaxError { message: m, .. } => m,
+        mlua::Error::MemoryError(_) => crate::guard::full(),
+        other => other.to_string(),
+    }
+}
+
+/// A table whose fields `get` reads and `set` writes through the runtime state, of any type (camera.x, game.light).
+/// A field `set` does not take (false) becomes the table's own; an error from `set` is the script's.
+fn live_fields(
+    lua: &Lua,
+    t: &Table,
+    get: impl Fn(&Lua, &State, &str) -> mlua::Result<Value> + 'static,
+    set: impl Fn(&mut State, &str, &Value) -> mlua::Result<bool> + 'static,
+) -> mlua::Result<()> {
+    let meta = lua.create_table()?;
+    meta.set(
+        "__index",
+        lua.create_function(move |lua, (_t, k): (Table, String)| get(lua, &state(lua).borrow(), &k))?,
+    )?;
+    meta.set(
+        "__newindex",
+        lua.create_function(move |lua, (t, k, v): (Table, String, Value)| {
+            if set(&mut state(lua).borrow_mut(), &k, &v)? {
+                return Ok(());
+            }
+            t.raw_set(k, v)
+        })?,
+    )?;
+    t.set_metatable(Some(meta))?;
+    Ok(())
+}
+
+/// What Lua's base library offers that neither a game nor a plugin gets: `load` and its kind run code from texts and
+/// files, compiled code too, which Lua does not check. The one list: the plugins' sandbox (`pxs-export`) reads it.
+pub const TAKEN_OUT: [&str; 4] = ["load", "loadstring", "loadfile", "dofile"];
+
+/// How much of its memory Lua looks through for every bit a game asks for, in hundredths. Lua's own 100 looks through all
+/// of it within two or three pictures, and a game that holds much (65 MB) then has a picture of 30 ms every few seconds;
+/// with this it takes some twenty, and the memory grows by a tenth meanwhile.
+const TIDY: i32 = 12;
+
+/// A Lua with the libraries a game has and nothing in it yet. Every Lua the runtime makes comes from here, with the
+/// same libraries: the one that is left out (os, with its clock and calendar) then stays out of the web player too.
+pub(crate) fn bare_lua() -> mlua::Result<Lua> {
+    let lua = Lua::new_with(StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8 | StdLib::COROUTINE, LuaOptions::default())?;
+    lua.gc_set_mode(GcMode::Incremental(GcIncParams::default().step_multiplier(TIDY)));
+    for name in TAKEN_OUT {
+        lua.globals().set(name, Value::Nil)?;
+    }
+    Ok(lua)
+}
+
+/// A script of the game, ready to run: read as source text only, never as a compiled chunk.
+pub(crate) fn script<'a>(lua: &Lua, code: &'a [u8], path: &str) -> mlua::chunk::Chunk<'a> {
+    lua.load(code).set_mode(ChunkMode::Text).set_name(format!("@{path}"))
+}
+
+pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
+    let lua = bare_lua()?;
+    lua.set_app_data(st.clone());
+    let g = lua.globals();
+
+    // a frame that runs too long is stopped, and stays stopped (guard.rs)
+    crate::guard::install(&lua, &st)?;
+
+    g.set(
+        "print",
+        lua.create_function(|lua, args: mlua::Variadic<Value>| {
+            let mut line = String::new();
+            for (i, v) in args.iter().enumerate() {
+                if i > 0 {
+                    line.push('\t');
+                }
+                match v.to_string() {
+                    Ok(w) => line.push_str(&w),
+                    // (a __tostring of the game's own ran)
+                    Err(e) => match crate::guard::stopped(lua, &Value::Error(Box::new(e))) {
+                        Some(why) => return Err(mlua::Error::runtime(why)),
+                        None => line.push('?'),
+                    },
+                }
+                if line.len() > crate::runtime::LOG_LINE {
+                    break;
+                }
+            }
+            state(lua).borrow_mut().note(line);
+            Ok(())
+        })?,
+    )?;
+
+    // require loads scripts/<name>.lua once
+    let loaded = lua.create_table()?;
+    let src2 = src.clone();
+    g.set(
+        "require",
+        lua.create_function(move |lua, name: String| {
+            if let Ok(v) = loaded.get::<Value>(name.as_str()) {
+                if !v.is_nil() {
+                    return Ok(v);
+                }
+            }
+            if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
+                return Err(mlua::Error::runtime(format!("require: “{name}” is not a script name")));
+            }
+            let path = format!("scripts/{}.lua", name.replace('.', "/"));
+            // (the game's own file first; a recipe built into the engine when it has none)
+            let code = match src2.read(&path) {
+                Ok(c) => c,
+                Err(e) => crate::recipes::get(&name).map(|c| c.as_bytes().to_vec()).ok_or_else(|| mlua::Error::runtime(e))?,
+            };
+            let v: Value = script(lua, &code, &path).call(())?;
+            let v = if v.is_nil() { Value::Boolean(true) } else { v };
+            loaded.set(name.as_str(), v.clone())?;
+            Ok(v)
+        })?,
+    )?;
+
+    // sprite
+    let sprite = lua.create_table()?;
+    sprite.set(
+        "new",
+        lua.create_function(|lua, (asset, x, y): (String, Option<f32>, Option<f32>)| {
+            let at = origin(lua);
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let id = st.spawn(&asset, x.unwrap_or(0.0), y.unwrap_or(0.0)).map_err(mlua::Error::runtime)?;
+            if let Some(s) = st.sprite_mut(id) {
+                s.made = at;
+            }
+            Ok(SpriteRef(id))
+        })?,
+    )?;
+    sprite.set(
+        "find",
+        lua.create_function(|lua, name: String| {
+            let st = state(lua);
+            let st = st.borrow();
+            Ok(st.sprites.iter().position(|s| s.as_ref().is_some_and(|s| s.name.as_deref() == Some(&name))).map(|i| SpriteRef(st.id_of(i))))
+        })?,
+    )?;
+    sprite.set(
+        "all",
+        lua.create_function(|lua, asset: Option<String>| {
+            let st = state(lua);
+            let st = st.borrow();
+            let ids: Vec<SpriteRef> = st
+                .sprites
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.as_ref().is_some_and(|s| asset.as_ref().is_none_or(|a| &s.asset == a)))
+                .map(|(i, _)| SpriteRef(st.id_of(i)))
+                .collect();
+            Ok(ids)
+        })?,
+    )?;
+    sprite.set(
+        "assets",
+        lua.create_function(|lua, ()| {
+            let st = state(lua);
+            let st = st.borrow();
+            Ok(st.def.assets.iter().map(|a| a.name.clone()).collect::<Vec<_>>())
+        })?,
+    )?;
+    g.set("sprite", sprite)?;
+
+    // input
+    let input = lua.create_table()?;
+    input.set("down", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.down.contains(&k)))?)?;
+    input.set("pressed", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.pressed.contains(&k)))?)?;
+    input.set("released", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.released.contains(&k)))?)?;
+    // a press of the last `secs` seconds of game time (0.12 by default) that no earlier call took, once: a jump
+    // pressed during a hit-stop, or a few frames before landing, still happens (Glass Parry buffers its parry so)
+    input.set(
+        "buffered",
+        lua.create_function(|lua, (k, secs): (String, Option<f64>)| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let within = secs.unwrap_or(0.12).max(0.0);
+            let now = st.time;
+            match st.presses.get(&k) {
+                Some(&t) if now - t <= within + 1e-9 => {
+                    st.presses.remove(&k);
+                    Ok(true)
+                }
+                _ => Ok(false),
+            }
+        })?,
+    )?;
+    input.set(
+        "mouse",
+        lua.create_function(|lua, ()| {
+            let st = state(lua);
+            let st = st.borrow();
+            Ok((st.input.mouse.0, st.input.mouse.1, st.input.mouse_down))
+        })?,
+    )?;
+    input.set("stick", lua.create_function(|lua, ()| Ok(state(lua).borrow().input.lean()))?)?;
+    input.set(
+        "touches",
+        lua.create_function(|lua, ()| {
+            let fingers = state(lua).borrow().input.touches.clone();
+            let list = lua.create_table()?;
+            for (id, x, y) in fingers {
+                let t = lua.create_table()?;
+                t.set("id", id)?;
+                t.set("x", x)?;
+                t.set("y", y)?;
+                list.push(t)?;
+            }
+            Ok(list)
+        })?,
+    )?;
+    g.set("input", input)?;
+
+    // camera
+    let camera = lua.create_table()?;
+    camera.set(
+        "follow",
+        lua.create_function(|lua, s: Option<mlua::UserDataRef<SpriteRef>>| {
+            state(lua).borrow_mut().camera.follow = s.map(|s| s.0);
+            Ok(())
+        })?,
+    )?;
+    camera.set(
+        "shake",
+        lua.create_function(|lua, (amount, secs): (f32, Option<f32>)| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            st.camera.shake = amount;
+            st.camera.shake_left = secs.unwrap_or(0.3);
+            Ok(())
+        })?,
+    )?;
+    live_fields(
+        &lua,
+        &camera,
+        |_, st, k| {
+            Ok(match k {
+                "x" => Value::Number(st.camera.x as f64),
+                "y" => Value::Number(st.camera.y as f64),
+                "glide" => Value::Boolean(st.camera.glide),
+                _ => Value::Nil,
+            })
+        },
+        |st, k, v| {
+            let n = match v {
+                Value::Integer(i) => Some(*i as f32),
+                Value::Number(n) => Some(*n as f32),
+                _ => None,
+            };
+            match (k, n) {
+                ("x", Some(n)) => (st.camera.x, st.camera.follow) = (n, None),
+                ("y", Some(n)) => (st.camera.y, st.camera.follow) = (n, None),
+                ("glide", _) => st.camera.glide = !matches!(v, Value::Nil | Value::Boolean(false)),
+                _ => return Ok(false),
+            }
+            Ok(true)
+        },
+    )?;
+    g.set("camera", camera)?;
+
+    // gfx, the palette, sprite.art and math.rng (lua_gfx.rs)
+    crate::lua_gfx::install(&lua, &g)?;
+
+    // sound: the host plays it. `sound.play(name, vol, opts)`: opts `{pitch = 1, jitter = 0}` or the pitch alone. A
+    // jitter of 0.06 plays each time up to 6 % higher or lower, so a hit heard twenty times a minute never sounds the
+    // same twice (pixel-core pitches its sounds per hit); the offset is chosen here, the hosts only play the pitch.
+    fn pitched(st: &mut State, pitch: f32, jitter: f32) -> f32 {
+        let mut p = if pitch.is_finite() { pitch } else { 1.0 };
+        let j = if jitter.is_finite() { jitter.clamp(0.0, 1.0) } else { 0.0 };
+        if j > 0.0 {
+            // (xorshift64*, the top 24 bits as 0..1)
+            let r = crate::lua_sound::roll(&mut st.jitter_seed);
+            p *= 1.0 + j * (2.0 * r - 1.0);
+        }
+        p.clamp(0.25, 4.0)
+    }
+    let sound = lua.create_table()?;
+    sound.set(
+        "play",
+        lua.create_function(|lua, (name, vol, opts): (String, Option<f32>, Value)| {
+            let (pitch, jitter) = match &opts {
+                Value::Table(o) => (o.get::<Option<f32>>("pitch")?.unwrap_or(1.0), o.get::<Option<f32>>("jitter")?.unwrap_or(0.0)),
+                Value::Nil => (1.0, 0.0),
+                Value::Integer(i) => (*i as f32, 0.0),
+                Value::Number(n) => (*n as f32, 0.0),
+                _ => return Err(mlua::Error::runtime("sound.play: opts is {pitch = …, jitter = …} or a pitch")),
+            };
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let pitch = pitched(&mut st, pitch, jitter);
+            let file = st.def.sounds.get(&name).cloned();
+            st.ask(SoundEvent::Play { name, file, volume: vol.unwrap_or(1.0), pitch });
+            Ok(())
+        })?,
+    )?;
+    sound.set(
+        "loop",
+        lua.create_function(|lua, name: String| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            let file = st.def.sounds.get(&name).cloned();
+            st.ask(SoundEvent::Loop { name, file });
+            Ok(())
+        })?,
+    )?;
+    sound.set(
+        "stop",
+        lua.create_function(|lua, name: String| {
+            state(lua).borrow_mut().ask(SoundEvent::Stop { name });
+            Ok(())
+        })?,
+    )?;
+    // sound.synth, sound.define, sound.sfx, sound.volume, sound.mute: the synthesizer (lua_sound.rs)
+    crate::lua_sound::install(&lua, &sound)?;
+    g.set("sound", sound)?;
+    crate::lua_music::install(&lua, &g)?;
+    crate::lua_save::install(&lua, &g)?;
+
+    // game
+    let game = lua.create_table()?;
+    {
+        let st = state(&lua);
+        let st = st.borrow();
+        game.raw_set("width", st.def.width)?;
+        game.raw_set("height", st.def.height)?;
+        game.raw_set("name", st.def.name.clone())?;
+    }
+    game.set("quit", lua.create_function(|lua, ()| {
+        state(lua).borrow_mut().quit = true;
+        Ok(())
+    })?)?;
+    // the state the game is in now, held against logic/game.machine.json (rules.rs)
+    game.set("enter", lua.create_function(|lua, mut name: String| {
+        crate::runtime::cut(&mut name, crate::runtime::NAME_MOST);
+        let st = state(lua);
+        let mut st = st.borrow_mut();
+        if let Some(what) = st.rules.enter(&name) {
+            st.note(format!("rules: {what}"));
+        }
+        Ok(())
+    })?)?;
+    live_fields(
+        &lua,
+        &game,
+        |lua, st, k| match k {
+            "time" => Ok(Value::Number(st.time)),
+            "language" => Ok(Value::String(lua.create_string(crate::tongue::now())?)),
+            // the light the models are drawn in (models.rs): "day", "dusk", "night"
+            "light" => Ok(Value::String(lua.create_string(st.models.light())?)),
+            _ => Ok(Value::Nil),
+        },
+        |st, k, v| match (k, v) {
+            ("light", Value::String(w)) => {
+                st.models.set_light(&w.to_str()?).map(|_| true).map_err(mlua::Error::runtime)
+            }
+            ("light", _) => Err(mlua::Error::runtime("game.light is “day”, “dusk” or “night”")),
+            _ => Ok(false),
+        },
+    )?;
+    crate::lua_data::install(&lua, &game, src)?;
+    g.set("game", game)?;
+
+    // (from here on: what the engine's own tables take is not the game's)
+    lua.set_memory_limit(lua.used_memory() + LUA_MEMORY)?;
+    Ok(lua)
+}

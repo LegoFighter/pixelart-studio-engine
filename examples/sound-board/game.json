@@ -1,0 +1,24 @@
+{
+  "name": "Sound Board",
+  "version": "0.1.0",
+  "width": 384,
+  "height": 216,
+  "scale": 3,
+  "entry": "main.lua",
+  "background": "night",
+  "palette": {
+    "night": "#0d0c24",
+    "tile": "#1b1a3f",
+    "tileEdge": "#3a3673",
+    "tileLit": "#f2c14e",
+    "cursor": "#6ce8ff",
+    "name": "#e8e6ff",
+    "nameLit": "#0d0c24",
+    "key": "#8d89c9",
+    "hint": "#6d68ba",
+    "value": "#f2c14e"
+  },
+  "assets": [],
+  "scene": [],
+  "sounds": {}
+}

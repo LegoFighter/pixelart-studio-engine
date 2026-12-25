@@ -1,0 +1,44 @@
+# Release builds of pixelart.studio Engine — Alpha. Not in use yet: it lies outside .github/workflows, so nothing runs it.
+name: release
+on:
+  push:
+    tags: ["v*-alpha*"]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libasound2-dev
+      - run: cargo test --workspace
+      - run: scripts/check-deps.sh
+      - run: scripts/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-x86_64, path: dist/*.tar.gz }
+  linux-arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libasound2-dev
+      - run: scripts/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-aarch64, path: dist/*.tar.gz }
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y gcc-mingw-w64-x86-64 && rustup target add x86_64-pc-windows-gnu
+      - run: scripts/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-x86_64, path: dist/*.zip }
+  macos:
+    runs-on: macos-15
+    env:
+      DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
+      NOTARY_PROFILE: pixelart-notary
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      # the Developer ID certificate and the notary credentials are imported here from secrets (not set up)
+      - run: scripts/build-macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: dist/*.zip }

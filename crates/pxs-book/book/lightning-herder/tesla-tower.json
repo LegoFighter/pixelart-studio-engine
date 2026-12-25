@@ -1,0 +1,30 @@
+{
+  "example": "lightning-herder/tesla-tower",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "BATTERY_TOWER_BASE", "size": [18, 26] }],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": { "$color": "#090b18", "name": "PAL.ink" },
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [5, 5],
+  "size": [20, 28],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [406, 437] },
+  "colours": {
+    "g": { "$color": "#704914", "name": "brassDark" },
+    "A": { "$color": "#fff0a6", "name": "brassShine" },
+    "a": { "$color": "#f5c249", "name": "brassBright" },
+    "G": { "$color": "#c28425", "name": "brassMid" },
+    "c": { "$color": "#5e2d16", "name": "copperDark" },
+    "C": { "$color": "#b55d2e", "name": "copperMid" },
+    "p": { "$color": "#e88b48", "name": "copperBright" },
+    "P": { "$color": "#ffc980", "name": "copperShine" },
+    "N": { "$color": "#192647", "name": "glassDark" },
+    "x": { "$color": "#12172e", "name": "slateDark" },
+    "X": { "$color": "#252f54", "name": "slateMid" },
+    "S": { "$color": "#3f4e7d", "name": "slateLight" },
+    "R": { "$color": "#5c6ea3", "name": "slateRim" }
+  },
+  "notes": {}
+}

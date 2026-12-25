@@ -1,0 +1,48 @@
+{
+  "example": "cablecar-otter/pylon",
+  "kind": "function",
+  "function": "drawPylon",
+  "params": ["sx", "topY", "pulleyAngle", "isCenterSheave", "balance"],
+  "calls": [
+    [149.00054107767536, 46, 8.647766666666664, false, 0.5219999999999991],
+    [205.37, 58, 11.674485, true, 0.5219999999999991]
+  ],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [139, 37],
+  "size": [81, 179],
+  "also": [
+    { "calls": [[40.5, 210, -2.2, false, 0]], "at": [31, 201], "size": [21, 15], "picture": "pylon.2.png" },
+    {
+      "calls": [[100.2, 190.6, 0.4, true, -0.5]],
+      "at": [86, 180],
+      "size": [29, 36],
+      "picture": "pylon.3.png"
+    },
+    { "calls": [[160, 20.4, 3.9, true, 0.05]], "at": [146, 9], "size": [29, 207], "picture": "pylon.4.png" }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [644, 715] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "goldBright",
+        "iceCyan",
+        "ink",
+        "redBright",
+        "slateDeep",
+        "slateMid",
+        "snowPure",
+        "steelBright",
+        "steelDark",
+        "steelMid"
+      ]
+    },
+    "outside": ["SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "px": 2690, "rect": 35, "circle": 8, "line": 8 },
+  "notes": { "line between fractions (the surface rounds, gfx.line floors)": 8 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

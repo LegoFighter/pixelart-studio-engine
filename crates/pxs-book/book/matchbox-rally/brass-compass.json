@@ -1,0 +1,73 @@
+{
+  "example": "matchbox-rally/brass-compass",
+  "kind": "function",
+  "function": "drawBrassCompass",
+  "params": [
+    "hingeX",
+    "hingeY",
+    "armLength",
+    "fixedAngle",
+    "sweepAngle",
+    "arcMin",
+    "arcMax",
+    "camX",
+    "camY",
+    "hitFlash"
+  ],
+  "calls": [[308, 180, 42, 2.52, 0.2234591050176966, -0.68, 0.62, 235.98507952415662, 85.13824445732442, 0]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [37, 68],
+  "size": [79, 56],
+  "also": [
+    {
+      "calls": [[314, 188, 42, 2.68, 0.07031516392509253, -0.42, 0.55, 211.66619205609805, 136.96, 0]],
+      "at": [64, 34],
+      "size": [83, 41],
+      "picture": "brass-compass.2.png"
+    },
+    {
+      "calls": [[308, 180, 42, 2.52, 0.3648123771217913, -0.68, 0.62, 93.29255114514214, 0.08422484895151633, 0]],
+      "at": [180, 154],
+      "size": [79, 55],
+      "picture": "brass-compass.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [859, 963] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassDark",
+        "brassDeep",
+        "brassGold",
+        "brassSpec",
+        "chalkBlue",
+        "chalkCyan",
+        "ink",
+        "steelDark",
+        "steelLight",
+        "steelMid",
+        "walnutVoid"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 334, "line": 4, "px": 563, "circle": 5 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 334,
+    "blendPx at a fraction": 334,
+    "line between fractions (the surface rounds, gfx.line floors)": 4,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 563,
+    "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 5
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 820,
+    "index": [342],
+    "also": [0, 810]
+  }
+}

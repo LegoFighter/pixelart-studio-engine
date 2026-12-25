@@ -1,0 +1,59 @@
+{
+  "game": {
+    "slug": "cablecar-otter",
+    "title": "Cablecar Otter",
+    "url": "https://pixelart.studio/games/cablecar-otter"
+  },
+  "art": {
+    "file": "packages/px-cablecar-otter/art.ts",
+    "lines": 1032,
+    "drawingFunctions": 8,
+    "helpers": 0,
+    "sprites": 15
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "alpine-backdrop",
+      "kind": "function",
+      "of": "drawAlpineBackdrop",
+      "size": [384, 216],
+      "lines": 176
+    },
+    { "name": "avalanche", "kind": "function", "of": "drawAvalanche", "size": [166, 204], "lines": 79 },
+    { "name": "bell", "kind": "sprites", "of": ["SPR_BELL"], "size": [9, 9], "lines": 29 },
+    { "name": "chalet", "kind": "function", "of": "drawChalet", "size": [97, 56], "lines": 147 },
+    { "name": "gondola", "kind": "function", "of": "drawGondola", "size": [86, 36], "lines": 154 },
+    {
+      "name": "heart",
+      "kind": "sprites",
+      "of": ["SPR_HEART_FULL", "SPR_HEART_EMPTY"],
+      "size": [19, 6],
+      "lines": 19
+    },
+    { "name": "icicle", "kind": "sprites", "of": ["SPR_ICICLE"], "size": [10, 15], "lines": 39 },
+    { "name": "loaded-cable", "kind": "function", "of": "drawLoadedCable", "size": [219, 79], "lines": 39 },
+    { "name": "otter", "kind": "function", "of": "drawOtter", "size": [214, 22], "lines": 186 },
+    { "name": "pylon", "kind": "function", "of": "drawPylon", "size": [81, 179], "lines": 89 },
+    { "name": "ridge", "kind": "function", "of": "drawRidge", "size": [275, 140], "lines": 156 },
+    {
+      "name": "skier",
+      "kind": "sprites",
+      "of": ["SPR_SKIER_A", "SPR_SKIER_B"],
+      "size": [29, 15],
+      "lines": 65
+    },
+    { "name": "snowball", "kind": "sprites", "of": ["SPR_SNOWBALL"], "size": [7, 7], "lines": 28 }
+  ],
+  "folded": {
+    "SPR_GONDOLA": { "into": ["gondola"], "why": "rows a drawing function draws" },
+    "SPR_OTTER_CLAMP": { "into": ["otter"], "why": "rows a drawing function draws" },
+    "SPR_OTTER_JUMP": { "into": ["otter"], "why": "rows a drawing function draws" },
+    "SPR_OTTER_RUN_A": { "into": ["otter"], "why": "rows a drawing function draws" },
+    "SPR_OTTER_RUN_B": { "into": ["otter"], "why": "rows a drawing function draws" },
+    "SPR_OTTER_THROW": { "into": ["otter"], "why": "rows a drawing function draws" },
+    "SPR_PINE_SMALL": { "into": ["ridge"], "why": "rows a drawing function draws" },
+    "SPR_PINE_TALL": { "into": ["ridge"], "why": "rows a drawing function draws" }
+  },
+  "open": []
+}

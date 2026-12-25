@@ -1,0 +1,98 @@
+{
+  "example": "matchbox-rally/chalk-track-guide",
+  "kind": "function",
+  "function": "drawChalkTrackGuide",
+  "params": ["points", "camX", "camY"],
+  "calls": [
+    [
+      [
+        { "x": 280, "y": 288 },
+        { "x": 455, "y": 288 },
+        { "x": 540, "y": 242 },
+        { "x": 548, "y": 175 },
+        { "x": 525, "y": 100 },
+        { "x": 435, "y": 76 },
+        { "x": 285, "y": 76 },
+        { "x": 145, "y": 80 },
+        { "x": 74, "y": 128 },
+        { "x": 70, "y": 205 },
+        { "x": 112, "y": 274 },
+        { "x": 195, "y": 288 }
+      ],
+      25.227461713872763,
+      86.37333309193225
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [45, 4],
+  "size": [338, 199],
+  "also": [
+    {
+      "calls": [
+        [
+          [
+            { "x": 260, "y": 294 },
+            { "x": 448, "y": 294 },
+            { "x": 548, "y": 246 },
+            { "x": 546, "y": 158 },
+            { "x": 486, "y": 82 },
+            { "x": 378, "y": 76 },
+            { "x": 306, "y": 112 },
+            { "x": 215, "y": 76 },
+            { "x": 96, "y": 88 },
+            { "x": 64, "y": 175 },
+            { "x": 96, "y": 266 },
+            { "x": 165, "y": 294 }
+          ],
+          211.66619205609805,
+          136.96
+        ]
+      ],
+      "at": [8, 2],
+      "size": [330, 156],
+      "picture": "chalk-track-guide.2.png"
+    },
+    {
+      "calls": [
+        [
+          [
+            { "x": 280, "y": 288 },
+            { "x": 455, "y": 288 },
+            { "x": 540, "y": 242 },
+            { "x": 548, "y": 175 },
+            { "x": 525, "y": 100 },
+            { "x": 435, "y": 76 },
+            { "x": 285, "y": 76 },
+            { "x": 145, "y": 80 },
+            { "x": 74, "y": 128 },
+            { "x": 70, "y": 205 },
+            { "x": 112, "y": 274 },
+            { "x": 195, "y": 288 }
+          ],
+          93.29255114514214,
+          0.08422484895151633
+        ]
+      ],
+      "at": [1, 76],
+      "size": [380, 39],
+      "picture": "chalk-track-guide.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [486, 516] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["chalkBlue", "tapeBright"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 188 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 188, "blendPx at a fraction": 188 },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 820,
+    "index": [468],
+    "also": [0, 810]
+  }
+}

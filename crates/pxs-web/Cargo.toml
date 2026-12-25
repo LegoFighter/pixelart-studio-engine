@@ -1,0 +1,16 @@
+[package]
+name = "pxs-web"
+description = "The player of games made with the pixelart.studio Engine, for the web (emscripten): the same runtime behind a few C functions for JavaScript"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pxs-web"
+path = "src/main.rs"
+
+[dependencies]
+pxs-deck = { path = "../pxs-deck" }
+pxs-runtime = { path = "../pxs-runtime" }
+serde_json.workspace = true

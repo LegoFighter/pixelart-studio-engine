@@ -1,0 +1,27 @@
+[
+  {
+    "id": "stores",
+    "name": "Stores",
+    "about": "Upload your game to a store such as itch.io or Steam."
+  },
+  {
+    "id": "hosting",
+    "name": "Upload and hosting",
+    "about": "Put the export on a server or a web host of your own."
+  },
+  {
+    "id": "packaging",
+    "name": "Packaging and signing",
+    "about": "Wrap the export as an installer or sign it for a platform."
+  },
+  {
+    "id": "notify",
+    "name": "Notifying",
+    "about": "Tell your team or your players that a new build is there."
+  },
+  {
+    "id": "checks",
+    "name": "Checks and reports",
+    "about": "Look over the finished export and write down what was built."
+  }
+]

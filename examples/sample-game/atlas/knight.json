@@ -1,0 +1,26 @@
+{
+  "name": "Defender Knight",
+  "kind": "character",
+  "tags": [
+    "character",
+    "iso"
+  ],
+  "cell": [
+    20,
+    34
+  ],
+  "anchor": [
+    10,
+    28
+  ],
+  "directions": [
+    "S",
+    "W",
+    "N",
+    "E"
+  ],
+  "frames": 24,
+  "fps": 10,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

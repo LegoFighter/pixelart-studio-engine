@@ -1,0 +1,24 @@
+{
+  "example": "matchbox-rally/shaving",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "a", "constant": "SPR_SHAVING_A", "size": [11, 8] },
+    { "frame": "b", "constant": "SPR_SHAVING_B", "size": [9, 7] }
+  ],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [[6, 6, "a"], [22, 7, "b"]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [6, 6],
+  "size": [24, 8],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [213, 234] },
+  "colours": {
+    "z": { "$color": "#4f2d1d", "name": "oakSeam" },
+    "s": { "$color": "#deb076", "name": "oakSun" },
+    "l": { "$color": "#cc965e", "name": "oakLight" },
+    "o": { "$color": "#9c663f", "name": "oakMid" }
+  },
+  "notes": {}
+}

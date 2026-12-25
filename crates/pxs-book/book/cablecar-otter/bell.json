@@ -1,0 +1,21 @@
+{
+  "example": "cablecar-otter/bell",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_BELL", "size": [9, 9] }],
+  "palette": "PROP_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [6, 6],
+  "size": [9, 9],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [381, 392] },
+  "colours": {
+    "k": { "$color": "#0c1724", "name": "ink" },
+    "y": { "$color": "#ffd447", "name": "goldBright" },
+    "g": { "$color": "#fff6bd", "name": "goldPale" },
+    "o": { "$color": "#de8c1d", "name": "goldMid" }
+  },
+  "notes": {}
+}

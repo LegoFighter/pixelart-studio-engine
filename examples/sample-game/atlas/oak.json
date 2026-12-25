@@ -1,0 +1,23 @@
+{
+  "name": "Oak",
+  "kind": "tree",
+  "tags": [
+    "tree",
+    "iso"
+  ],
+  "cell": [
+    72,
+    95
+  ],
+  "anchor": [
+    40,
+    81
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 48,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

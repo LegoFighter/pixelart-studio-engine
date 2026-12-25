@@ -1,0 +1,26 @@
+# what a build makes
+/target
+/target-*
+/dist
+__pycache__/
+node_modules/
+tools/book/cuts/
+
+# keys and settings of a computer
+.env
+.env.*
+secrets.json
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+
+# editors and systems
+*.swp
+*~
+.DS_Store
+.idea/
+.vscode/
+.claude/

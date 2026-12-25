@@ -1,0 +1,46 @@
+{
+  "example": "cablecar-otter/chalet",
+  "kind": "function",
+  "function": "drawChalet",
+  "params": ["sx", "groundY", "time", "deliveredCount"],
+  "calls": [[172, 150, 0.3, 3]],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [134, 94],
+  "size": [97, 56],
+  "also": [
+    { "calls": [[60.5, 100.4, 0.6, 1]], "at": [45, 51], "size": [75, 49], "picture": "chalet.2.png" },
+    { "calls": [[200.2, 180, 1.9, 7]], "at": [162, 124], "size": [97, 56], "picture": "chalet.3.png" },
+    { "calls": [[-40.7, 120, 0.2, 2]], "at": [0, 92], "size": [18, 28], "picture": "chalet.4.png" }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [893, 965] },
+  "needs": {
+    "functions": [],
+    "constants": ["SKIER_PAL", "SPR_SKIER_A", "SPR_SKIER_B"],
+    "palette": {
+      "PAL": [
+        "amberBright",
+        "furBelly",
+        "goldBright",
+        "goldPale",
+        "ink",
+        "redBright",
+        "redMid",
+        "slateDeep",
+        "snowCream",
+        "snowPure",
+        "steelBright",
+        "tealBright",
+        "tealDark",
+        "woodDark",
+        "woodLight",
+        "woodMid"
+      ]
+    },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 59, "frame": 1, "glow": 3, "px": 1, "circle": 1, "sprite": 3 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,91 @@
+{
+  "example": "matchbox-rally/pencil-ramp",
+  "kind": "function",
+  "function": "drawPencilRamp",
+  "params": [
+    "cx",
+    "cy",
+    "angle",
+    "length",
+    "halfThick",
+    "launchDirX",
+    "launchDirY",
+    "camX",
+    "camY",
+    "time",
+    "glowBoost"
+  ],
+  "calls": [[158, 256, -0.58, 46, 4.5, 0.78, 0.62, 54.38506756819294, 143.64277314292937, 1.2553333333333345, 0]],
+  "surface": [384, 216],
+  "background": "#9c663f",
+  "at": [82, 99],
+  "size": [44, 33],
+  "also": [
+    {
+      "calls": [[432, 260, 0.56, 48, 4.5, 0.76, -0.65, 211.66619205609805, 136.96, 1.6326666666666656, 0]],
+      "at": [198, 107],
+      "size": [45, 33],
+      "picture": "pencil-ramp.2.png"
+    },
+    {
+      "calls": [
+        [
+          342,
+          78,
+          1.5707963267948966,
+          48,
+          4.6,
+          -1,
+          0,
+          107.1638920479096,
+          6.382821051893347e-12,
+          28.067999999999714,
+          0
+        ]
+      ],
+      "at": [219, 53],
+      "size": [23, 52],
+      "picture": "pencil-ramp.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-matchbox-rally/art.ts", "lines": [732, 857] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassDark",
+        "brassGold",
+        "brassSpec",
+        "eraserDark",
+        "eraserLight",
+        "eraserPink",
+        "graphite",
+        "graphiteLight",
+        "ink",
+        "mapleBright",
+        "mapleMid",
+        "pencilBright",
+        "pencilDark",
+        "pencilMid",
+        "pencilShine",
+        "tapeBright",
+        "walnutVoid"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "line": 4, "blendPx": 414, "px": 474 },
+  "notes": {
+    "line between fractions (the surface rounds, gfx.line floors)": 4,
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 414
+  },
+  "picked": {
+    "rule": "whole on the surface, then the most colours, then the most pixels, then the earliest",
+    "of": 1640,
+    "index": [105],
+    "also": [0, 1610]
+  }
+}

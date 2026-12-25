@@ -1,0 +1,23 @@
+{
+  "name": "Pine",
+  "kind": "tree",
+  "tags": [
+    "tree",
+    "iso"
+  ],
+  "cell": [
+    63,
+    97
+  ],
+  "anchor": [
+    31,
+    90
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 48,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

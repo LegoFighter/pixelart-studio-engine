@@ -1,0 +1,23 @@
+{
+  "name": "Hay Bale",
+  "kind": "prop",
+  "tags": [
+    "prop",
+    "iso"
+  ],
+  "cell": [
+    30,
+    26
+  ],
+  "anchor": [
+    15,
+    17
+  ],
+  "directions": [
+    "S"
+  ],
+  "frames": 1,
+  "fps": 8,
+  "look": "Castle Siege",
+  "lookVersion": 1
+}

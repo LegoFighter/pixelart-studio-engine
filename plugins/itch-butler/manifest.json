@@ -1,0 +1,44 @@
+{
+  "id": "itch-butler",
+  "name": "itch.io upload",
+  "version": "1.0.0",
+  "kind": "publish",
+  "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. Install butler and log in once (butler login) or set BUTLER_API_KEY.",
+  "author": "pixelart.studio",
+  "licence": "LicenseRef-pixelart-studio-Engine",
+  "category": "stores",
+  "targets": [
+    "linux-x86_64",
+    "linux-aarch64",
+    "windows-x86_64",
+    "macos",
+    "web"
+  ],
+  "permissions": {
+    "exec": [
+      "butler"
+    ],
+    "env": [
+      "BUTLER_API_KEY"
+    ]
+  },
+  "settings": [
+    {
+      "key": "target",
+      "label": "itch.io project (user/game)",
+      "required": true,
+      "example": "someone/moon-garden"
+    },
+    {
+      "key": "channel",
+      "label": "Channel",
+      "default": "{target}"
+    }
+  ],
+  "entry": "plugin.lua",
+  "files": [
+    "plugin.lua"
+  ],
+  "private": false,
+  "price_credits": 0
+}

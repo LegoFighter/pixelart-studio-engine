@@ -1,0 +1,35 @@
+[package]
+name = "pxs-editor"
+description = "pixelart.studio Engine — Alpha: the desktop editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "pixelart-studio-engine"
+path = "src/main.rs"
+
+[features]
+default = ["keychain", "audio"]
+audio = ["pxs-sound/audio"]
+keychain = ["pxs-api/keychain"]
+
+[dependencies]
+pxs-api = { path = "../pxs-api", default-features = false }
+pxs-book = { path = "../pxs-book" }
+pxs-deck = { path = "../pxs-deck" }
+pxs-export = { path = "../pxs-export" }
+pxs-pxge = { path = "../pxs-pxge" }
+pxs-runtime = { path = "../pxs-runtime" }
+pxs-sound = { path = "../pxs-sound", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "clipboard"] }
+egui = "0.38"
+webbrowser = "1"
+# (the system's own "choose a file": without rfd's default features, which would take libwayland as a system library)
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe"] }

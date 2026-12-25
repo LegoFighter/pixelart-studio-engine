@@ -1,0 +1,39 @@
+{
+  "example": "cablecar-otter/loaded-cable",
+  "kind": "function",
+  "function": "drawLoadedCable",
+  "params": ["x0", "y0", "mx", "my", "x1", "y1", "highlight"],
+  "calls": [
+    [152.55567012025216, 44, 181.05567012025188, 120.74799999999252, 263.55567012025216, 58, false],
+    [263.55567012025216, 58, 320.4, 102.3, 371.2, 49, true]
+  ],
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [153, 44],
+  "size": [219, 79],
+  "also": [
+    {
+      "calls": [[20, 20, 30, 30, 44, 22, true]],
+      "at": [20, 20],
+      "size": [25, 12],
+      "picture": "loaded-cable.2.png"
+    },
+    {
+      "calls": [[300.5, 100.5, 250.2, 160.7, 180.1, 90.3, false]],
+      "at": [180, 90],
+      "size": [122, 73],
+      "picture": "loaded-cable.3.png"
+    }
+  ],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [717, 746] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["goldBright", "ink", "steelBright"] },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "line": 136 },
+  "notes": { "line between fractions (the surface rounds, gfx.line floors)": 136 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

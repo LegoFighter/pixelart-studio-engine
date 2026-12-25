@@ -1,0 +1,21 @@
+{
+  "example": "cablecar-otter/snowball",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_SNOWBALL", "size": [7, 7] }],
+  "palette": "PROP_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [6, 6],
+  "size": [7, 7],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [394, 403] },
+  "colours": {
+    "k": { "$color": "#0c1724", "name": "ink" },
+    "w": { "$color": "#ffffff", "name": "snowPure" },
+    "c": { "$color": "#cde7fa", "name": "snowLight" },
+    "s": { "$color": "#86b5de", "name": "snowShade" }
+  },
+  "notes": {}
+}

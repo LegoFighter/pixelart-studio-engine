@@ -1,0 +1,23 @@
+{
+  "example": "lightning-herder/heart-icon",
+  "kind": "function",
+  "function": "drawCoatHeart",
+  "params": ["x", "y", "filled"],
+  "calls": [[6, 5, true], [15, 5, true], [24, 5, false]],
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [6, 5],
+  "size": [25, 6],
+  "also": [],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [708, 728] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["heartRed", "heartShine", "slateDark", "slateMid"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "px": 81 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

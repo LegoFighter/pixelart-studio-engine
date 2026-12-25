@@ -1,0 +1,22 @@
+{
+  "example": "cablecar-otter/icicle",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_ICICLE", "size": [10, 16] }],
+  "palette": "PROP_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#4694e3",
+  "at": [6, 6],
+  "size": [10, 15],
+  "source": { "file": "packages/px-cablecar-otter/art.ts", "lines": [361, 379] },
+  "colours": {
+    "k": { "$color": "#0c1724", "name": "ink" },
+    "w": { "$color": "#ffffff", "name": "snowPure" },
+    "i": { "$color": "#8cf5ff", "name": "iceBright" },
+    "a": { "$color": "#35d4f2", "name": "iceCyan" },
+    "d": { "$color": "#177ea8", "name": "iceDeep" }
+  },
+  "notes": {}
+}

@@ -1,0 +1,27 @@
+{
+  "example": "lightning-herder/heather",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "sway0", "constant": "HEATHER_SWAY_0", "size": [10, 6] },
+    { "frame": "sway1", "constant": "HEATHER_SWAY_1", "size": [10, 6] },
+    { "frame": "sway2", "constant": "HEATHER_SWAY_2", "size": [10, 6] }
+  ],
+  "palette": "SPRITE_PAL",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [[6, 6, "sway0"], [21, 6, "sway1"], [36, 6, "sway2"]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#202b4f",
+  "at": [7, 6],
+  "size": [39, 6],
+  "source": { "file": "packages/px-lightning-herder/art.ts", "lines": [530, 559] },
+  "colours": {
+    "L": { "$color": "#e69cf5", "name": "heatherBloom" },
+    "B": { "$color": "#b85ed1", "name": "heatherBright" },
+    "j": { "$color": "#4e285c", "name": "heatherDark" },
+    "J": { "$color": "#7d3d91", "name": "heatherMid" },
+    "E": { "$color": "#3d7a85", "name": "mossLight" },
+    "M": { "$color": "#285866", "name": "mossMid" }
+  },
+  "notes": {}
+}

@@ -1,0 +1,16 @@
+[package]
+name = "pxs-sound"
+description = "Plays the sounds a game asks for (sound.play, sound.loop, sound.stop) in the player and the editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["audio"]
+# (without it the sounds are only logged: cross builds for Linux have no ALSA to link against)
+audio = ["dep:rodio"]
+
+[dependencies]
+pxs-runtime = { path = "../pxs-runtime" }
+rodio = { version = "0.21", default-features = false, features = ["playback", "symphonia-mp3", "symphonia-wav", "symphonia-vorbis"], optional = true }

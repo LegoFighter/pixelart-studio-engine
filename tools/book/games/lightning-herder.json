@@ -1,0 +1,65 @@
+{
+  "background": "#202b4f",
+  "names": {
+    "drawLightningBolt": "lightning-bolt",
+    "drawDashedConduit": "dashed-conduit",
+    "drawCoatHeart": "heart-icon"
+  },
+  "sprites": {
+    "herder": {
+      "idle": "HERDER_IDLE",
+      "run1": "HERDER_RUN_1",
+      "run2": "HERDER_RUN_2",
+      "run3": "HERDER_RUN_3",
+      "plant": "HERDER_PLANT",
+      "dash": "HERDER_DASH",
+      "zap": "HERDER_ZAP"
+    },
+    "copper-rod": {
+      "short": "ROD_STAGE_1",
+      "mid": "ROD_STAGE_2",
+      "full": "ROD_STAGE_3",
+      "live": "ROD_STAGE_3_LIVE",
+      "hot": "ROD_STAGE_3_HOT"
+    },
+    "tesla-tower": [
+      "BATTERY_TOWER_BASE"
+    ],
+    "thundercloud": [
+      "CLOUD_SPRITE"
+    ],
+    "granite-cairn": [
+      "CAIRN_SPRITE"
+    ],
+    "ball-lightning": {
+      "a": "BALL_LIGHTNING_1",
+      "b": "BALL_LIGHTNING_2"
+    },
+    "heather": {
+      "sway0": "HEATHER_SWAY_0",
+      "sway1": "HEATHER_SWAY_1",
+      "sway2": "HEATHER_SWAY_2"
+    }
+  },
+  "calls": {
+    "drawCoatHeart": {
+      "args": [
+        [
+          6,
+          5,
+          true
+        ],
+        [
+          15,
+          5,
+          true
+        ],
+        [
+          24,
+          5,
+          false
+        ]
+      ]
+    }
+  }
+}

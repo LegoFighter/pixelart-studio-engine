@@ -256,6 +256,8 @@ pub struct State {
     pub sounds: Vec<SoundEvent>,
     pub log: Vec<String>,
     pub quit: bool,
+    /// what the last finished round came to, in the player's words, until the host asks (game.share); empty: taken back
+    pub share: Option<String>,
     /// the game's rules as a state machine, and how the running game holds to them (rules.rs)
     pub rules: crate::rules::Rules,
     pub(crate) draws: Draws,
@@ -498,6 +500,8 @@ pub const LOG_LINES: usize = 1_000;
 pub const LOG_LINE: usize = 2_000;
 pub const SOUNDS_MOST: usize = 10_000;
 pub const NAME_MOST: usize = 200;
+/// The most characters of a sentence offered for sharing (game.share).
+pub const SHARE_MOST: usize = 200;
 
 /// The game's step: `update` always gets this dt (a fixed 60 Hz, as pixel-core runs its games, so a
 /// game moves the same on a 60 Hz, a 144 Hz and a slow screen).
@@ -585,6 +589,7 @@ impl Runtime {
             sounds: vec![],
             log: vec![],
             quit: false,
+            share: None,
             rules: src.read(crate::rules::FILE).map(|b| crate::rules::Rules::read(&b)).unwrap_or_default(),
             draws: Draws::default(),
             draw_at: vec![],
@@ -973,6 +978,12 @@ impl Runtime {
 
     pub fn quit(&self) -> bool {
         self.state.borrow().quit
+    }
+
+    /// The sentence the game offered for sharing since the last call (game.share), "" when it took it back; None when it
+    /// said nothing. What belongs to it is the picture as it stands now.
+    pub fn take_share(&self) -> Option<String> {
+        self.state.borrow_mut().share.take()
     }
 
     /// What the game takes right now (the `measure` example prints it for a game).

@@ -49,7 +49,9 @@ export async function start(root) {
   // on a page of ours: the page says how large the game stands and has the two buttons itself (#bare), so nothing is
   // shown here but the game, and what it says when it breaks. It speaks to this frame in messages: {t: "fill", on},
   // {t: "again"}, {t: "mute", on}, {t: "on"} (one of the page's buttons was pressed, which took the focus from the
-  // game: it goes on); the frame says {t: "here", muted} once it hears them.
+  // game: it goes on), {t: "look"}; the frame says {t: "here", muted} once it hears them. When the game offers its
+  // result for sharing (game.share), and after a "look", the frame says {t: "seen", text, w, h, pixels}: the plain picture
+  // as it stands, 4 bytes a pixel, with the game's sentence, or null after a "look"; {t: "seen", text: ""}: no longer.
   const here = root.hasAttribute("data-here") && window.parent !== window;
   root.toggleAttribute("data-bare", here && window.location.hash === "#bare");
   const stage = root.querySelector(".stage");
@@ -319,8 +321,18 @@ export async function start(root) {
     for (const s of ev.sounds || []) sound(s);
     for (const l of ev.log || []) console.log(l);
     offerSave(ev.save);
+    if (here && typeof ev.share === "string") seen(ev.share);
     say.textContent = ev.error ? "The game stopped: " + ev.error : "";
     return ev;
+  };
+  const seen = (text) => {
+    if (text === "") return window.parent.postMessage({ t: "seen", text }, "*");
+    // (a press on the page's button took the focus, so the game may be held: the picture is the game's, without that)
+    if (paused) M._pxs_pause(0);
+    const p = M._pxs_frame();
+    const pixels = M.HEAPU8.slice(p, p + w * h * 4).buffer;
+    if (paused) M._pxs_pause(1);
+    window.parent.postMessage({ t: "seen", text, w, h, pixels }, "*", [pixels]);
   };
   const tick = (now) => {
     if (stopped) return;
@@ -511,6 +523,7 @@ export async function start(root) {
       } else if (e.data.t === "again") restartBtn.click();
       else if (e.data.t === "mute" && muted !== !!e.data.on) muteBtn.click();
       else if (e.data.t === "on") goOn();
+      else if (e.data.t === "look") seen(null);
     });
     window.parent.postMessage({ t: "here", muted }, "*");
   }

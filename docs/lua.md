@@ -778,12 +778,37 @@ game.time                -- seconds of game time since the start (it stands stil
 game.light               -- see "Models and light"
 game.language            -- the language of whoever plays, two or three letters: "de"; "en" when nobody says
 game.quit()              -- ends the game (the desktop player closes)
+game.share("…")          -- offers what the round came to for sending to friends; see "Sharing a result"
 game.enter("play")       -- says which state the game is in now; see "Rules that are checked"
 game.data("story")       -- data/story.json as a table; nil when there is no such file
 print("hello", 3)        -- to the editor's log under Play (and what the MCP's log and shot report)
 local util = require("util")      -- loads scripts/util.lua once and returns what it returns
 local lvl = require("levels.one") -- scripts/levels/one.lua
 ```
+
+## Sharing a result
+
+Whoever has just played well wants to tell somebody. When a round is over and its end screen stands, say in one sentence
+what it came to:
+
+```lua
+if state == "over" and not told then
+  told = true
+  game.share("I kept the lamp burning for 214 seconds.")   -- one sentence, at most 200 characters
+end
+-- and when the next round begins:
+game.share(nil)                                            -- there is nothing to share any more
+```
+
+On pixelart.studio the button under the game now says "Share your result". It makes a card of the picture as it stands at
+the end of that step, with the sentence, the game's name and its address, and sends it, copies it or saves it, as the
+player likes. Nothing goes anywhere before they press. In the desktop player and in the editor the call does nothing yet.
+
+- **The sentence** is what a player would tell a friend, in their language (`game.language`): what happened, with its
+  number. No name of the game and no address: the card has both.
+- **The picture** is the end screen. Make one that somebody who has never seen the game wants to look at twice: the
+  scene as it ended, not a menu. Call `game.share` in the step in which it stands, not before a fade is over.
+- **Every game with an end calls it**, once a round.
 
 ## Rules that are checked
 
@@ -1109,7 +1134,7 @@ draws the light, the sky and the screens around them.
   numbers right-aligned so they do not jump, a boss bar that shows its phases, a banner when something changes.
 - **Screens.** A title screen (the name at size 2 with a shadow, a prompt that blinks twice a second, the best score),
   an end screen (`screens.card`: the screen dimmed, a panel with the score and the best, a lock of 1.2 s before a key
-  goes on).
+  goes on), and with it `game.share`.
 - **Juice on every hit.** A hit-stop of 2 to 4 frames, a shake fitted to the hit, sparks, a popup with the points, a
   sound; more of each for a kill, the most for the player hurt and a boss's death (the numbers under "Recipes").
 - **Telegraphs.** Every attack warns before it comes: 0.6 to 0.75 s for an aimed shot, about 1.2 s for one that fills

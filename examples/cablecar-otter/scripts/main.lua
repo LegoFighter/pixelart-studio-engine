@@ -65,6 +65,19 @@ local function shell()
   return false
 end
 
+-- What a run came to, once it is over, for the page round the game to offer (game.share); none any more in the next run.
+local shared = "playing"
+local function share()
+  if st.status == shared then return end
+  local over = st.status == "victory" or st.status == "gameover"
+  if over then
+    game.share(string.format("%s %d points, %d skiers saved.", st.status == "victory" and "Everybody is off the mountain!" or "The avalanche got me.", st.score, st.rescued_total))
+  elseif shared == "victory" or shared == "gameover" then
+    game.share(nil)
+  end
+  shared = st.status
+end
+
 function update()
   local pointer = shell()
   rules.step(st, DT, controls.read(st, pointer))
@@ -76,6 +89,7 @@ function update()
     best = save.best("best", st.score)
     st.best = best
   end
+  share()
 end
 
 function draw()

@@ -418,3 +418,28 @@ end
     let lum = |c: u32| ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
     assert!(lum(px(&f, 380, 214)) < lum(px(&f, 380, 108)) + 60, "a sky, not a blaze");
 }
+
+// A result offered for sharing: one plain line of at most 200 characters, told to the host once; nil takes it back.
+#[test]
+fn a_result_is_offered_once_and_taken_back() {
+    let mut rt = Runtime::load(Rc::new(game(
+        r#"n = 0
+        function update()
+          n = n + 1
+          if n == 2 then game.share("Two rows,\n  and a cat ü\0.") end
+          if n == 3 then game.share(("ä"):rep(500)) end
+          if n == 4 then game.share(nil) end
+        end"#,
+    )))
+    .unwrap();
+    let mut said = Vec::new();
+    for _ in 0..5 {
+        rt.step(1.0 / 60.0, &Input::default());
+        said.push(rt.take_share());
+    }
+    assert_eq!(said[0], None);
+    assert_eq!(said[1].as_deref(), Some("Two rows, and a cat ü."));
+    assert_eq!(said[2].as_deref(), Some("ä".repeat(200).as_str()));
+    assert_eq!(said[3].as_deref(), Some(""));
+    assert_eq!(said[4], None);
+}

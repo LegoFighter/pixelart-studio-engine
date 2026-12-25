@@ -357,7 +357,7 @@ pub extern "C" fn pxs_cue(id: u32) -> *const f32 {
 }
 
 /// What happened since the last call, as JSON: {"sounds": [...], "log": [...], "error": ..., "quit": bool, "save":
-/// the save when it changed, else null}. Its length in `pxs_out_len`.
+/// the save when it changed, else null, "share": what the game offers for sharing ("": no longer), else null}. Its length in `pxs_out_len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn pxs_events() -> *const u8 {
     WEB.with(|w| {
@@ -381,7 +381,7 @@ pub extern "C" fn pxs_events() -> *const u8 {
             if let Some(s) = &save {
                 w.save = s.clone();
             }
-            w.out = serde_json::json!({ "sounds": sounds, "log": rt.take_log(), "error": rt.error, "quit": rt.quit(), "save": save }).to_string().into_bytes();
+            w.out = serde_json::json!({ "sounds": sounds, "log": rt.take_log(), "error": rt.error, "quit": rt.quit(), "save": save, "share": rt.take_share() }).to_string().into_bytes();
         }
         w.out.as_ptr()
     })

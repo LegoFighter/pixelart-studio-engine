@@ -559,6 +559,13 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
         state(lua).borrow_mut().quit = true;
         Ok(())
     })?)?;
+    // what the round came to, for whoever wants to tell it: one plain line; nil takes it back
+    game.set("share", lua.create_function(|lua, text: Option<String>| {
+        let text = text.unwrap_or_default();
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        state(lua).borrow_mut().share = Some(line.chars().filter(|c| !c.is_control()).take(crate::runtime::SHARE_MOST).collect());
+        Ok(())
+    })?)?;
     // the state the game is in now, held against logic/game.machine.json (rules.rs)
     game.set("enter", lua.create_function(|lua, mut name: String| {
         crate::runtime::cut(&mut name, crate::runtime::NAME_MOST);

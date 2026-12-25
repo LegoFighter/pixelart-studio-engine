@@ -143,12 +143,8 @@ impl Editor {
     /// Says that the open game is ours, where a maker's own page has the line of their AI.
     pub fn ours_line(&self, ui: &mut Ui, room: Rect) {
         let mut ui = ui.new_child(UiBuilder::new().max_rect(room).id_salt("ours line").layout(egui::Layout::left_to_right(egui::Align::Center)));
-        ui.label(said());
+        ui.label(egui::RichText::new(tr(SAYS)).size(15.0).color(theme::SECOND));
     }
-}
-
-pub fn said() -> egui::RichText {
-    egui::RichText::new(tr(SAYS)).size(15.0).color(theme::SECOND)
 }
 
 /// What stands for its file: it lies nowhere on this computer.

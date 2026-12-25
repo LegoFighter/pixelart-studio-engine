@@ -623,11 +623,8 @@ impl Editor {
         let empty = slide.show == Show::Empty;
         let look = self.only_look();
         let left = part(ui, "said", egui::Layout::left_to_right(egui::Align::Center), &mut |ui| {
-            if look {
-                ui.label(crate::ours::said());
-                return;
-            }
-            if empty {
+            // (that a game is ours to look at stands in the line under the slides already)
+            if look || empty {
                 return;
             }
             if word(ui, "Fits", maker == Maker::Fits, matches!(maker, Maker::Nothing | Maker::Before)).clicked() {

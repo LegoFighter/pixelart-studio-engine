@@ -29,6 +29,11 @@ impl Seen {
     pub fn at(&self) -> &str {
         self.path().split('?').next().unwrap_or("")
     }
+
+    /// The body, as text.
+    pub fn text(&self) -> String {
+        String::from_utf8_lossy(&self.body).into_owned()
+    }
 }
 
 pub type Asked = Arc<Mutex<Vec<Seen>>>;

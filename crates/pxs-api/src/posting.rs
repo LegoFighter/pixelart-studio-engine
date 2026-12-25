@@ -27,6 +27,9 @@ use std::time::Duration;
 /// Where the rules for posted games are served, under the server's address.
 pub const RULES_PATH: &str = "/games/rules.txt";
 
+/// The section for people on how the list of games works and what a game gets from standing on it.
+pub const HOW_PATH: &str = "/games#how";
+
 /// The most bytes of a picture the server takes with a post.
 pub const MOST_COVER: usize = 2 << 20;
 
@@ -93,7 +96,7 @@ impl Post<'_> {
     }
 }
 
-/// A known game the idea card's words are close to, as the server tells the maker.
+/// A game the idea card's words are close to, posted here, one of our own or a famous one, as the server tells the maker.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct Near {
     #[serde(default)]
@@ -104,6 +107,18 @@ pub struct Near {
     /// the card's own "like" names it
     #[serde(default)]
     pub named: bool,
+    /// its page, where it is played here
+    #[serde(default)]
+    pub url: String,
+    /// it reads like the same game
+    #[serde(default, rename = "veryNear")]
+    pub very: bool,
+}
+
+impl Near {
+    pub fn page(&self) -> Option<&str> {
+        page(&self.url)
+    }
 }
 
 /// Why a posted game is not on the list of games, though its page is up (an older server says nothing of it).
@@ -200,7 +215,7 @@ impl Posted {
     }
 
     /// What the server said about the game it took, line by line: its hints as they are, what the idea card lacks
-    /// (where no hint says it), and the known games the server finds near it. (That the game is off the list comes as
+    /// (where no hint says it), and the games the server finds near it. (That the game is off the list comes as
     /// a hint too; it is said once, by `off_the_list`.)
     pub fn notes(&self) -> Vec<String> {
         let off = self.off_the_list();
@@ -218,7 +233,7 @@ impl Posted {
                     (false, true) => n.name.clone(),
                 })
                 .collect();
-            out.push(format!("Closest known games: {}.", names.join("; ")));
+            out.push(format!("Closest games: {}.", names.join("; ")));
         }
         out
     }
@@ -496,6 +511,14 @@ impl Client {
         answered(res).map(|_| ())
     }
 
+    /// The games on the server's list, and the famous ones it knows, that are closest to an idea card (the game posted from
+    /// `project` is left out), as the server's JSON. What other makers wrote in it is marked as theirs.
+    pub fn compare_idea(&self, idea: &serde_json::Value, project: Option<&str>) -> Result<serde_json::Value, Refused> {
+        let req = self.agent.post(&self.url(&format!("{GAMES}/compare"))).config().timeout_global(Some(SHORT)).build();
+        let res = self.auth(req)?.send_json(serde_json::json!({ "idea": idea, "project": project.unwrap_or("") })).map_err(net)?;
+        serde_json::from_slice(&answered(res)?.1).map_err(odd)
+    }
+
     /// The games the key's person posted and those of their team, as the server lists them for their makers (id,
     /// title, url, listed, offList, idea, ideaMissing, near, versions, feedback counts), as the server's JSON.
     pub fn posted_games(&self) -> Result<serde_json::Value, Refused> {
@@ -689,7 +712,7 @@ mod tests {
         }
         // (the lists as the app words them where the server sends no sentence)
         let g: Posted = serde_json::from_str(r#"{"id":"g2","title":"T","hints":[],"ideaMissing":["differs"],"near":[{"name":"A Known Game","shared":[],"named":true},{"name":"Another","shared":["tap","gap","pipes"],"named":false}]}"#).unwrap();
-        assert_eq!(g.notes(), ["The idea card lacks: differs.", "Closest known games: A Known Game (named on the idea card); Another (shared words: tap, gap, pipes)."]);
+        assert_eq!(g.notes(), ["The idea card lacks: differs.", "Closest games: A Known Game (named on the idea card); Another (shared words: tap, gap, pipes)."]);
         assert!(serde_json::from_str::<Posted>(r#"{"id":"g3","title":"T"}"#).unwrap().notes().is_empty());
         // a new version goes to the game's own address
         let (c, seen) = always(404, "application/json", r#"{"error":"missing"}"#);

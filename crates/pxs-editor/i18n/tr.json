@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} şuraya yazdı: {2}.",
  "Our games": "Bizim oyunlarımız",
  "To play and look around in before you begin yours.": "Kendi oyununa başlamadan önce oyna ve göz at.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Bu bizim oyunlarımızdan biri. Oyna ve göz at: burada hiçbir şey değiştirilemez."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Bu bizim oyunlarımızdan biri. Oyna ve göz at: burada hiçbir şey değiştirilemez.",
+ "Closest games:": "En yakın oyunlar:",
+ "How new your AI finds it": "Yapay zekânız onu ne kadar yeni buluyor",
+ "What your game gets from standing on the list": "Listede olmak oyununuza ne kazandırır",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Yapay zekânız bu oyunun ne kadar yeni olduğunu henüz söylemedi. Ona deyin ki: “Oyunumuzu diğerleriyle karşılaştır.”"
 }

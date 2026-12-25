@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} skrev på {2}.",
  "Our games": "Vores spil",
  "To play and look around in before you begin yours.": "Til at spille og se dig om i, før du går i gang med dit eget.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Det her er et af vores egne spil. Spil det, og se dig om: intet her kan ændres."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Det her er et af vores egne spil. Spil det, og se dig om: intet her kan ændres.",
+ "Closest games:": "Nærmeste spil:",
+ "How new your AI finds it": "Så nyt synes din AI, det er",
+ "What your game gets from standing on the list": "Hvad dit spil får ud af at stå på listen",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Din AI har ikke sagt endnu, hvor nyt spillet er. Sig til den: “Sammenlign vores spil med de andre.”"
 }

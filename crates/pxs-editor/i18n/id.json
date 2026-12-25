@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} menulis di {2}.",
  "Our games": "Game kami",
  "To play and look around in before you begin yours.": "Untuk dimainkan dan dilihat-lihat sebelum kamu memulai game-mu.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Ini salah satu game kami. Mainkan dan lihat-lihat: tidak ada yang bisa diubah di sini."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Ini salah satu game kami. Mainkan dan lihat-lihat: tidak ada yang bisa diubah di sini.",
+ "Closest games:": "Game terdekat:",
+ "How new your AI finds it": "Seberapa baru menurut AI-mu",
+ "What your game gets from standing on the list": "Apa yang didapat game-mu dengan masuk daftar",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "AI-mu belum bilang seberapa baru game ini. Katakan padanya: “Bandingkan game kita dengan yang lain.”"
 }

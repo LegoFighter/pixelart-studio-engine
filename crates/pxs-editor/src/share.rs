@@ -142,6 +142,7 @@ impl Editor {
         if self.posts_for_others(ui) {
             return;
         }
+        self.how_new(ui);
         let not_up = down.is_some() || off.is_some();
         if let Some(why) = &down {
             if !why.is_empty() {
@@ -211,6 +212,7 @@ impl Editor {
             Step::Rules => self.rules_and_go(ui),
         }
         self.said_view(ui);
+        self.how_the_list_works(ui);
         self.unpost_view(ui);
     }
 

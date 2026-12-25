@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} má hotové úpravy na stránce {2}.",
  "Our games": "Naše hry",
  "To play and look around in before you begin yours.": "Zahraj si a rozhlédni se, než začneš svou vlastní.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Tohle je jedna z našich her. Hraj a rozhlížej se: nic se tu nedá změnit."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Tohle je jedna z našich her. Hraj a rozhlížej se: nic se tu nedá změnit.",
+ "Closest games:": "Nejbližší hry:",
+ "How new your AI finds it": "Jak nová připadá tvé AI",
+ "What your game gets from standing on the list": "Co tvé hře přinese místo na seznamu",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Tvoje AI ještě neřekla, jak nová tahle hra je. Řekni jí: „Porovnej naši hru s ostatními.“"
 }

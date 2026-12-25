@@ -109,6 +109,9 @@ pub struct Card {
     pub twist: String,
     pub like: Vec<String>,
     pub differs: String,
+    /// how new the agent finds the game (`pxs_runtime::Unique`): on no slide, and kept when a sentence changes
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unique: Option<Value>,
 }
 
 /// Who is in a game, what there is to do and what they say. A field the Engine does not know is the game's own and is
@@ -230,6 +233,8 @@ pub enum Is {
     Yes,
     /// a whole number, not below nothing
     Count,
+    /// how new a game is, whole or not at all (`pxs_runtime::Unique`)
+    Unique,
     /// a thing with these fields; `true`: a field that is not among them is the game's own and stays
     Thing(&'static [(&'static str, Is)], bool),
 }
@@ -291,6 +296,7 @@ pub static CARD_IS: Is = Is::Thing(
         ("twist", Is::Text(pxs_runtime::Idea::MOST)),
         ("like", Is::List(pxs_runtime::Idea::LIKE_MOST, &Is::Text(pxs_runtime::Idea::NAME_MOST))),
         ("differs", Is::Text(pxs_runtime::Idea::MOST)),
+        ("unique", Is::Unique),
     ],
     false,
 );
@@ -386,6 +392,7 @@ pub fn clean(v: Value, is: &Is, at: &str, wrong: &mut Vec<String>) -> Option<Val
             wrong.push(format!("{name} is a whole number"));
             None
         }
+        (Is::Unique, v) => pxs_runtime::Unique::read(&v).map(|u| serde_json::to_value(u).unwrap_or_default()).map_err(|e| wrong.push(e)).ok(),
         (Is::One(of), Value::String(s)) if of.contains(&s.as_str()) => Some(s.into()),
         (Is::One(of), _) => {
             wrong.push(format!("{name} is one of: {}", of.join(", ")));

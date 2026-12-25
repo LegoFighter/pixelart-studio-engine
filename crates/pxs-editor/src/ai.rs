@@ -38,7 +38,7 @@ impl Doing {
     pub fn of(tool: &str, args: &Map<String, Value>) -> Doing {
         let text = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("");
         match tool {
-            "guide" | "rules" | "game" | "read" | "log" | "examples" | "example" | "feedback" => Doing::Reads,
+            "guide" | "rules" | "game" | "read" | "log" | "examples" | "example" | "feedback" | "compare_game" => Doing::Reads,
             "shot" | "look" => Doing::Looks,
             "listen" => Doing::Listens,
             "write" => {

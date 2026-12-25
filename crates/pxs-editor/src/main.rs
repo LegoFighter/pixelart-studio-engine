@@ -16,6 +16,7 @@ mod gear;
 mod head;
 mod help;
 mod i18n;
+mod howsnew;
 mod icon;
 mod jobs;
 mod leaving;

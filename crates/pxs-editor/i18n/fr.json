@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} a écrit sur {2}.",
  "Our games": "Nos jeux",
  "To play and look around in before you begin yours.": "Pour jouer et regarder avant de commencer le tien.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "C'est un de nos jeux. Joue et regarde partout : ici, rien ne peut être modifié."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "C'est un de nos jeux. Joue et regarde partout : ici, rien ne peut être modifié.",
+ "Closest games:": "Les jeux les plus proches :",
+ "How new your AI finds it": "À quel point votre IA le trouve nouveau",
+ "What your game gets from standing on the list": "Ce que votre jeu gagne à être dans la liste",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Votre IA n’a pas encore dit à quel point ce jeu est nouveau. Dites-lui : « Compare notre jeu avec les autres. »"
 }

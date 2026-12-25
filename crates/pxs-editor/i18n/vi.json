@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} đã viết vào {2}.",
  "Our games": "Game của chúng tôi",
  "To play and look around in before you begin yours.": "Để chơi và xem thử trước khi bạn bắt đầu game của mình.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Đây là một game của chúng tôi. Cứ chơi và xem khắp nơi: ở đây không thể thay đổi gì."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Đây là một game của chúng tôi. Cứ chơi và xem khắp nơi: ở đây không thể thay đổi gì.",
+ "Closest games:": "Các game gần nhất:",
+ "How new your AI finds it": "AI của bạn thấy nó mới đến mức nào",
+ "What your game gets from standing on the list": "Game của bạn được gì khi có mặt trong danh sách",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "AI của bạn chưa nói game này mới đến mức nào. Hãy bảo nó: “So sánh game của chúng ta với các game khác.”"
 }

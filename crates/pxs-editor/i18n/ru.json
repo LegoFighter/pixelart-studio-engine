@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} обновил {2}.",
  "Our games": "Наши игры",
  "To play and look around in before you begin yours.": "Поиграй и осмотрись, прежде чем начать свою.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Это одна из наших игр. Играй и смотри: изменить здесь ничего нельзя."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Это одна из наших игр. Играй и смотри: изменить здесь ничего нельзя.",
+ "Closest games:": "Самые близкие игры:",
+ "How new your AI finds it": "Насколько новой её считает ваш ИИ",
+ "What your game gets from standing on the list": "Что даёт вашей игре место в списке",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Ваш ИИ ещё не сказал, насколько нова эта игра. Скажите ему: «Сравни нашу игру с другими»."
 }

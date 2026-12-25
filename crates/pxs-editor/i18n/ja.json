@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1}が {2} を変更しました。",
  "Our games": "私たちのゲーム",
  "To play and look around in before you begin yours.": "自分のゲームを始める前に、遊んで中を見てみましょう。",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "これは私たちが作ったゲームです。遊んで、中を見てみてください。ここでは何も変更できません。"
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "これは私たちが作ったゲームです。遊んで、中を見てみてください。ここでは何も変更できません。",
+ "Closest games:": "いちばん近いゲーム：",
+ "How new your AI finds it": "あなたのAIが見た新しさ",
+ "What your game gets from standing on the list": "一覧に載ると、あなたのゲームにいいこと",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "このゲームがどのくらい新しいか、あなたのAIはまだ答えていません。こう伝えてください：「私たちのゲームをほかのゲームと比べて」"
 }

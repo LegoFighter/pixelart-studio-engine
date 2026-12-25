@@ -26,6 +26,7 @@ pub mod saves;
 pub mod sheet;
 pub mod synth;
 pub mod tongue;
+pub mod unique;
 
 pub use game::{AnimDef, AssetDef, DirSource, GameDef, Idea, MemSource, Placed, Shot, ShotKey, Source};
 pub use gfx::Frame;
@@ -35,6 +36,7 @@ pub use lua_api::TAKEN_OUT;
 pub use preview::Preview;
 pub use lua_sound::{built_in as built_in_sounds, built_in_source as built_in_sounds_source};
 pub use runtime::{Runtime, SoundEvent};
+pub use unique::Unique;
 
 /// The runtime's version, as the player shows it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

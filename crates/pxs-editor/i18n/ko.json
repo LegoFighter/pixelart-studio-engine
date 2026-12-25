@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1}: {2} 내용을 바꿨어요.",
  "Our games": "우리가 만든 게임",
  "To play and look around in before you begin yours.": "내 게임을 시작하기 전에 플레이하며 둘러보세요.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "저희가 만든 게임입니다. 플레이하고 둘러보세요. 여기서는 아무것도 바꿀 수 없습니다."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "저희가 만든 게임입니다. 플레이하고 둘러보세요. 여기서는 아무것도 바꿀 수 없습니다.",
+ "Closest games:": "가장 가까운 게임:",
+ "How new your AI finds it": "내 AI가 본 새로움",
+ "What your game gets from standing on the list": "목록에 오르면 내 게임에 좋은 점",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "이 게임이 얼마나 새로운지 내 AI가 아직 말하지 않았어요. 이렇게 말해 보세요: “우리 게임을 다른 게임들과 비교해 줘.”"
 }

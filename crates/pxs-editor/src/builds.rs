@@ -431,6 +431,13 @@ pub(crate) mod tests {
         h.get_by_label_contains("I have read the rules").click_accesskit();
         h.run_steps(3);
         assert!(h.state().post_yes == 7 && h.state().rules_accepted());
+        // how new the AI finds the game: how to get that said, and what it says (it goes along as it stands in game.json)
+        assert!(shown(&h, "Your AI has not said yet how new this game is.") && button(&h, "What your game gets from standing on the list").is_some());
+        let mut def: Value = serde_json::from_slice(&h.state().work.files["game.json"]).unwrap();
+        def["idea"]["unique"] = json!({"score": 45, "parts": {"action": 5, "rules": 10, "twist": 15, "world": 5, "look": 10}, "closest": ["Noonless"], "why": "Rowing against time is known. A speed that sinks you is not."});
+        h.state_mut().set_file("game.json", def.to_string().into_bytes());
+        h.run_steps(3);
+        assert!(shown(&h, "How new your AI finds it") && shown(&h, "45 / 100") && shown(&h, "A speed that sinks you is not.") && shown(&h, "Closest games: Noonless") && !shown(&h, "has not said yet"));
         crate::tour::shot(&h, "20-share-the-rules");
 
         // posting is not open: the server's own words, as they are
@@ -466,7 +473,7 @@ pub(crate) mod tests {
         assert_eq!(e.posted_page().as_deref(), Some(PAGE));
         assert_eq!(e.prefs.posted_by, "Ann of the account");
         let said = e.post_said.as_ref().unwrap();
-        assert!(!said.refused && said.lines == ["A hint of the stand-in about the idea card.", "Closest known games: A Known Game (named on the idea card)."], "{:?}", said.lines);
+        assert!(!said.refused && said.lines == ["A hint of the stand-in about the idea card.", "Closest games: A Known Game (named on the idea card)."], "{:?}", said.lines);
         assert!(e.status.contains("Moon is on pixelart.studio."));
         h.run_steps(3);
         assert!(h.query_by_label("A hint of the stand-in about the idea card.").is_some() && button(&h, "Share the new version").is_some());

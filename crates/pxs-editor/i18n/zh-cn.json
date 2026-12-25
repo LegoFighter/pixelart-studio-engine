@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} 修改了 {2}。",
  "Our games": "我们的游戏",
  "To play and look around in before you begin yours.": "开始做自己的游戏之前，先玩一玩、看一看。",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "这是我们自己做的游戏。尽管玩、随便看：这里的内容无法更改。"
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "这是我们自己做的游戏。尽管玩、随便看：这里的内容无法更改。",
+ "Closest games:": "最接近的游戏：",
+ "How new your AI finds it": "你的 AI 觉得它有多新",
+ "What your game gets from standing on the list": "上了榜单，你的游戏能得到什么",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "你的 AI 还没说这个游戏有多新。告诉它：“把我们的游戏和别的游戏比一比。”"
 }

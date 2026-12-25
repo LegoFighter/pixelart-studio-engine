@@ -186,6 +186,14 @@ A slide shows the game, never an invented scene. Every slide without a drawing g
 as it plays, on the slides of the mechanic the cut that belongs to them, else the cover. Without any there is a quiet sky in
 the game's colours. `scenes.rs` paints these slides, and `look.rs` finds the places in the picture that are worth one.
 
+### How new a game is
+
+The idea card in `game.json` may carry `unique` (`pxs_runtime::Unique`): a score of 0 to 100 the maker's AI gives its own
+game, the sum of five parts, with the closest games and the reason. The scale stands in [docs/lua.md](docs/lua.md) ("How new
+the game is"). The local MCP's `compare_game` asks pixelart.studio which games an idea card is closest to
+(`Client::compare_idea`), a write of game.json says it when a whole card has no score or a low one, and the Share page shows
+it (`howsnew.rs`). It holds nothing up and orders no list.
+
 ### Save files
 
 A game is one file, `<name>.pxge`: game.json, scripts, data, sounds, sheets, models, a picture and a clip. The format is

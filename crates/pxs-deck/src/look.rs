@@ -30,15 +30,17 @@ pub fn near((iw, ih): (i32, i32), (w, h): (i32, i32)) -> Scale {
 }
 
 /// Lays the picture on the paper so that its place `at` comes to the paper's place `to`, as far as its edges allow. Where it
-/// is smaller than the paper it stands in the middle, goes on from its last pixels and gets dark, so that a sky and a
+/// is smaller than the paper it stands in the middle, goes on as in a mirror and gets dark, so that a sky and a
 /// ground run out and no frame stands round it.
 pub fn lay(p: &mut Paper, img: &Image, s: Scale, at: (f32, f32), to: (i32, i32), dark: Rgb) {
     let (iw, ih) = (img.w as i32, img.h as i32);
     let (aw, ah) = (iw * s.k / s.less, ih * s.k / s.less);
     let from = |at: f32, to: i32, all: i32, room: i32| if all <= room { (room - all) / 2 } else { (to - (at * s.k as f32 / s.less as f32) as i32).clamp(room - all, 0) };
     let (ox, oy) = (from(at.0, to.0, aw, p.w), from(at.1, to.1, ah, p.h));
+    // (beyond its edges the picture goes on as in a mirror: its last row of pixels drawn on and on would be stripes)
+    let mirror = |v: i32, n: i32| { let v = v.rem_euclid(2 * n); if v < n { v } else { 2 * n - 1 - v } };
     let pixel = |x: i32, y: i32| {
-        let i = ((y.clamp(0, ih - 1) * iw + x.clamp(0, iw - 1)) * 4) as usize;
+        let i = ((mirror(y, ih) * iw + mirror(x, iw)) * 4) as usize;
         [img.rgba[i], img.rgba[i + 1], img.rgba[i + 2]]
     };
     let beside = |v: i32, o: i32, all: i32| (o - v).max(v + 1 - o - all).max(0);
@@ -49,7 +51,7 @@ pub fn lay(p: &mut Paper, img: &Image, s: Scale, at: (f32, f32), to: (i32, i32),
             let mut c = if s.less == 1 { pixel(sx, sy) } else { chosen(s.less, |i, j| pixel(sx + i, sy + j)) };
             let far = beside(x, ox, aw).max(fy);
             if far > 0 {
-                c = mixed(c, dark, ((0.3 + far as f32 / 40.0) * 8.0 + bayer(x, y)).floor().min(7.0) / 8.0);
+                c = mixed(c, dark, ((0.15 + far as f32 / 20.0) * 8.0 + bayer(x, y)).floor().min(7.0) / 8.0);
             }
             let i = ((y * p.w + x) * 4) as usize;
             p.px[i..i + 3].copy_from_slice(&c);

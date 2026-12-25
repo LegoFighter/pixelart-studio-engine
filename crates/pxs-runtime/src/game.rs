@@ -1,5 +1,6 @@
 //! The game as it is exported: `game.json`, sheets, scripts and sounds, read from a folder or from memory.
 
+use crate::unique::Unique;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
@@ -61,6 +62,8 @@ pub struct Idea {
     pub twist: String,
     pub like: Vec<String>,
     pub differs: String,
+    /// how new the AI that wrote the game finds it (unique.rs); none while it has not said so
+    pub unique: Option<Unique>,
 }
 
 impl Idea {
@@ -88,7 +91,8 @@ impl Idea {
             }
             Some(_) => return Err(format!("idea.like is a list of at most {} names of games, each plain text of at most {} characters", Idea::LIKE_MOST, Idea::NAME_MOST)),
         };
-        Ok(Idea { goal: text("goal")?, action: text("action")?, resistance: text("resistance")?, twist: text("twist")?, like, differs: text("differs")? })
+        let unique = o.get("unique").filter(|v| !v.is_null()).map(Unique::read).transpose()?;
+        Ok(Idea { goal: text("goal")?, action: text("action")?, resistance: text("resistance")?, twist: text("twist")?, like, differs: text("differs")?, unique })
     }
 
     /// What a card lacks to be whole, by part: the four every game needs, and `differs` where `like` names a game.
@@ -254,6 +258,13 @@ mod tests {
         let again: serde_json::Value = serde_json::from_str(&serde_json::to_string(&def).unwrap()).unwrap();
         assert_eq!(again["idea"], serde_json::from_str::<serde_json::Value>(raw).unwrap()["idea"], "the card as it was written");
         assert_eq!(again["card"]["category"], "action");
+        // (and how new it is, which is no part a card has to have)
+        assert_eq!(idea.unique, None);
+        let mut scored = def.idea.clone().unwrap();
+        scored["unique"] = serde_json::json!({ "score": 25, "parts": { "action": 5, "rules": 5, "twist": 5, "world": 5, "look": 5 } });
+        assert_eq!(Idea::read(&scored).unwrap().unique.unwrap().score, 25);
+        scored["unique"]["score"] = 90.into();
+        assert!(Idea::read(&scored).unwrap_err().contains("the score is their sum"));
         // (a game without one has none, and none is written into it)
         let none: GameDef = serde_json::from_str(r#"{"name":"T"}"#).unwrap();
         assert!(none.idea().is_none() && !serde_json::to_string(&none).unwrap().contains("idea"));

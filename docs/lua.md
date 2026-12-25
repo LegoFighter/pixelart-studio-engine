@@ -70,7 +70,9 @@ own changes of game.json. The labels stand on the Share page, the idea card on t
     "resistance": "The boat fills while you row, and a full boat is slow.",
     "twist": "Every stroke lets water in: speed is what sinks you.",
     "like": [],
-    "differs": ""
+    "differs": "",
+    "unique": { "score": 45, "parts": { "action": 5, "rules": 10, "twist": 15, "world": 5, "look": 10 },
+                "closest": [], "why": "Rowing against time is known. A speed that sinks you is not." }
   }
 }
 ```
@@ -90,7 +92,38 @@ own changes of game.json. The labels stand on the Share page, the idea card on t
   `action`: the one thing a player keeps doing. `resistance`: what makes that hard. `twist`: the rule, or the mix of
   rules, that only this game has. `like`: up to five known games it resembles; the list may be empty. `differs`:
   needed as soon as `like` names a game: one sentence on where this game's rules depart from theirs. The Engine
-  refuses a card that does not hold, and says which part is missing.
+  refuses a card that does not hold, and says which part is missing. `unique`: how new the game is, as its maker's AI
+  judges it (the next part).
+
+### How new the game is
+
+How new is the game? You judge it yourself, in the idea card's "unique": {"score": the sum of the five parts, "parts":
+{"action": 0-20, "rules": 0-20, "twist": 0-20, "world": 0-20, "look": 0-20}, "closest": [the names of at most three
+games it is closest to], "why": one or two sentences}.
+
+Five parts, each from 0 to 20 points:
+- action: what the player does again and again
+- rules: what stands in the way, and how one wins and loses
+- twist: the one rule that is this game's own
+- world: the place, the people, what it is about
+- look: its pictures and its sound
+
+The points mean the same in every part:
+- 0: the same as in a game that exists. Tap to stay in the air and fly through gaps is Flappy Bird: action 0, whatever
+  is drawn. A stone dungeon full of skeletons: world 0.
+- 10: known, with a real change one feels while playing. A tap still lifts you, but every gap adds a link to a tail
+  that has to fit through the next one: rules 10.
+- 20: nobody has done this, as far as you can find. Whatever hangs on your towing line changes the laws of the world
+  for as long as it hangs there: twist 20.
+Every whole number between them counts too.
+
+Be strict: new names and new pictures leave action, rules and twist at 0. Most first games are at 30 to 60. Below 40,
+change the twist before you build on. A high number wins nothing: players see it as your own judgement, with the
+closest games beside it, and no list is ordered by it.
+
+Compare twice: before you build (compare_game, with the idea card you have in mind) and again before the game is
+posted. compare_game knows the games on pixelart.studio and a few famous ones. Think of the games you know yourself as
+well.
 
 **What you build is up to you.** pixelart.studio has house rules for the games posted there. The Engine keeps no copy
 of them: the MCP's `rules` reads them from pixelart.studio and gives them word for word, with their version, and the

@@ -712,6 +712,13 @@ mod tests {
             assert!(write(&f, "deck", &with, true).is_ok());
         }
         assert!(write(&f, "deck", &json!({"order": ["loop", "goal"]}), false).is_ok(), "their order is no part of them");
+        // (how new the game is stands in the card and on no slide; it holds whole or not at all, and stays when a sentence changes)
+        let no = write(&f, "mechanic", &json!({"idea": {"unique": {"score": 60, "parts": {"action": 10, "rules": 10, "twist": 15, "world": 5, "look": 5}}}}), false).unwrap_err();
+        assert!(no.contains("its parts are 45 together"), "{no}");
+        let g = after(&f, &write(&f, "mechanic", &json!({"idea": {"unique": {"score": 45, "parts": {"action": 10, "rules": 10, "twist": 15, "world": 5, "look": 5}, "closest": ["Flappy Bird"], "why": "Bells are new."}}}), false).unwrap());
+        assert_eq!(said(&g), said(&f));
+        let g = after(&g, &write(&g, "mechanic", &json!({"idea": {"resistance": "The fog is deaf."}}), false).unwrap());
+        assert_eq!(design::def(&g).unwrap().idea().unwrap().unwrap().unique.unwrap().score, 45);
         // (a game.json written whole: the idea card in it counts the same, and one without a card loses none)
         let mut whole: Value = serde_json::from_slice(&f["game.json"]).unwrap();
         whole.as_object_mut().unwrap().remove("idea");

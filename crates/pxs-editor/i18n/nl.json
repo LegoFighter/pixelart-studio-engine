@@ -657,5 +657,9 @@
  "{1} wrote on {2}.": "{1} heeft iets op {2} gezet.",
  "Our games": "Onze games",
  "To play and look around in before you begin yours.": "Om te spelen en rond te kijken voordat je aan die van jou begint.",
- "This is one of our own games. Play it and look around: nothing here can be changed.": "Dit is een van onze eigen games. Speel hem en kijk rond: hier kan niets worden veranderd."
+ "This is one of our own games. Play it and look around: nothing here can be changed.": "Dit is een van onze eigen games. Speel hem en kijk rond: hier kan niets worden veranderd.",
+ "Closest games:": "Dichtstbijzijnde spellen:",
+ "How new your AI finds it": "Zo nieuw vindt je AI het",
+ "What your game gets from standing on the list": "Wat je spel eraan heeft om op de lijst te staan",
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Je AI heeft nog niet gezegd hoe nieuw dit spel is. Zeg: “Vergelijk ons spel met de andere.”"
 }

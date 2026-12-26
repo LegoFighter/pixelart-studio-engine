@@ -44,6 +44,10 @@ link; for Claude Code and Codex it shows a line to copy. Any other MCP client ca
 
 ## Take part
 
+People who make games with the Engine meet on [Discord](https://discord.gg/UP9WZbE7bY) and on
+[Reddit](https://www.reddit.com/r/aipixelartstudio). If you want to build a game with others, all at the same time and each
+with their own AI, look at [Team Up](https://pixelart.studio/team-up).
+
 Issues and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) is short. For something that should not be public,
 such as a security hole, write to support@pixelart.studio.
 

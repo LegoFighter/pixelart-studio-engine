@@ -494,6 +494,8 @@ pub struct Editor {
     /// what was written last against what runs, and what the maker shows their AI in the game (play.rs)
     pub newest: crate::play::Newest,
     pub showing: Option<crate::play::Showing>,
+    /// the AI's own run of the game, as it stands beside theirs
+    pub beside: crate::play::Beside,
     pub notes: Vec<crate::play::Note>,
     pub note_n: u32,
     /// Share waits for a picture out of the game
@@ -645,6 +647,7 @@ impl Editor {
             recipes_all: false,
             newest: Default::default(),
             showing: None,
+            beside: Default::default(),
             notes: vec![],
             note_n: 0,
             wants_cover: false,

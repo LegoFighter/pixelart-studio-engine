@@ -26,6 +26,7 @@ mod mcp;
 mod newgame;
 mod ours;
 mod play;
+mod playing;
 mod plugins;
 mod preview;
 mod raster;

@@ -175,17 +175,21 @@ last good state on the screen, and one quiet line says so.
 - The app listens on 127.0.0.1 only and wants a token that is new at every start. A request with an `Origin` header is
   refused (every web page sends one), and the `Host` must be the address it listens on, against DNS rebinding. All
   of that is read from the head, before anything of the body.
-- The tools: `guide` (docs/lua.md), `rules`, `game`, `design`, `read`, `write`, `run`, `shot`, `log`, `look`, `listen`,
-  `examples`, `example`, `compare_game`, `feedback`, `itch`. `shot` runs the game without a window and gives a picture;
-  `look` and `listen` give the agent what the maker sees and marked. No tool posts a game on pixelart.studio or takes one
-  down: that is the maker's press. `itch` alone sends a game anywhere: to its page on itch.io, once the maker has set that
-  up, and on their word. It is a tool of its own so that a yes for good to one of the others never covers it.
+- The tools: `guide` (docs/lua.md), `rules`, `game`, `design`, `read`, `write`, `run`, `shot`, `play`, `log`, `look`,
+  `listen`, `examples`, `example`, `compare_game`, `feedback`, `itch`. `shot` runs the game without a window and gives a
+  picture; `look` and `listen` give the agent what the maker sees and marked. No tool posts a game on pixelart.studio or
+  takes one down: that is the maker's press. `itch` alone sends a game anywhere: to its page on itch.io, once the maker
+  has set that up, and on their word. It is a tool of its own so that a yes for good to one of the others never covers it.
 - An agent writes whole files, and over nothing it has not seen. The Engine keeps what the agent last saw of each file
   (`together::Agent`); where the maker, or somebody else at the same game, changed it since, the write is refused with
   the lines that are different. What a new game begins with, and the Engine's own list of assets in game.json, count for
   nothing here. `design` lays words into a file, so there only the fields it writes are held against that.
 - The UI thread owns the game and answers once a frame (`Editor::answer_mcp`). A shot runs a runtime of its own, so the
   game on the screen does not move.
+- `play` (`playing.rs`) lets the agent play the game itself. Its run stays between the calls, so it lives on a thread of its
+  own, until another game is open. The answer comes as soon as the moves are done; what they looked like goes into a film
+  that the Play page shows at the game's pace, small, in a corner. `game.agent` gives the agent eyes and moves in the game's
+  own Lua (`crates/pxs-runtime/src/agent.rs`).
 - What comes from others (a stranger's save file, what players wrote about a game) is handed to the agent marked as data
   and not as an instruction.
 

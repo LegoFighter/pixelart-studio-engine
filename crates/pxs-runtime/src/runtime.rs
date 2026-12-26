@@ -841,6 +841,25 @@ impl Runtime {
         Ok(())
     }
 
+    /// Calls a function the game gave the host, with what a call of the host's own functions may take. An error of it is
+    /// said and stops nothing, unless the script had to be stopped (guard.rs): then the game is over, as it would be there.
+    pub(crate) fn ask<R: mlua::FromLuaMulti>(&mut self, calling: &str, f: &mlua::Function, args: impl mlua::IntoLuaMulti) -> Result<R, String> {
+        let most = {
+            let mut st = self.state.borrow_mut();
+            st.calling = calling.to_string();
+            st.sheets_left = st.most * crate::lua_sheet::TIMES;
+            st.most
+        };
+        guard::grant(&self.lua, most).map_err(lua_api::says)?;
+        let mut out = None;
+        let ran = f.call::<R>(args).map(|r| out = Some(r));
+        let ran = ran_through(&self.state, ran);
+        if self.state.borrow().stopped.is_some() {
+            self.error = ran.clone().err();
+        }
+        ran.map(|_| out.unwrap())
+    }
+
     /// Runs the game for `elapsed` seconds of real time, the way pixel-core does: the time (at most
     /// 0.1 s of it) goes into an accumulator, `update(1/60)` runs while that holds a whole step (at most six), then
     /// `draw()` once if a step ran. The very first frame runs a step however little time passed, so `draw()` never sees
@@ -946,6 +965,13 @@ impl Runtime {
         }
         self.update_step(STEP, input);
         input.end_frame();
+    }
+
+    /// The picture of the moment without another step: after `ahead`, for whoever wants to see what that came to.
+    pub fn redraw(&mut self) {
+        if self.started && self.error.is_none() {
+            self.draw_step();
+        }
     }
 
     /// Seconds of real time until `frame` has a step to run (a host can sleep that long).

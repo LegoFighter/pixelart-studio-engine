@@ -26,6 +26,8 @@ pub enum Doing {
     Nothing,
     Reads,
     Looks,
+    /// it plays the game itself (playing.rs)
+    Plays,
     Listens,
     /// it wrote a file of the game: the part's name, where it has one of its own ("lamp")
     Writes(String),
@@ -40,6 +42,7 @@ impl Doing {
         match tool {
             "guide" | "rules" | "game" | "read" | "log" | "examples" | "example" | "feedback" | "compare_game" | "itch" => Doing::Reads,
             "shot" | "look" => Doing::Looks,
+            "play" => Doing::Plays,
             "listen" => Doing::Listens,
             "write" => {
                 // (of several files at once the first one says it)
@@ -156,6 +159,7 @@ impl Editor {
             }
             Doing::Reads if now => named("{1} is reading."),
             Doing::Looks if now => named("{1} is looking at your game."),
+            Doing::Plays if now => named("{1} is playing your game."),
             _ => return None,
         })
     }
@@ -418,6 +422,8 @@ mod tests {
             (Doing::of("write", serde_json::json!({ "files": [{ "path": "scripts/tide_mill.lua", "text": "" }, { "path": "game.json", "text": "{}" }] }).as_object().unwrap()), 5, false, Some("Claude is working on this: tide mill")),
             (Doing::Looks, 5, false, Some("Claude is looking at your game.")),
             (Doing::Looks, 90, false, None),
+            (Doing::of("play", &Map::new()), 5, false, Some("Claude is playing your game.")),
+            (Doing::Plays, 90, false, None),
             (Doing::Designs("art".into()), 5, false, Some("Claude wrote on Art Direction.")),
             (Doing::Listens, 30, true, Some("Claude is listening. Show it what you mean.")),
             (lamp(), 7 * 60 + 5, false, Some("Nothing new from Claude for 7 minutes.")),

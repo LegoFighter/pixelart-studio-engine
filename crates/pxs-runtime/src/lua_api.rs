@@ -758,6 +758,7 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             _ => Ok(false),
         },
     )?;
+    crate::agent::install(&lua, &game)?;
     crate::lua_data::install(&lua, &game, src)?;
     g.set("game", game)?;
 

@@ -325,6 +325,6 @@ mod tests {
         let tools = crate::mcp::tools();
         let mut names: Vec<&str> = tools.as_array().unwrap().iter().filter_map(|t| t["name"].as_str()).collect();
         names.sort();
-        assert_eq!(names, ["compare_game", "design", "example", "examples", "feedback", "game", "guide", "itch", "listen", "log", "look", "read", "rules", "run", "shot", "write"]);
+        assert_eq!(names, ["compare_game", "design", "example", "examples", "feedback", "game", "guide", "itch", "listen", "log", "look", "play", "read", "rules", "run", "shot", "write"]);
     }
 }

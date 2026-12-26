@@ -6,6 +6,7 @@
 //! - "Show it" holds the game where it stands. A press marks a place, with a few words if one likes; the AI gets places,
 //!   words, picture and state with the local MCP's `listen`, and sees the game with `look` (mcp.rs), as on the web page
 //!   of a game. The game's picture keeps its size through all of it: the row under it is always there.
+//! - While the AI plays the game itself (playing.rs), its own run stands small in a corner, without a sound (`beside`).
 
 use crate::app::{Cover, Editor, View};
 use crate::mcp::Out;
@@ -27,9 +28,11 @@ pub const FOOT: f32 = 64.0;
 const SETTLED: Duration = Duration::from_millis(700);
 /// How many places can be marked at a time.
 const NOTES: usize = 12;
+/// How far the AI's own run stands from the edges of the page.
+const EDGE: f32 = 14.0;
 
 /// An error of a script with its file and line, where it names them ("scripts/main.lua:12: …").
-fn error_said(e: &str) -> Value {
+pub fn error_said(e: &str) -> Value {
     let at = e.find(".lua:").and_then(|i| {
         let from = e[..i].rfind(|c: char| !(c.is_ascii_alphanumeric() || "_-./".contains(c))).map_or(0, |k| k + 1);
         let line: String = e[i + 5..].chars().take_while(char::is_ascii_digit).collect();
@@ -71,6 +74,22 @@ pub struct Showing {
     open: Option<(i32, i32, Pin, String)>,
     /// the field for them has not had the keyboard yet
     fresh: bool,
+}
+
+/// The picture of the AI's own run, beside the maker's game.
+pub struct Beside {
+    tex: Option<egui::TextureHandle>,
+    large: bool,
+    /// where it stands in the window; none: it is not there
+    pub at: Option<Rect>,
+    /// what puts it away
+    cross: Rect,
+}
+
+impl Default for Beside {
+    fn default() -> Beside {
+        Beside { tex: None, large: false, at: None, cross: Rect::NOTHING }
+    }
 }
 
 /// How what was written last stands against what is on the screen.
@@ -378,7 +397,74 @@ impl Editor {
         } else {
             self.title_view(ui, place);
         }
+        self.beside(ui, place);
         self.play_foot(ui, foot);
+    }
+
+    /// The AI plays the game itself: its run stands small in the corner, over the maker's game and without touching it. A
+    /// press makes it large and small again, the cross puts it away for this run, and it goes a while after its last move.
+    fn beside(&mut self, ui: &mut Ui, place: Rect) {
+        // (while places are marked, the whole picture is the maker's to press)
+        let look = self.mcp.seat().filter(|_| self.showing.is_none()).and_then(|s| s.look(Instant::now()));
+        let b = &mut self.beside;
+        let Some(look) = look else { return (b.at, b.large) = (None, false) };
+        let ctx = ui.ctx().clone();
+        if look.moving { ctx.request_repaint() } else { ctx.request_repaint_after(look.stays) }
+        let (w, h) = (look.size.0 as usize, look.size.1 as usize);
+        if let Some(px) = look.picture {
+            let px = px.into_iter().map(|p| Color32::from_rgb((p >> 16) as u8, (p >> 8) as u8, p as u8)).collect();
+            let img = egui::ColorImage::new([w, h], px);
+            // (small, it may have less room than it has pixels)
+            let how = egui::TextureOptions { minification: egui::TextureFilter::Linear, ..egui::TextureOptions::NEAREST };
+            match &mut b.tex {
+                Some(t) => t.set(img, how),
+                None => b.tex = Some(ctx.load_texture("the ai plays", img, how)),
+            }
+        }
+        let Some(tex) = b.tex.as_ref().map(|t| t.id()) else { return };
+        // (on the title page the corner has its own button)
+        let corner = place.max - vec2(EDGE, if self.play.is_some() { EDGE } else { 2.0 * EDGE + 24.0 });
+        // (large it is as large as the game behind it)
+        let room = if b.large { place } else { Rect::from_min_max(corner - vec2((place.width() * 0.3).max(240.0), place.height() * 0.42), corner) };
+        let mut at = whole(&ctx, room, w, h);
+        if !b.large {
+            let ppp = ctx.pixels_per_point();
+            at = at.translate((((corner - at.max) * ppp).floor()) / ppp);
+        }
+        b.at = Some(at);
+        // (the cross stands over the picture's corner or right of it, where there is room: it hides nothing of the game)
+        const CROSS: f32 = 28.0;
+        let beside = if !b.large { pos2(at.max.x + 2.0 - CROSS, at.min.y - 2.0 - CROSS) } else { pos2((at.max.x + 2.0).min(place.max.x - CROSS), at.min.y - 2.0) };
+        let cross = Rect::from_min_size(beside, Vec2::splat(CROSS));
+        b.cross = cross;
+        // (both take a press that moves as well, or it would be one on the game behind them)
+        let (id, words, close) = (ui.scope_id().with("the ai's run"), tr(if b.large { "Make it small again" } else { "Make it larger" }), tr("Close"));
+        let r = ui.interact(at, id, Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &words));
+        let x = ui.interact(cross, id.with("away"), Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        x.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &close));
+        let p = ui.painter();
+        p.rect_stroke(at, 0.0, Stroke::new(6.0, theme::GROUND), StrokeKind::Outside);
+        p.rect_stroke(at, 0.0, Stroke::new(2.0, theme::INK), StrokeKind::Outside);
+        p.image(tex, at, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        p.rect_filled(cross, 0.0, theme::INK);
+        theme::sign(p, cross.center(), theme::AWAY, 2.0, theme::GROUND);
+        theme::ring(p, &r, at, theme::INK.now());
+        theme::ring(p, &x, cross, theme::INK.now());
+        if r.clicked() {
+            b.large = !b.large;
+            ctx.request_repaint();
+        }
+        if x.clicked() && let Some(seat) = self.mcp.seat() {
+            seat.put_away();
+            ctx.request_repaint();
+        }
+        // (the keyboard stays with the maker's game)
+        for r in [&r, &x].into_iter().filter(|r| r.clicked()) {
+            r.surrender_focus();
+        }
+        r.on_hover_text(words);
+        x.on_hover_text(close);
     }
 
     /// The title page: the game itself, moving, over the whole window; in its corner the name, the goal in a sentence,
@@ -442,6 +528,8 @@ impl Editor {
         // (while the AI drives the game through the local MCP, the maker looks at its window: the game runs on)
         let driven = self.mcp.on();
         let (mut quit, mut go_on) = (false, false);
+        // (the pointer is over the AI's own run: what is pressed there is not the game's)
+        let beside = self.beside.at.is_some_and(|b| ctx.input(|i| i.pointer.latest_pos()).is_some_and(|p| b.contains(p) || self.beside.cross.contains(p)));
         let Some(ps) = &mut self.play else { return };
         if std::mem::take(&mut ps.left) {
             let _ = ps.pause(false);
@@ -571,9 +659,9 @@ impl Editor {
             ps.input.button("mouse:left", r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.primary_down()));
             for (name, b) in [("mouse:right", egui::PointerButton::Secondary), ("mouse:middle", egui::PointerButton::Middle)] {
                 let down = ctx.input(|i| i.pointer.button_down(b));
-                ps.input.button(name, down && (r.contains_pointer() || ps.input.down.contains(name)));
+                ps.input.button(name, down && (r.contains_pointer() && !beside || ps.input.down.contains(name)));
             }
-            if r.contains_pointer() {
+            if r.contains_pointer() && !beside {
                 ps.input.turn(ctx.input(|i| i.events.iter().map(|e| match e {
                     egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, .. } => delta.y / 100.0,
                     egui::Event::MouseWheel { delta, .. } => delta.y,
@@ -805,6 +893,7 @@ impl Editor {
             (Some(_), _) | (_, Some(_)) if !fresh && self.showing.is_some() => "Your newest version has not run yet: the game is held while your person shows you something in it. listen, then look again.",
             (Some(_), _) | (_, Some(_)) if !fresh => "Your newest version has not run yet: your person is on another page, or it was written this very moment. run opens the game and starts it; then look again.",
             (Some(_), _) => "The newest state does not run. Your person sees the last good picture, or that something broke. Mend it and look again.",
+            (None, Some(_)) if !self.mcp.seat().is_some_and(|s| s.played()) => "It runs. Look at the picture with your person's eyes. You have not played it yet: offer them, in one sentence, to play it through yourself while they watch (play). Or listen with wait 50.",
             (None, Some(_)) => "It runs. Look at the picture with your person's eyes; then go on, or listen with wait 50.",
             _ => "It does not run just now: your person sees its title page. run starts it.",
         };

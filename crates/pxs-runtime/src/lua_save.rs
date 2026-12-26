@@ -48,7 +48,7 @@ fn take(left: &mut usize, n: usize) -> Result<(), String> {
 
 /// A Lua value as JSON. A table whose keys are 1 to n is a list; any other table is an object whose keys are names or
 /// whole numbers (written as their digits, and numbers again when read back).
-fn to_json(v: &Value, depth: usize, left: &mut usize) -> Result<Json, String> {
+pub(crate) fn to_json(v: &Value, depth: usize, left: &mut usize) -> Result<Json, String> {
     take(left, 1)?;
     Ok(match v {
         Value::Nil => Json::Null,

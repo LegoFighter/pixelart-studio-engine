@@ -46,7 +46,7 @@ fn named(md: &str) -> BTreeSet<String> {
             let before = rest[..i].chars().next_back();
             let after = &rest[i + at.len()..];
             let name: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
-            let call = after[name.len()..].starts_with('(') || after[name.len()..].starts_with('{');
+            let call = after[name.len()..].starts_with('(') || after[name.len()..].trim_start_matches(' ').starts_with('{');
             if !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') && call && !name.is_empty() {
                 out.insert(format!("{t}.{name}"));
             }
@@ -62,7 +62,7 @@ fn the_reference_names_every_function_and_no_other() {
     let have = functions();
     assert!(have.contains("gfx.rect") && have.contains("save.best") && have.contains("math.rng"), "{have:?}");
     for f in &have {
-        assert!(md.contains(&format!("{f}(")), "docs/lua.md does not show {f}(…)");
+        assert!(["(", " {"].iter().any(|b| md.contains(&format!("{f}{b}"))), "docs/lua.md does not show {f}(…)");
     }
     for f in named(&md) {
         // (math's own functions are Lua's; only math.rng is the runtime's)

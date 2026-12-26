@@ -3,6 +3,7 @@
 //! language: a compiled model is numbers, drawn by `pxs-model`; exports contain only this.
 
 mod controls;
+pub mod agent;
 pub mod day;
 pub mod depth;
 pub mod font;

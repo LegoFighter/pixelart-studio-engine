@@ -1285,6 +1285,7 @@ game.quit()              -- ends the game (the desktop player closes)
 game.share("…")          -- offers what the round came to for sending to friends; see "Sharing a result"
 game.enter("play")       -- says which state the game is in now; see "Rules that are checked"
 game.data("story")       -- data/story.json as a table; nil when there is no such file
+game.agent { … }         -- eyes and hands for the maker's AI, which plays the game itself; see "An AI plays the game"
 print("hello", 3)        -- to the editor's log under Play (and what the MCP's log and shot report)
 local util = require("util")      -- loads scripts/util.lua once and returns what it returns
 local lvl = require("levels.one") -- scripts/levels/one.lua
@@ -1313,6 +1314,52 @@ player likes. Nothing goes anywhere before they press. In the desktop player and
 - **The picture** is the end screen. Make one that somebody who has never seen the game wants to look at twice: the
   scene as it ended, not a menu. Call `game.share` in the step in which it stands, not before a fade is over.
 - **Every game with an end calls it**, once a round.
+
+## An AI plays the game (`game.agent`)
+
+The maker's AI can play the game itself, live: it makes a move, the game waits, it looks at the picture and makes the next
+one. With pictures and keys alone it plays a puzzle or anything that takes turns. For a jump that has to come at the right
+moment a picture comes too late, so the AI builds itself eyes and hands, once for each game:
+
+```lua
+game.agent {
+  see = function()                         -- asked after every move: what a picture tells badly
+    return { me = { hero.x, hero.y }, lives = lives, gap = next_gap(), enemies = near_enemies() }
+  end,
+  moves = {
+    walk_to = function(how, t)             -- asked before every step, sixty times a second, until it returns nothing
+      if t > 4 then return nil, "something is in the way" end
+      if hero.x < how.x - 2 then return "right" end
+      if hero.x > how.x + 2 then return "left" end
+    end,
+    jump_gap = function(how, t)
+      if hero.on_ground and hero.x > next_gap() + 20 then return nil end
+      return next_gap() - hero.x < 6 and { "right", "action" } or { "right" }
+    end,
+  },
+}
+```
+
+It stands where it can see what it speaks of: at the end of the script that holds the hero, or in `init()`.
+
+- **`see`** returns a table of numbers, words and lists, at most 6,000 letters: where the hero is, what is dangerous and how
+  far, what is left to do. Only what a player can see or know; a hidden thing it names hides a flaw of the game.
+- **A move** is a function under a plain name. `how` is a table with what it is asked for (`{ x = 120 }`), the same one
+  from the first step to the last, so that a move can remember something in it (`how.flew = true`); `t` is the seconds since
+  it began. It returns the keys held in this step: `"right"`, or a list, `{ "right", "action" }`; `{}` holds none. The
+  names are those of `input`, `"mouse:left"` and `"pad1:a"` among them. The list may say more: `mouse = { x, y }`, and
+  `stick = { x, y }` for the first gamepad's stick. When it returns nothing the move is over; a second value says how it
+  went: `return nil, "there is no gap ahead"`.
+- **A move presses keys and does nothing else.** What sets the hero somewhere, or gives lives, plays another game than the
+  players have.
+- **Small moves are the good ones**: walk to a place, jump the next gap, strike when it comes near, dodge. What to do next
+  the AI decides between them, and that is where it learns what the game is like. Let a move aim a little beside the mark
+  when it is asked to (`{ off = 8 }`): nobody who plays hits everything, and what a small mistake costs is what makes a game
+  fair or unfair. What a move prints stands in the log with its time.
+- Nobody who plays the game is touched by it: neither `see` nor a move is ever called for them.
+
+An AI plays like somebody who has never seen the game, and then says what a player would: what was unclear, where it died and
+why, what was too easy, too hard or too long. A game that nobody has played to its end is not done.
 
 ## Rules that are checked
 
@@ -1845,6 +1892,8 @@ before the newest day here: read what is newer than the game, change what applie
 
 **What makes a game better**, in a few lines each:
 
+- `game.agent` lets the AI that makes the game play it, too: it sees where things are and has moves of its own, and plays move by
+  move while the maker watches (see "An AI plays the game"). Add it, play the game to its end once, and mend what you find.
 - `sprite.sheet` draws a figure with its sides and animations in a few lines of `gfx`, once, and turns it round for the left
   by itself (see "Sprites drawn in code"). A game that draws its people afresh in every `draw()`, or has them stand still,
   looks and runs better with it. `recipes.figure` builds larger ones of limbs with light and shade.

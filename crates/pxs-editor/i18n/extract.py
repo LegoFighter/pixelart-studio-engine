@@ -16,9 +16,9 @@ calls.append(lit)
 names = {"Claude", "Claude Code, Codex", "Codex", "Copilot", "Cursor", "Gemini", "Windsurf", "Linux", "GNOME"}
 skip = re.compile(r"^(/|PXS_|XDG_|AnimationDuration|https?:|[a-z0-9_.-]+$|\{\}$)|\.(rs|json|png|lua|px|md)\b|^[a-z_]+\(|^\{[^{}]*\}(/[a-z{}]+)+$|::")
 for f in sorted(glob.glob("src/*.rs")):
-    # (mcp.rs, bridge.rs and design_tool.rs speak to the maker's coding agent, not to the maker: their words stay English, like
+    # (mcp.rs, playing.rs, bridge.rs and design_tool.rs speak to the maker's coding agent, not to the maker: their words stay English, like
     # those meant for a model; stub.rs, tour.rs and deck_tests.rs belong to the tests and show nothing)
-    if f.endswith(("i18n.rs", "icon.rs", "mcp.rs", "design_tool.rs", "deck_tests.rs", "stub.rs", "tour.rs", "bridge.rs")):
+    if f.endswith(("i18n.rs", "icon.rs", "mcp.rs", "playing.rs", "design_tool.rs", "deck_tests.rs", "stub.rs", "tour.rs", "bridge.rs")):
         continue
     src = re.sub(r"(?s)\n#\[cfg\(test\)\]\n(?:pub(?:\(crate\))? )?mod \w+ \{.*", "", open(f).read())
     # (and so do the parts of others whose heading says so; what a comment quotes is on no page)

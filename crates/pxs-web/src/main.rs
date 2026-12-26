@@ -496,6 +496,21 @@ pub extern "C" fn pxs_sprites() -> *const u8 {
     })
 }
 
+/// What the game tells an AI that plays it, or what is held in the next step of a move of its (`Runtime::agent`): one
+/// question in JSON, answered in JSON.
+///
+/// # Safety
+/// The range is valid memory.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pxs_agent(ptr: *const u8, len: usize) -> *const u8 {
+    let ask = serde_json::from_str(&unsafe { text(ptr, len) }).unwrap_or_default();
+    WEB.with(|w| {
+        let w = &mut *w.borrow_mut();
+        w.out = w.rt.as_mut().map(|rt| rt.agent(&ask)).unwrap_or_default().to_string().into_bytes();
+        w.out.as_ptr()
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn pxs_out_len() -> usize {
     WEB.with(|w| w.borrow().out.len())

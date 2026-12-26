@@ -20,6 +20,27 @@ pub fn parts_said(parts: &[&str]) -> String {
     parts.iter().map(|p| PARTS.iter().find(|(k, _)| k == p).map_or_else(|| p.to_string(), |(_, n)| tr(n))).collect::<Vec<_>>().join(", ")
 }
 
+/// The computers a game can be packed for here, with their names. What this Engine has no player for cannot be made; of
+/// two kinds of Linux the usual one stands here (Export has both), and both by name on a computer with an ARM chip:
+/// most others have a PC.
+pub fn computers() -> Vec<(pxs_export::Target, String)> {
+    use pxs_export::Target::{self, LinuxAarch64, LinuxX86_64, Web};
+    let players = Editor::players();
+    let has = |t: Target| pxs_export::player_for(&players, t).is_some();
+    let arm = Target::host() == Some(LinuxAarch64);
+    let here = Target::ALL.into_iter().filter(|t| *t != Web && has(*t) && (*t != LinuxAarch64 || arm || !has(LinuxX86_64)));
+    here.map(|t| {
+        let name = match t {
+            LinuxAarch64 if arm => "Linux (ARM)",
+            LinuxX86_64 if arm => "Linux (PC)",
+            LinuxAarch64 | LinuxX86_64 => "Linux",
+            _ => t.label(),
+        };
+        (t, name.to_string())
+    })
+    .collect()
+}
+
 /// What stands before the game can be shared: one thing at a time.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Step {
@@ -85,6 +106,7 @@ impl Editor {
             }
             ui.add_space(34.0);
             self.take_along(ui);
+            self.itch_view(ui);
             if self.theirs().is_none() {
                 self.feedback_view(ui);
             }
@@ -317,7 +339,6 @@ impl Editor {
         if self.empty_game() || !self.work.loaded {
             return;
         }
-        let players = Editor::players();
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 18.0;
             ui.label(egui::RichText::new(tr("Take it with you:")).color(theme::SECOND));
@@ -326,23 +347,11 @@ impl Editor {
                 ui.label(tr("The game for {1} is being packed.").replace("{1}", what));
                 return;
             }
-            // (what this Engine has no player for cannot be made here; of two kinds of Linux the usual one stands here,
-            // and Export has both)
-            let has = |t: pxs_export::Target| pxs_export::player_for(&players, t).is_some();
-            for t in pxs_export::Target::ALL {
-                use pxs_export::Target::{LinuxAarch64, LinuxX86_64, Web};
-                // (a computer with an ARM chip gets both by name: most others have a PC)
-                let arm = pxs_export::Target::host() == Some(LinuxAarch64);
-                if t != Web && !has(t) || t == LinuxAarch64 && has(LinuxX86_64) && !arm {
-                    continue;
-                }
-                let name = match t {
-                    Web => tr("your own website"),
-                    LinuxAarch64 if arm => "Linux (ARM)".to_string(),
-                    LinuxX86_64 if arm => "Linux (PC)".to_string(),
-                    LinuxAarch64 | LinuxX86_64 => "Linux".to_string(),
-                    _ => t.label().to_string(),
-                };
+            // (where most small games are played: itch.rs. A game somebody shares with this maker is its owner's to put there)
+            if self.theirs().is_none() && !self.itch_shown() && theme::link_in(ui, "itch.io", 14.0, theme::INK.now(), theme::PRESS.now()).clicked() {
+                self.open_itch();
+            }
+            for (t, name) in computers().into_iter().chain([(pxs_export::Target::Web, tr("your own website"))]) {
                 if theme::link_in(ui, &name, 14.0, theme::INK.now(), theme::PRESS.now()).clicked() {
                     self.take_for(t, name);
                 }
@@ -446,6 +455,7 @@ impl Editor {
         self.agent.moved(&from, &id);
         self.preview.moved(&from, &id);
         self.versions_moved(&game, &id);
+        self.itch_moved(&game, &id);
         self.played();
         self.fetch_projects();
         self.publish();

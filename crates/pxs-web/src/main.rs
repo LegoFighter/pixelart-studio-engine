@@ -39,6 +39,8 @@ struct Web {
     held: Option<pxs_runtime::hold::Held>,
     both: Vec<[f32; 2]>,
     ears: Vec<f32>,
+    /// the sprites the page asked for last (`pxs_sprites`)
+    sprites: Vec<u8>,
 }
 
 impl Web {
@@ -48,7 +50,7 @@ impl Web {
 }
 
 thread_local! {
-    static WEB: RefCell<Web> = RefCell::new(Web { files: MemSource::default(), rt: None, frame: Frame::new(1, 1), rgba: vec![], glide: Glide::new(1, 1), glides: false, input: Input::default(), out: vec![], save: String::new(), unsent: None, fresh: true, cues: vec![], music: None, tune: vec![], held: None, both: vec![], ears: vec![] });
+    static WEB: RefCell<Web> = RefCell::new(Web { files: MemSource::default(), rt: None, frame: Frame::new(1, 1), rgba: vec![], glide: Glide::new(1, 1), glides: false, input: Input::default(), out: vec![], save: String::new(), unsent: None, fresh: true, cues: vec![], music: None, tune: vec![], held: None, both: vec![], ears: vec![], sprites: vec![] });
 }
 
 fn main() {}
@@ -479,6 +481,18 @@ pub extern "C" fn pxs_events() -> *const u8 {
             w.out = serde_json::json!({ "sounds": sounds, "log": rt.take_log(), "error": rt.error, "quit": rt.quit(), "save": save, "share": rt.take_share() }).to_string().into_bytes();
         }
         w.out.as_ptr()
+    })
+}
+
+/// The sprites the game's scripts made (`sprite.sheet`, `sprite.art`), as `pxs_runtime::made::block` lays them out: the
+/// length of all that follows, the length of the JSON, the JSON, the PNGs. Never null; a game without any has an empty list.
+/// The PNGs are made anew each time, so a page asks once for a game that runs and not in every frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_sprites() -> *const u8 {
+    WEB.with(|w| {
+        let w = &mut *w.borrow_mut();
+        w.sprites = pxs_runtime::made::block(&w.rt.as_ref().map(|rt| rt.sprites()).unwrap_or_default());
+        w.sprites.as_ptr()
     })
 }
 

@@ -15,3 +15,7 @@ mlua.workspace = true
 zip = { version = "2", default-features = false, features = ["deflate"] }
 tar = "0.4"
 flate2 = "1"
+
+# (butler signs somebody in only where its input is a terminal: it gets one of its own, butler.rs)
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs", "process", "pty"] }

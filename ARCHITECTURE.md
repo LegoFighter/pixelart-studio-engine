@@ -113,6 +113,12 @@ data folder.
 **Hosts.** `pxs-player`, `pxs-web` with `crates/pxs-export/web/player.js`, and the editor's Play page. Tests and the
 local MCP run a game without a window, one step a frame.
 
+**Sprites drawn in code.** `sprite.sheet` (`lua_sheet.rs`) calls a game's `draw(f)` once for every frame and keeps what it drew
+as an asset's sheets; the sides that look left can be the mirror images of the others. `Runtime::sprites()` (`made.rs`) gives
+what the scripts made, for pixelart.studio's packages: a page takes it from the web player as one block of bytes
+(`pxs_sprites`), and `pxs-player <game> --sprites <folder>` writes it as files. `scripts/sprites.lua` is loaded without being
+asked for, and a game that has it and nothing in its main.lua is shown by `show.lua`.
+
 ### Sandbox and limits
 
 A game may come from a stranger, so its Lua is held in:
@@ -124,6 +130,8 @@ A game may come from a stranger, so its Lua is held in:
   scripts have 256 MB (`LUA_MEMORY`). Lua counts the turns itself, in the copy under `vendor/lua-src`: a count hook would
   look at every instruction and cost a third of a game's time. `guard.rs` hands out the budget; `guard.lua` stands before
   `pcall` and the coroutine functions, so a script that catches the stop does not go on.
+- Each frame of a `sprite.sheet` may take what such a call may, and all that are drawn within one call ten times that
+  (`lua_sheet::TIMES`). What the call has for itself stays what it was.
 - What a game makes the runtime keep is limited as well: 100,000 sprites, 128 MB of draws a picture, 16 million pixels
   in images, 128 million pixels in sheets, 1,000 log lines a frame, 10,000 assets and animations.
 - Past a limit, or after an error, the game stops with a sentence that says why. Nothing of it runs again, and the host
@@ -147,7 +155,7 @@ waits for the network or the disk runs on one). `main.rs` draws the frame and pi
 | Connect your AI | `ai.rs`, `bridge.rs` | how the agent finds the app |
 | Play | `play.rs` | the title page, then the game; "Show it" marks places for the agent |
 | Art Direction, Core Mechanic, Story | `decks.rs`, `slide.rs` | the slides |
-| Share | `share.rs`, `exporting.rs`, `takeout.rs` | posting on pixelart.studio, and taking the game along |
+| Share | `share.rs`, `exporting.rs`, `itch.rs`, `takeout.rs` | posting on pixelart.studio, taking the game along, putting it on itch.io |
 | the gear | `gear.rs`, `views.rs`, `plugins.rs`, `versions.rs`, `help.rs` | language, account, earlier versions; assets, scripts, export, plugins, log and guides |
 
 Other files worth knowing: `theme.rs` and `sky.rs` (the look), `i18n.rs` with `i18n/*.json` (the app in nineteen languages
@@ -168,8 +176,10 @@ last good state on the screen, and one quiet line says so.
   refused (every web page sends one), and the `Host` must be the address it listens on, against DNS rebinding. All
   of that is read from the head, before anything of the body.
 - The tools: `guide` (docs/lua.md), `rules`, `game`, `design`, `read`, `write`, `run`, `shot`, `log`, `look`, `listen`,
-  `examples`, `example`, `feedback`. `shot` runs the game without a window and gives a picture; `look` and `listen` give
-  the agent what the maker sees and marked. No tool posts a game or takes one down: that is the maker's press.
+  `examples`, `example`, `compare_game`, `feedback`, `itch`. `shot` runs the game without a window and gives a picture;
+  `look` and `listen` give the agent what the maker sees and marked. No tool posts a game on pixelart.studio or takes one
+  down: that is the maker's press. `itch` alone sends a game anywhere: to its page on itch.io, once the maker has set that
+  up, and on their word. It is a tool of its own so that a yes for good to one of the others never covers it.
 - An agent writes whole files, and over nothing it has not seen. The Engine keeps what the agent last saw of each file
   (`together::Agent`); where the maker, or somebody else at the same game, changed it since, the write is refused with
   the lines that are different. What a new game begins with, and the Engine's own list of assets in game.json, count for
@@ -231,6 +241,19 @@ Signed in, `pxs-api` talks to `https://pixelart.studio`, or to the server `PXS_S
   games are read from the server each time; there is no copy of them in this repository.
 - **Plugins**: the catalogue, one category at a time.
 
+### itch.io
+
+`itch.rs` on the Share page, `pxs_export::butler` under it. A game goes to its page on itch.io with butler, itch.io's own
+program, and by the same runner as the programs of plugins (`plugin::command`: a bare environment). The app does not carry
+butler. One on PATH is used; else the official build is fetched from `broth.itch.zone` when the maker presses the button
+that says so (`pxs_api::fetch`: https only, limits, nothing said of who asks), unpacked into `tools/butler` in the app's
+data folder and kept only if it runs and says its version. Its sign-in is butler's own, in the person's folder; the app
+never reads the key. butler begins a sign-in only where its input is a terminal, so it gets a pseudo-terminal of its own.
+
+The web build goes to the channel `html5`, builds for computers to `linux`, `linux-arm64`, `windows` and `mac`. Which page a
+game has stands in the app's settings on this computer (`Prefs::itch`). The tests use a stand-in for butler;
+`PXS_BUTLER=<path> cargo test -p pxs-export --test butler` runs a real one against a server on this machine.
+
 What the app keeps from the server is in a cache encrypted with a key from the keychain (`cache.rs`). It protects against
 another account on the machine or a copied disk, not against the person who is signed in.
 
@@ -251,7 +274,8 @@ can export for in `players/<target>/`.
 The built web player lies in `crates/pxs-export/web/` (`pxs_web.wasm`, `pxs-web.js`, and `pxs_web.simd.wasm`,
 the same for browsers that can lay several pixels at once), so a normal build needs no emscripten.
 After a change to `pxs-runtime`, `pxs-deck` or `pxs-web` it has to be built again with `crates/pxs-web/build-web.sh`.
-`node crates/pxs-web/check-cues.mjs`, `check-music.mjs` and `check-held.mjs` hold its sound against the desktop's.
+`node crates/pxs-web/check-cues.mjs`, `check-music.mjs` and `check-held.mjs` hold its sound against the desktop's,
+and `check-sprites.mjs` looks at the sprites a page takes out of it.
 
 ## Plugins
 

@@ -18,6 +18,7 @@ mod help;
 mod i18n;
 mod howsnew;
 mod icon;
+mod itch;
 mod jobs;
 mod leaving;
 mod link;

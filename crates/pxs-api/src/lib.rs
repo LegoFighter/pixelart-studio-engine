@@ -1,8 +1,10 @@
 //! How the desktop engine talks to pixelart.studio, and what it keeps on the machine: the key in the OS keychain,
-//! pictures and the game's own files in an encrypted cache. Nothing here knows the px engine: the server draws.
+//! pictures and the game's own files in an encrypted cache. `fetch` alone goes elsewhere, for a file the maker asked for.
+//! Nothing here knows the px engine: the server draws.
 
 pub mod cache;
 pub mod client;
+pub mod fetch;
 pub mod posting;
 pub mod secrets;
 pub mod store;

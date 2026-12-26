@@ -16,6 +16,7 @@ pub const ALL: &[(&str, &str, &str)] = &[
     ("camera", "a camera that follows smoothly, with a dead zone, looking ahead, held in the level", include_str!("../recipes/camera.lua")),
     ("hud", "the game's own screen: panels, bars, shards or hearts, a score with its best, a boss bar, banners", include_str!("../recipes/hud.lua")),
     ("story", "the dialogues of data/story.json with their answers, and which quests are open and done", include_str!("../recipes/story.lua")),
+    ("figure", "what a drawn figure is built of: limbs and bodies with light and shade, knees, steps, the trail of a blade", include_str!("../recipes/figure.lua")),
     ("write", "a field for a name or a word: typed, or with letters to tap", include_str!("../recipes/write.lua")),
 ];
 

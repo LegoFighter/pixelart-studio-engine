@@ -67,12 +67,17 @@ pub(crate) fn grant(lua: &Lua, most: u64) -> mlua::Result<()> {
     unsafe { lua.exec_raw((), |l| lua_setbudget(l, most as ffi::lua_Integer)) }
 }
 
-/// How much of it they have used.
-pub(crate) fn used(lua: &Lua, most: u64) -> u64 {
+/// How much of it is left.
+pub(crate) fn left(lua: &Lua) -> u64 {
     let mut left = 0;
     // (nothing that could fail happens in there)
     let _ = unsafe { lua.exec_raw::<()>((), |l| left = lua_getbudget(l)) };
-    (most as ffi::lua_Integer).saturating_sub(left).max(0) as u64
+    left.max(0) as u64
+}
+
+/// How much of it they have used.
+pub(crate) fn used(lua: &Lua, most: u64) -> u64 {
+    most.saturating_sub(left(lua))
 }
 
 /// Takes `n` turns from the budget for work the runtime does for the scripts in one call.

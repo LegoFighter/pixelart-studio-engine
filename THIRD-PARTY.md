@@ -22,5 +22,5 @@ else in it is free, under The Unlicense.
   On Linux it links no system library: it asks the desktop's portal over D-Bus when the program runs (`libdbus-1`,
   loaded then if it is there), and calls `zenity` where there is no portal.
 - **png, flate2, miniz_oxide, tar, zip, serde, serde_json, sha2, chacha20poly1305, getrandom, ureq, rustls, ring,
-  keyring, cpal, webbrowser** and their dependencies — MIT, Apache-2.0, ISC, BSD or similar permissive licences;
+  keyring, cpal, webbrowser, rustix** and their dependencies — MIT, Apache-2.0, ISC, BSD or similar permissive licences;
   `cargo about` (or `cargo license`) lists each with its text before a release.

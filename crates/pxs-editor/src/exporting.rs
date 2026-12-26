@@ -17,6 +17,8 @@ pub fn run(
     out: PathBuf,
     // the folder of the installed plugins (named by the caller: this runs on a thread of its own)
     plugins: PathBuf,
+    // where a program lies that the Engine fetched itself (butler): the plugin finds it there
+    bins: Vec<PathBuf>,
 ) -> Result<Vec<String>, String> {
     if targets.is_empty() {
         return Err("Choose at least one platform.".into());
@@ -44,15 +46,9 @@ pub fn run(
             if !m.targets.is_empty() && !m.targets.iter().any(|x| x == t.key() || (x == "linux" && t.key().starts_with("linux"))) {
                 continue;
             }
-            let mut unpacked = pxs_export::unpack(&archive, &archive.with_extension("").with_extension("dir"))?;
-            // (an archive holds one folder: that folder is what a store gets)
-            let inner: Vec<_> = std::fs::read_dir(&unpacked).map_err(|e| e.to_string())?.flatten().collect();
-            if inner.len() == 1 && inner[0].path().is_dir() {
-                unpacked = inner[0].path();
-            }
-            let info = pxs_export::plugin::ExportInfo { dir: unpacked, archive, target: t.key().into(), name: def.name.clone(), version: def.version.clone() };
+            let info = pxs_export::plugin::ExportInfo { dir: unpacked(&archive)?, archive, target: t.key().into(), name: def.name.clone(), version: def.version.clone() };
             log.push(format!("— {} for {}", m.name, t.label()));
-            let r = pxs_export::plugin::run(&m, &code, &settings, &env, &info, &[]);
+            let r = pxs_export::plugin::run(&m, &code, &settings, &env, &info, &bins);
             log.extend(r.log);
             if !r.ok {
                 log.push(format!("{} did not finish.", m.name));
@@ -60,6 +56,18 @@ pub fn run(
         }
     }
     Ok(log)
+}
+
+/// Unpacks an archive beside itself and gives the folder a store gets: the one the archive holds.
+pub fn unpacked(archive: &std::path::Path) -> Result<PathBuf, String> {
+    // (by the archive's whole name: a version has dots too, and two systems must not land in one folder. What an earlier
+    // export left there goes first, or files the game no longer has would be sent along)
+    let mut dir = archive.as_os_str().to_owned();
+    dir.push(".dir");
+    let _ = std::fs::remove_dir_all(&dir);
+    let dir = pxs_export::unpack(archive, std::path::Path::new(&dir))?;
+    let inner: Vec<_> = std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten().collect();
+    Ok(if inner.len() == 1 && inner[0].path().is_dir() { inner[0].path() } else { dir })
 }
 
 /// Packs the game for one system, or for the web, and says where it lies.

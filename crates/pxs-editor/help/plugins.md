@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin takes a finished export somewhere: it uploads it to itch.io, prepares a Steam build, puts it on a server of your own. It runs after an export, when you choose it there.
+A plugin takes a finished export somewhere: it uploads it to itch.io, prepares a Steam build, puts it on a server of your own. It runs after an export, when you choose it there. To put your game on itch.io you need no plugin: **Share** does that.
 
 ## Getting a plugin
 
@@ -23,7 +23,7 @@ Before your yes you see:
 
 A plugin's own code sees the folder of the export it runs on and can write only there. A program it starts is not held back like that: it can do whatever you can on your computer. Install a plugin only if you would run its programs yourself.
 
-Some plugins need a program of the platform on your machine, for example `butler` for itch.io or `steamcmd` for Steam. The plugin's description says which.
+Some plugins need a program of the platform on your machine, for example `butler` for itch.io or `steamcmd` for Steam. The plugin's description says which. A `butler` you got under **Share** is found by the plugin too.
 
 ## Updates
 

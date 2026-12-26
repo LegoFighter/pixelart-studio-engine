@@ -20,6 +20,8 @@ mod lua_gfx;
 mod lua_many;
 mod lua_music;
 mod lua_save;
+mod lua_sheet;
+pub mod made;
 mod lua_sound;
 pub mod models;
 pub mod hold;

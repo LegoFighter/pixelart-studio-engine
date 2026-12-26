@@ -8,6 +8,7 @@ use crate::guard;
 use crate::controls::Window;
 use crate::input::Input;
 use crate::lua_api;
+use crate::made;
 use crate::zoom::Lens;
 use crate::sheet::{Pictures, Sheet, ANIMS_MOST, PIXELS_MOST};
 use std::cell::RefCell;
@@ -210,6 +211,8 @@ pub(crate) struct Draws {
     held: usize,
     /// the draw that wiped the top layer (`gfx.clear` without a layer): whatever goes to a lower one after it is not seen
     pub wiped: Option<usize>,
+    /// what stands for the screen while a frame of `sprite.sheet` is drawn (lua_sheet.rs)
+    pub page: Option<Rc<Picture>>,
 }
 
 impl Draws {
@@ -299,14 +302,20 @@ pub struct State {
     pub(crate) places: lua_api::Places,
     /// the game's palette (game.json "palette"), every name resolved to its colour
     pub palette: gfx::Palette,
-    /// the images the game made (gfx.art, gfx.canvas, sprite.art) and the pixels they hold together
+    /// the images the game made (gfx.art, gfx.canvas, sprite.art, sprite.sheet) and the pixels they hold together
     pub images: gfx::Images,
+    /// the assets the scripts made, in the order in which each was made first (made.rs)
+    pub(crate) made: Vec<String>,
+    /// scripts/sprites.lua makes some that are not there yet, since main.lua still runs
+    pub(crate) made_later: bool,
     /// the game's function the host is calling (init, update, draw)
     pub(crate) calling: String,
     /// how many turns and calls one call may take: `FRAME_BUDGET`, or fewer (`Runtime::load_within`)
     pub(crate) most: u64,
     /// the most of its budget a call has used so far (`Runtime::busiest`)
     pub(crate) busiest: u64,
+    /// what the frames of `sprite.sheet` may take before the call that runs is over (lua_sheet.rs)
+    pub(crate) sheets_left: u64,
     /// why the script was stopped for good: it ran too long in one frame, or its memory is full
     pub(crate) stopped: Option<String>,
 }
@@ -479,8 +488,18 @@ impl State {
         }
     }
 
+    /// Remembers that the scripts made this asset.
+    pub(crate) fn keep_made(&mut self, name: String) {
+        if !self.made.contains(&name) {
+            self.made.push(name);
+        }
+    }
+
     pub fn spawn(&mut self, asset: &str, x: f32, y: f32) -> Result<SpriteId, String> {
-        let a = self.assets.get(asset).ok_or_else(|| format!("there is no asset “{asset}” in this game"))?;
+        let a = self.assets.get(asset).ok_or_else(|| {
+            let later = if self.made_later && self.made.is_empty() { ": scripts/sprites.lua makes its sprites when main.lua has run through, for init() to use them. To have them sooner, write require(\"sprites\") at the head of main.lua" } else { "" };
+            format!("there is no asset “{asset}” in this game{later}")
+        })?;
         let s = Sprite { asset: asset.into(), anim: a.first.clone(), x, y, ..Sprite::default() };
         // (the first free slot)
         self.free = (self.free..self.sprites.len()).find(|&i| self.sprites[i].is_none()).unwrap_or(self.sprites.len());
@@ -651,7 +670,12 @@ impl Runtime {
     }
 
     fn load_as(src: Rc<dyn Source>, budget: u64, seed: Option<i64>) -> Result<Runtime, String> {
-        let raw = src.read("game.json")?;
+        let own = src.read(made::SCRIPT).ok();
+        // (whoever only wants sprites writes sprites.lua and nothing else)
+        let raw = match src.read("game.json") {
+            Err(_) if own.is_some() && src.read("scripts/main.lua").is_err() => made::GAME.into(),
+            raw => raw?,
+        };
         let def: GameDef = serde_json::from_slice(&raw).map_err(|e| format!("game.json: {e}"))?;
         let screen = 1..=crate::game::SCREEN_MOST;
         if !screen.contains(&def.width) || !screen.contains(&def.height) {
@@ -724,9 +748,12 @@ impl Runtime {
             places: Default::default(),
             palette: gfx::Palette::new(&def.palette),
             images: gfx::Images::default(),
+            made: vec![],
+            made_later: false,
             calling: String::new(),
             most: budget.min(FRAME_BUDGET),
             busiest: 0,
+            sheets_left: budget.min(FRAME_BUDGET) * crate::lua_sheet::TIMES,
             stopped: None,
         }));
         {
@@ -753,8 +780,17 @@ impl Runtime {
             set.map_err(|e| format!("lua: {e}"))?;
         }
         let entry = format!("scripts/{}", def.entry);
-        let code = src.read(&entry)?;
-        let ran = lua_api::script(&lua, &code, &entry).exec();
+        let code = src.read(&entry);
+        let ran = if own.is_some() && code.as_ref().map_or(true, |c| made::empty(c)) {
+            made::show(&lua)
+        } else {
+            let code = code?;
+            let own = own.is_some_and(|own| entry != made::SCRIPT && made::draws(&own));
+            state.borrow_mut().made_later = own;
+            let ran = lua_api::script(&lua, &code, &entry).exec();
+            state.borrow_mut().made_later = false;
+            if own { ran.and_then(|_| made::require(&lua)) } else { ran }
+        };
         ran_through(&state, ran)?;
         // (the scripts have loaded: from here on the save is the host's to fill, and the game's to read from init on)
         state.borrow_mut().save.open = true;
@@ -778,6 +814,7 @@ impl Runtime {
         let most = {
             let mut st = self.state.borrow_mut();
             st.calling = name.to_string(); // (a function the host calls has no name on Lua's stack)
+            st.sheets_left = st.most * crate::lua_sheet::TIMES;
             st.places.calling = name.bytes().fold(0u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
             st.most
         };
@@ -1277,6 +1314,8 @@ fn veil(frame: &mut Frame) {
 pub fn side_of(s: &Sprite, sides: u32) -> u32 {
     let sides = sides.max(1);
     match s.angle {
+        // (two sides are right and left, and what faces neither is shown from the right)
+        Some(a) if sides == 2 => (a.rem_euclid(360.0) > 180.0) as u32,
         Some(a) => ((a.rem_euclid(360.0) / (360.0 / sides as f32)).round() as u32) % sides,
         None if sides > 8 => s.dir % 8 * sides / 8,
         None => s.dir,

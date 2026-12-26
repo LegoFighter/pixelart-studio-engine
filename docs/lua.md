@@ -10,7 +10,8 @@ browser, in the desktop app and in the player it is exported with. What is writt
 game.json        the game: name, size, entry script, assets, scene, sounds, palette, light
 atlas/*.png      the assets' sheets as pixelart.studio draws them, each with atlas/*.json (cell, frames, anchor)
 models/*.pxm     the assets' compiled models, for assets that have one (see "Models and light")
-scripts/*.lua    the game's code; scripts/main.lua starts it
+scripts/*.lua    the game's code; scripts/main.lua starts it, and scripts/sprites.lua is where the sprites drawn in code
+                 are (see "Sprites drawn in code")
 data/*.json      what the code reads with `game.data`: data/story.json is the story (see "The story, and data")
 design/          how the game looks and what one does in it, and the slides that show it: for maker and AI, never exported
 sounds/*         sound files (.wav, .ogg, .mp3), on the maker's computer alone (see "Sound")
@@ -179,7 +180,7 @@ Fields to set:
 | `s.x`, `s.y` | where its anchor stands in the world (fractions are fine; drawn at the pixel they fall in, rounded down) |
 | `s.anim` | the animation by name (setting another starts it from its first frame) |
 | `s.dir` | which way it faces: 0 to 7, towards the viewer first, then round as the sheet's rows go |
-| `s.angle` | which way it faces in degrees, 0 towards the viewer: the nearest of however many sides its sheet has |
+| `s.angle` | which way it faces in degrees, 0 towards the viewer, 90 right: the nearest of however many sides its sheet has |
 | `s.spin` | a turn in the picture's own plane, in degrees clockwise (a turret, a shot, a ship seen from the side) |
 | `s.flip`, `s.flipy` | mirrored left to right, upside down |
 | `s.scale` | a whole number 1 to 16: every pixel that many times larger |
@@ -691,6 +692,242 @@ asset of game.json included (a model too); with the same art it changes nothing.
 
 Sprites and images are drawn by the same sampler: `scale`, `sx`, `sy`, `spin` or `angle`, `flip`, `flipy`, `tint`,
 `outline` and `alpha` mean the same on both.
+
+## Sprites drawn in code (`sprite.sheet`)
+
+A figure with its sides and its animations, drawn by a function of the game. `draw` runs once for every frame when the sheet
+is made, and what it drew is kept: from then on the figure is an asset like any other, and costs no more than one.
+
+```lua
+-- scripts/sprites.lua
+local INK, SKIN, HAIR, SHINE = "#1b1a2e", "#f6c79c", "#9c4a2c", "#c9693a"
+local COAT, SHADE, SCARF, FRINGE = "#4a90d2", "#2f62a3", "#ffc24a", "#e08a2c"
+local LEGS, BOOTS = "#3a3558", "#6b4636"
+local sin, cos, max, pi = math.sin, math.cos, math.max, math.pi
+local function round(v) return math.floor(v + 0.5) end
+
+-- A blow is a row of poses and no wave: how far the body leans, how far the fist is out.
+-- Two gather, one strikes, two hold.
+local PUNCH = { { -1, -2 }, { -2, -4 }, { 2, 8 }, { 2, 8 }, { 1, 6 } }
+
+local function hiker(f)
+  local turn = f.t * 2 * pi                      -- waves over it end where they began: the loop has no seam
+  local swing, lift, bob, lean, fist = 0, 0, 0, 0, nil
+  if f.anim == "walk" then
+    swing = sin(turn)                            -- the legs: at 1 the near one is in front, at -1 the far one
+    lift = cos(turn)                             -- the one that comes forward is off the ground
+    bob = -round(math.abs(lift))                 -- the body is highest over the leg that stands
+  elseif f.anim == "idle" then
+    bob = f.frame > 2 and 1 or 0                 -- a breath: two frames up, two down
+  else
+    lean, fist = PUNCH[f.frame][1], PUNCH[f.frame][2]
+  end
+  local side, back = f.dir == 1, f.dir == 2      -- 0 looks at us; what looks left is mirrored
+  local x, y = 14 + lean, 26 + bob               -- the body moves, the ground stays at 26
+
+  local function arm(x1, x2, y2)
+    gfx.line(x1, y - 11, x2, y2, SHADE, 2)
+    gfx.rect(x2, y2, 2, 2, SKIN)
+  end
+
+  for near = -1, 1, 2 do                         -- the far leg, then the near one
+    local wide = fist and -3 or round(swing * 4) -- (a blow stands wide)
+    local fx = side and 13 + wide * near or 13 + near * 2
+    local fy = 26 - round(max(0, lift * near) * 2)
+    gfx.line(side and x - 1 or fx, y - 6, fx, fy - 2, LEGS, 3)
+    gfx.rect(fx - 1, fy - 1, side and 4 or 3, 2, BOOTS)
+  end
+  if side then arm(x, x - 1 + round(swing * 4), y - 7) end
+  -- the scarf's end comes after the body: the same wave, a little later
+  local late = round(sin(turn - 1.2))
+  if side then gfx.line(x - 4, y - 12, x - 8 - lean, y - 11 + late, FRINGE, 2) end
+
+  gfx.rect(x - 4, y - 12, 8, 8, COAT)            -- the coat, lit from above on the left
+  gfx.rect(x + 2, y - 12, 2, 8, SHADE)
+  gfx.rect(x - 4, y - 5, 8, 1, SHADE)
+  if back then gfx.line(x, y - 11, x + late, y - 8, FRINGE, 2) end
+  if side then
+    arm(x - 1, x - 1 + (fist or round(-swing * 4)), y - (fist and 10 or 7))
+  else                                           -- the hands go against the legs
+    arm(x - 5, x - 6, y - 7 + round(swing))
+    arm(x + 4, x + 4 - (fist and max(fist, 0) // 2 or 0), y - 7 - round(swing) + (fist and 1 or 0))
+  end
+
+  gfx.circle(x, y - 18, 5, HAIR)                 -- the head is large: it carries who this is
+  gfx.line(x - 3, y - 21, x - 1, y - 22, SHINE)
+  if not back then
+    gfx.rect(side and x - 1 or x - 3, y - 19, 7, 6, SKIN)
+    gfx.rect(side and x + 1 or x - 2, y - 18, 1, 2, INK)
+    gfx.rect(side and x + 4 or x + 2, y - 18, 1, 2, INK)
+  end
+  gfx.rect(x - 4, y - 13, 8, 2, SCARF)
+end
+
+sprite.sheet("hiker", {
+  w = 28, h = 28, anchor = { 14, 26 },           -- where its feet stand
+  dirs = 4, mirror = true,                       -- f.dir: 0 down, 1 right, 2 up; 3, left, is 1 mirrored
+  anims = {
+    idle = { frames = 4, fps = 5 },
+    walk = { frames = 8, fps = 12 },
+    punch = { frames = 5, fps = 14, loop = false },
+  },
+  draw = function(f)
+    local c = gfx.canvas(28, 28)                 -- by way of a canvas, for one dark line round all of it
+    gfx.target(c)
+    hiker(f)
+    gfx.target()
+    gfx.draw(c, 0, 0, { outline = INK })
+  end,
+})
+```
+
+```lua
+local s = sprite.new("hiker", 100, 80)   -- in init(), and in update(dt):
+s:play(dx ~= 0 and "walk" or "idle")
+if dx ~= 0 then s.angle = dx > 0 and 90 or 270 end
+```
+
+- `w`, `h`: the pixels of one frame, 1 to 512 each. `anchor`: the place in it that stands at `s.x`, `s.y` (default the
+  middle of the bottom row).
+- `dirs`: how many sides it has: 1 (the default), 2 (right, left), 4 (down, right, up, left) or 8 (from down round by right).
+  `f.dir` counts them from 0, `s.dir` too; `s.angle` picks the nearest: 0 is down, 90 right, 180 up, 270 left.
+- `mirror = true`: `draw` is asked only for the sides that look right, and for down and up. Every side that looks left is the
+  mirror image of its counterpart. It turns about the anchor, so the feet stay where they are: leave the anchor in the middle
+  and draw the figure over it. Without `mirror` each side is drawn for itself, for a figure whose left and right differ.
+- `anims`: each animation by its name: `frames` (1 to 64), `fps` (default 8, up to 60), `loop = false` for what plays once and
+  stays on its last frame. A new sprite shows `"default"`, else `"idle"`, else the first by name. Without `anims` it is a
+  picture that stands still.
+- `draw(f)` draws one frame with `gfx`, its corner at 0, 0, into an empty transparent picture: `f.anim`, `f.frame` (1 to
+  `f.frames`), `f.dir`, and `f.t`, how far the animation is, from 0 to just under 1. In there, there is no camera, no layer and
+  no screen; `gfx.target()` leads back from a canvas to the frame. `math.random` begins the same in every frame, so freckles
+  and stones stay where they are. What `draw` sets with `gfx` is put back after each frame.
+
+What makes an animation live: few poses, each clearly another one, and the strongest is held; the body moves first and
+whatever hangs on it follows a little later; the feet stay on the ground; a blow gathers, strikes and holds its last pose;
+the last frame of a loop leads into the first.
+
+**`scripts/sprites.lua` is the place for them.** The Engine loads it by itself, after main.lua has run through and before
+`init()`. (A main.lua that makes such a sprite right at its head begins with `require("sprites")`.) A game that has this file
+and nothing in main.lua yet shows its sprites, each at work: left and right turn them, up and down go through their
+animations. So for sprites alone, write this one file.
+
+Calling `sprite.sheet` again with the same name replaces the asset. A game makes at most 64 sprites this way, each with at
+most 64 animations. What is wrong in the table is an error that says what to write instead, and the log says when something
+is cut off at the edge of a frame, when an animation is empty, and when left looks exactly like right.
+
+### A larger figure, built of parts (`recipes.figure`)
+
+From about 40 pixels on a figure wants limbs with light and shade, and every part a dark line of its own, so that an arm shows
+before the body. `recipes.figure` has what that takes; this knight is made of nothing else.
+
+```lua
+-- scripts/sprites.lua
+local figure = require("recipes.figure")
+local limb, ball, joint = figure.limb, figure.ball, figure.joint
+local STEEL, BLUE, RED, GOLD = figure.ramp("#7f96bd"), figure.ramp("#3c6cd0"), figure.ramp("#c8323c"), figure.ramp("#dc9a2c")
+local INK, sin, pi = "#1a1428", math.sin, math.pi
+
+-- The blow, pose by pose: the body's x and how low it is, the hand from the shoulder, the blade's angle, both feet.
+-- It gathers in two, strikes in one, holds two.
+local BLOW = {
+  { -1, 0, 2, 6, -110, 5, -6 }, { -3, 1, -6, -3, -160, 5, -8 },
+  { 5, 2, 10, 1, -5, 12, -7 }, { 6, 3, 10, 4, 24, 12, -7 }, { 4, 2, 8, 6, 28, 10, -6 },
+}
+
+local function leg(part, x, y, fx, fy, tone)
+  local kx, ky, ax, ay = joint(x, y, fx, fy - 1, 7)
+  part(function()
+    limb(x, y, kx, ky, 2.4, 1.6, STEEL, tone)
+    limb(kx, ky, ax, ay, 1.7, 1.2, STEEL, tone)
+    ball(kx + 0.5, ky, 1.7, STEEL, tone - 1)               -- the knee catches the light
+    limb(ax, ay + 1, ax + 3, ay + 1, 1.2, 1, STEEL, tone + 0.6)
+  end)
+end
+
+local function arm(part, x, y, hx, hy, tone)
+  local ex, ey = joint(x, y, hx, hy, 5.5, -1)
+  part(function()
+    limb(x, y, ex, ey, 2, 1.6, STEEL, tone)
+    limb(ex, ey, hx, hy, 1.6, 1.4, STEEL, tone)
+  end)
+end
+
+local function knight(f, part)
+  local wave, x, low = f.t * 2 * pi, 40, 0
+  local hx, hy, blade = 5, 7, -60
+  local ax, ay, bx, by = 4, 0, -4, 0                       -- the near foot, the far one, from the middle
+  if f.anim == "walk" then
+    ax, ay = figure.step(f.t, 6, 5)
+    bx, by = figure.step(f.t + 0.5, 6, 5)
+    low = math.abs(sin(wave)) > 0.7 and -1 or 0            -- highest over the leg that stands
+    hx = hx - sin(wave) * 2
+  elseif f.anim == "idle" then
+    low = sin(wave) > 0 and 1 or 0
+  else
+    local p = BLOW[f.frame]
+    x, low, hx, hy, blade, ax, bx = x + p[1], p[2], p[3], p[4], p[5], p[6], p[7]
+  end
+  local hip, neck, late = 35 + low, 24 + low, sin(wave - 1.2)
+  local sx, sy = x - 1, neck + 2                           -- the shoulder with the sword
+  hx, hy = sx + hx, sy + hy
+
+  part(function()                                          -- the cape, its hem a little later than the body
+    gfx.poly({ x, neck, x - 4, neck + 1, x - 9, hip + 7 + late, x - 5, hip + 8 - late, x + 1, hip + 4 }, RED[3])
+    gfx.line(x - 3, neck + 2, x - 8, hip + 6 + late, RED[2], 2)
+    gfx.line(x - 1, neck + 4, x - 3, hip + 6 - late, RED[4], 2)
+  end)
+  leg(part, x + 1, hip, 40 + bx, 48 + by, 4)
+  arm(part, x + 2, neck + 3, x + 8, hip - 5, 4)
+  part(function()                                          -- the shield
+    ball(x + 9, hip - 5, 4, 6, BLUE)
+    gfx.rect(x + 9, hip - 9, 1, 9, GOLD[2]) gfx.rect(x + 7, hip - 6, 5, 1, GOLD[2])
+  end, INK)
+  part(function() limb(x, neck + 4, x, hip - 2, 4.4, 3.4, BLUE) gfx.rect(x - 3, hip - 1, 8, 2, GOLD[4]) gfx.rect(x + 2, hip - 1, 2, 2, GOLD[1]) end)
+  leg(part, x - 1, hip, 40 + ax, 48 + ay, 3)
+  part(function()                                          -- the plume, then the helmet over it
+    limb(x - 1, neck - 9, x - 6, neck - 9 + late, 1.6, 2.4, RED, 2.6)
+    limb(x - 6, neck - 9 + late, x - 10, neck - 5 + late * 2, 2.4, 0.8, RED, 3.4)
+  end)
+  part(function()
+    ball(x + 1, neck - 4, 5.4, 5.6, STEEL)
+    gfx.rect(x + 1, neck - 5, 6, 2, INK) gfx.rect(x + 1, neck - 6, 6, 1, GOLD[2])
+    gfx.pixel(x + 3, neck - 5, "#ffe9a0") gfx.pixel(x + 5, neck - 5, "#ffe9a0")
+    gfx.rect(x + 3, neck - 2, 1, 3, STEEL[5]) gfx.rect(x + 5, neck - 2, 1, 2, STEEL[5])
+  end)
+  if f.anim == "attack" and (f.frame == 3 or f.frame == 4) then
+    part(function() figure.slash(sx + 2, sy, 12, 26, f.frame == 3 and -140 or -60, blade) end, false)
+  end
+  arm(part, sx, sy, hx, hy, 3)
+  local ux, uy = math.cos(math.rad(blade)), sin(math.rad(blade))
+  part(function()                                          -- the sword goes where the hand is
+    limb(hx + ux * 3, hy + uy * 3, hx + ux * 17, hy + uy * 17, 1.2, 0.5, STEEL, 2)
+    gfx.line(hx + ux * 2 - uy * 3, hy + uy * 2 + ux * 3, hx + ux * 2 + uy * 3, hy + uy * 2 - ux * 3, GOLD[2], 2)
+    ball(hx, hy, 1.6, GOLD, 4)
+  end)
+  part(function() ball(sx, sy, 3.2, 2.6, STEEL, 2.6) gfx.rect(sx - 3, sy + 2, 7, 1, GOLD[3]) end)
+end
+
+sprite.sheet("knight", {
+  w = 80, h = 52, anchor = { 40, 49 }, dirs = 2, mirror = true,
+  anims = { idle = { frames = 6, fps = 6 }, walk = { frames = 8, fps = 11 }, attack = { frames = 5, fps = 12, loop = false } },
+  draw = function(f) figure.draw(80, 52, INK, function(part) knight(f, part) end) end,
+})
+```
+
+- `figure.draw(w, h, ink, function(part) … end)`: the frame's size and the colour of the dark lines. `part(function() … end)` is
+  one part, drawn by itself and laid over those before it with its own line (`false` as the second: without one, for light and
+  smoke; a colour: that one). Lay them from the back to the front: what hangs behind, the far arm and leg, the body, the head, the near
+  leg, the weapon, the near arm's shoulder.
+- `figure.ramp(colour)`: five tones of it, light to dark, the lights warm, the shades cool.
+- `figure.limb(x1, y1, x2, y2, r1, r2, ramp, tone)`: a rounded limb, `r1` thick at one end and `r2` at the other. `tone` (default 3)
+  is the one its middle has: 4 for the far side, 2 for what shines.
+- `figure.ball(x, y, rx, ry, ramp, tone)`: a round body; with one radius, `figure.ball(x, y, r, ramp, tone)`.
+- `figure.joint(ax, ay, bx, by, long, bend)` gives the knee between a hip and a foot, or with `bend = -1` the elbow between a
+  shoulder and a hand, and after it where the foot can be when it was too far away.
+- `figure.step(t, wide, high)`: where a walking foot is, in front of the hip and up; the other foot takes `t + 0.5`.
+- `figure.slash(x, y, inner, outer, from, to, colours)`: the trail of a blade, from the angle where it was to the one where it
+  is (0 right, 90 down, -90 up).
+- `figure.light = {x, y, z}` is where the light comes from.
 
 ## Helpers: mixing, noise and randomness
 
@@ -1430,6 +1667,7 @@ their own colours from the palette when it names them (`hudBg`, `hudBorder`, `hu
 | `recipes.camera` | a camera that follows smoothly, with a dead zone and look-ahead, held in the level |
 | `recipes.hud` | the game's own screen: panels, bars, shards or hearts, a score with its best, a boss bar, banners |
 | `recipes.story` | the dialogues of `data/story.json` with their answers, and which quests are open and done |
+| `recipes.figure` | what a drawn figure is built of: limbs and bodies with light and shade, knees, steps, the trail of a blade |
 | `recipes.write` | a field for a name or a word: typed, or with letters to tap |
 
 The frame of a game that looks like Glass Parry:
@@ -1599,12 +1837,17 @@ before the newest day here: read what is newer than the game, change what applie
   know, each once. Look at the log of a game: what stands there never worked.
 - `recipes.story` speaks in the font for reading. Its lines hold more letters, and an answer too long for the box goes on in
   a second row; a game that draws something of its own beside the box looks once whether it still fits.
+- `s.angle` of a sprite whose sheet has two sides (right and left) shows the right one at 90 and the left one at 270. Before,
+  it was the other way round: a game that made up for it with other angles or with `flip` takes that out.
 - A game exported for the desktop before today reads no gamepad: export it again. A web export keeps its save under the
   game's own mark; before, two games of one title on one web address wrote over each other's. Export it again; what a
   player had before is still read.
 
 **What makes a game better**, in a few lines each:
 
+- `sprite.sheet` draws a figure with its sides and animations in a few lines of `gfx`, once, and turns it round for the left
+  by itself (see "Sprites drawn in code"). A game that draws its people afresh in every `draw()`, or has them stand still,
+  looks and runs better with it. `recipes.figure` builds larger ones of limbs with light and shade.
 - The player assigns the keys and the gamepad's buttons, in every game (F1; see "The player's own keys"). Say what each
   does with `"controls"` in game.json, and where a text names a key, write `input.name("action")` in its place. A game with a
   window of its own for keys may drop it.

@@ -2,6 +2,8 @@
 
 Mit **Teilen** kommt dein Spiel auf pixelart.studio, und jeder kann es dort im Browser spielen. Dafür meldest du dich einmal an. Das kostet nichts.
 
+Dein Spiel kann auch auf itch.io, hiermit oder ohne: Drück weiter unten auf der Seite auf itch.io. Die Schritte stehen in der Anleitung „Woandershin mitnehmen“.
+
 ## Was es dafür braucht
 
 Die Seite sagt dir immer nur das Nächste:

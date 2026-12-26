@@ -9,9 +9,14 @@ each platform you exported. The export's folder goes to itch.io, to the project 
 
 ## What must be installed
 
-- `butler`, from https://itch.io/docs/butler/, on your PATH.
-- Log in once with `butler login`, or give the plugin your `BUTLER_API_KEY` (the Engine keeps it in your keychain and
-  hands it to butler; the plugin's Lua never sees it).
+- `butler`. The Engine gets it for you: on the page Share, beside "Take it with you", press "itch.io", then "Get butler".
+  Or install it yourself from https://itch.io/docs/butler/, on your PATH.
+- A sign-in at itch.io: the same place in the Engine, "Sign in at itch.io", or `butler login` in a terminal. Or give the
+  plugin your `BUTLER_API_KEY` (the Engine keeps it in your keychain and hands it to butler; the plugin's Lua never sees
+  it).
+
+To put a game on itch.io for the browser you need no plugin: Share does it. The plugin is for an export of several
+systems at once, with channels of your own.
 
 ## Settings
 

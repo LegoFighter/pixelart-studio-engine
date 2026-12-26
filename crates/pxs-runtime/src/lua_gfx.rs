@@ -1,5 +1,5 @@
 //! The game's drawing from Lua: the `gfx` table (shapes, light, gradients, text, images; layers, world or screen,
-//! blending, drawing into images), the game's `palette`, `sprite.art` and `math.rng`. Screen draws are recorded and
+//! blending, drawing into images), the game's `palette`, `sprite.art` and `math.rng` (`sprite.sheet`: lua_sheet.rs). Screen draws are recorded and
 //! composed with the sprites by `Runtime::render`; draws into an image happen at once.
 
 use crate::font::Font;
@@ -476,7 +476,8 @@ fn sprite_art(lua: &Lua, name: String, frames: Value, colours: Table, o: Option<
     // (an asset drawn from its compiled model is replaced too: from now on the art shows, not the model)
     st.models.remove(&name);
     st.assets.insert(name.clone(), Asset { anims: sheets, first });
-    st.images.assets.insert(name, (key, size));
+    st.images.assets.insert(name.clone(), (key, size));
+    st.keep_made(name);
     Ok(())
 }
 
@@ -549,8 +550,11 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
                 return Err(runtime("gfx.target: an image of gfx.art is one image for every call with the same art and is not drawn into; draw it into a gfx.canvas and draw into that"));
             }
             let st = state(lua);
-            let was = std::mem::replace(&mut st.borrow_mut().draws.now.target, img.map(|i| i.0.clone()));
-            Ok(was.map(ImageRef))
+            let draws = &mut st.borrow_mut().draws;
+            // (while a frame of sprite.sheet is drawn, its picture is what the screen is otherwise)
+            let page = draws.page.clone();
+            let was = std::mem::replace(&mut draws.now.target, img.map(|i| i.0.clone()).or_else(|| page.clone()));
+            Ok(was.filter(|w| page.is_none_or(|p| !Rc::ptr_eq(w, &p))).map(ImageRef))
         })?,
     )?;
 
@@ -737,6 +741,7 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
     )?;
 
     let sprite: Table = g.get("sprite")?;
+    crate::lua_sheet::install(lua, &sprite, &math)?;
     sprite.set(
         "art",
         lua.create_function(|lua, (name, frames, colours, o): (String, Value, Table, Option<Table>)| sprite_art(lua, name, frames, colours, o))?,

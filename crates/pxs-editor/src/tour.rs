@@ -79,7 +79,7 @@ fn text(r: &Value) -> String {
 }
 
 /// The little game the stand-in writes: a lamp on a hill, a boat that comes and goes.
-const MAIN: &str = r##"
+pub const MAIN: &str = r##"
 local t = 0
 function init() lamp = { x = 250, y = 60 } boat = 60 end
 function update(dt) t = t + dt if input.down("right") then boat = boat + 1 end if input.down("left") then boat = boat - 1 end end

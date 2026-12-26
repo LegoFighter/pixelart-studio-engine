@@ -2,6 +2,8 @@
 
 **Share** puts your game on pixelart.studio, where everybody can play it in the browser. For that you sign in once. It costs nothing.
 
+Your game can go to itch.io as well, with or without this: press itch.io further down on the page. The guide "Taking it elsewhere" has the steps.
+
 ## What it takes
 
 The page tells you the one thing that comes next:

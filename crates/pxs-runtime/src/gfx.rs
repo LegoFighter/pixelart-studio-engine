@@ -1791,7 +1791,7 @@ pub fn ascii_size(rows: &[String]) -> (usize, usize) {
     (rows.iter().map(|r| r.chars().count()).max().unwrap_or(0), rows.len())
 }
 
-/// The most pixels the images a game makes may hold together (gfx.art, gfx.canvas, sprite.art): 16 M, 64 MB.
+/// The most pixels the images a game makes may hold together (gfx.art, gfx.canvas, sprite.art, sprite.sheet): 16 M, 64 MB.
 pub const IMAGE_PIXELS: usize = 16 << 20;
 
 /// The most images a game keeps at a time, and the most bytes of the texts its art was made from: tiny images and art
@@ -1808,9 +1808,18 @@ pub struct Picture {
     pub art: bool,
     size: usize,
     used: Rc<Cell<usize>>,
+    /// how many pixels there are round it, which what is drawn into it reaches as well (`page`)
+    margin: u32,
 }
 
 impl Picture {
+    /// The picture one frame of `sprite.sheet` is drawn into: `w` by `h` pixels and `margin` more on every side, where what
+    /// is drawn past its edges shows. It is no image of the game's and counts for none.
+    pub(crate) fn page(w: u32, h: u32, margin: u32) -> Picture {
+        let (w, h) = (w + 2 * margin, h + 2 * margin);
+        Picture { px: RefCell::new(Rc::new(Image { w, h, rgba: vec![0; w as usize * h as usize * 4] })), art: false, size: 0, used: Rc::default(), margin }
+    }
+
     pub fn w(&self) -> u32 {
         self.px.borrow().w
     }
@@ -1837,7 +1846,8 @@ impl Picture {
     /// Draws into it at once.
     pub fn draw(&self, blend: Blend, f: impl FnOnce(&mut Pen<Image>)) {
         let mut px = self.px.borrow_mut();
-        f(&mut Pen::new(Rc::make_mut(&mut px), 0, 0, blend));
+        let at = self.margin as i32;
+        f(&mut Pen::new(Rc::make_mut(&mut px), at, at, blend));
     }
 }
 
@@ -1869,14 +1879,15 @@ impl Drop for Room {
     }
 }
 
-/// The images of a running game: the pixels they hold together, gfx.art's by content, sprite.art's by asset.
+/// The images of a running game: the pixels they hold together, gfx.art's by content, those of sprite.art and sprite.sheet by
+/// asset.
 #[derive(Default)]
 pub struct Images {
     used: Rc<Cell<usize>>,
     art: HashMap<String, Rc<Picture>>,
     /// the bytes of `art`'s texts
     text: usize,
-    /// sprite.art's assets: what each was made from, and its pixels
+    /// the assets of sprite.art and sprite.sheet: what each was made from (nothing for a sheet), and its pixels
     pub(crate) assets: HashMap<String, (String, usize)>,
 }
 
@@ -1915,7 +1926,7 @@ impl Images {
     pub fn picture(&mut self, img: Image, art: bool) -> Rc<Picture> {
         let size = img.w as usize * img.h as usize;
         self.used.set(self.used.get() + size);
-        Rc::new(Picture { px: RefCell::new(Rc::new(img)), art, size, used: self.used.clone() })
+        Rc::new(Picture { px: RefCell::new(Rc::new(img)), art, size, used: self.used.clone(), margin: 0 })
     }
 
     /// gfx.art's picture of this content, if it was made before.

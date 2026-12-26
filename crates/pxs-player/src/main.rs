@@ -8,6 +8,9 @@
 //!
 //! `pxs-player [dir] --shot out.png [--frames 60] [--keys right,action]` runs the game without a window, one step a
 //! frame and without its save, and writes the last frame as a PNG (tests, store screenshots).
+//!
+//! `pxs-player [dir] --sprites <folder>` writes the sprites the game's scripts drew (`sprite.sheet`, `sprite.art`) as sheets,
+//! without a window too (`pxs_runtime::made`).
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -360,6 +363,34 @@ fn shot(rt: &mut Runtime, out: &str, frames: u32, keys: &[String]) -> Result<(),
     Ok(())
 }
 
+/// Writes the sprites the scripts made into a folder: once they have loaded and `init` and a first step ran.
+fn sprites(rt: &mut Runtime, folder: &std::path::Path) -> Result<(), String> {
+    rt.frame(STEP, &mut Input::default());
+    for l in rt.take_log() {
+        println!("{l}");
+    }
+    let made = rt.sprites();
+    if made.is_empty() {
+        return Err(match &rt.error {
+            Some(e) => format!("the game stopped: {e}"),
+            None => "The game's scripts make no sprites (sprite.sheet, in scripts/sprites.lua).".into(),
+        });
+    }
+    std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+    for (name, data) in pxs_runtime::made::files(&made) {
+        let file = folder.join(name);
+        std::fs::write(&file, data).map_err(|e| format!("{}: {e}", file.display()))?;
+    }
+    for m in &made {
+        let anims: Vec<String> = m.anims.iter().map(|a| format!("{} ({})", a.name, a.frames)).collect();
+        println!("{}: {} × {}, {} side{}: {}", m.name, m.cell[0], m.cell[1], m.dirs, if m.dirs == 1 { "" } else { "s" }, anims.join(", "));
+    }
+    match &rt.error {
+        Some(e) => Err(format!("the game stopped: {e}")),
+        None => Ok(()),
+    }
+}
+
 const HELP: &str = "\
 Plays a game of the pixelart.studio Engine.
 
@@ -369,6 +400,9 @@ Plays a game of the pixelart.studio Engine.
   pxs-player <game> --shot <picture.png> [--frames <n>] [--keys <right,space>]
                                 no window: plays n pictures (60) with these keys held, prints what the game prints and
                                 saves the last picture
+  pxs-player <game> --sprites <folder>
+                                no window: saves the sprites the game's scripts draw (sprite.sheet, sprite.art) as
+                                sprites.json and a picture for every animation, a row a side, a column a frame
   pxs-player --version
 
 F1 opens the window for keys and gamepad buttons, F11 fills the screen.";
@@ -414,6 +448,13 @@ fn main() {
         let frames = flag("--frames").and_then(|f| f.parse().ok()).unwrap_or(60);
         let keys: Vec<String> = flag("--keys").map(|k| k.split(',').map(String::from).collect()).unwrap_or_default();
         if let Err(e) = shot(&mut rt, &out, frames, &keys) {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    if let Some(folder) = flag("--sprites") {
+        if let Err(e) = sprites(&mut rt, std::path::Path::new(&folder)) {
             eprintln!("{e}");
             std::process::exit(1);
         }

@@ -27,7 +27,7 @@ Every time your game changes and runs, the Engine keeps it as it was. Behind the
 
 ## What your AI sees
 
-Your AI reaches the Engine on this computer only, and only the game that is open. It can read and write the game's files, see its picture and what it printed, read pixelart.studio's rules for shared games and what players told you. It cannot share your game, take it down, or delete its sound files: that is for you. Behind the gear you can switch it off at any time.
+Your AI reaches the Engine on this computer only, and only the game that is open. It can read and write the game's files, see its picture and what it printed, read pixelart.studio's rules for shared games and what players told you. It cannot share your game, take it down, or delete its sound files: that is for you. Once you have set up itch.io on **Share**, it can send your game there when you ask it to. Behind the gear you can switch it off at any time.
 
 You choose your AI and whoever runs it, and their terms apply to what you tell it.
 

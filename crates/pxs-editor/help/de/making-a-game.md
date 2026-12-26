@@ -27,7 +27,7 @@ Jedes Mal, wenn sich dein Spiel ändert und läuft, hebt die Engine es so auf, w
 
 ## Was deine KI sieht
 
-Deine KI erreicht die Engine nur auf diesem Computer und darin nur das Spiel, das offen ist. Sie liest und schreibt seine Dateien, sieht sein Bild und was es gemeldet hat, liest die Regeln von pixelart.studio für geteilte Spiele und was Spieler dir gesagt haben. Teilen, herunternehmen oder Tondateien löschen kann sie nicht: Das machst du. Hinter dem Zahnrad schaltest du sie jederzeit aus.
+Deine KI erreicht die Engine nur auf diesem Computer und darin nur das Spiel, das offen ist. Sie liest und schreibt seine Dateien, sieht sein Bild und was es gemeldet hat, liest die Regeln von pixelart.studio für geteilte Spiele und was Spieler dir gesagt haben. Teilen, herunternehmen oder Tondateien löschen kann sie nicht: Das machst du. Hast du unter **Teilen** itch.io eingerichtet, kann sie dein Spiel dorthin schicken, wenn du sie darum bittest. Hinter dem Zahnrad schaltest du sie jederzeit aus.
 
 Welche KI du nimmst, entscheidest du. Für das, was du ihr sagst, gelten die Bedingungen ihres Anbieters.
 

@@ -1,9 +1,9 @@
 {
   "id": "itch-butler",
   "name": "itch.io upload",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "publish",
-  "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. Install butler and log in once (butler login) or set BUTLER_API_KEY.",
+  "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. The Engine gets butler and signs you in under Share, itch.io; or install butler, log in once (butler login) or set BUTLER_API_KEY.",
   "author": "pixelart.studio",
   "licence": "LicenseRef-pixelart-studio-Engine",
   "category": "stores",

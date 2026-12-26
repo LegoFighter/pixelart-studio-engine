@@ -118,6 +118,8 @@ pub struct Prefs {
     /// what the catalogue said of installed plugins that has to outlast this run: one that was withdrawn, and what
     /// its owner decided (plugins.rs)
     pub plugin_notes: BTreeMap<String, crate::plugins::Note>,
+    /// where the games live on itch.io (itch.rs), by `game_id`
+    pub itch: BTreeMap<String, crate::itch::Page>,
 }
 
 impl Default for Prefs {
@@ -139,6 +141,7 @@ impl Default for Prefs {
             posted_by: String::new(),
             files: vec![],
             plugin_notes: BTreeMap::new(),
+            itch: BTreeMap::new(),
         }
     }
 }
@@ -166,6 +169,8 @@ pub enum Msg {
     Ours(crate::ours::Came),
     /// the open game packed for one system, to be taken along (share.rs)
     Taken(Result<PathBuf, String>),
+    /// from the way to itch.io (itch.rs): the number of the job, and what it says
+    Itch { n: u64, news: crate::itch::News },
     /// the earlier versions of a game, as they lie on this computer (versions.rs)
     Versions { game: String, all: Vec<crate::versions::Version> },
     /// a state of a game was written as a version, or was not and why, and those there are now
@@ -498,6 +503,8 @@ pub struct Editor {
     /// a game that is out: the maker wants to share it as it is now, and the rules stand there for it
     pub share_again: bool,
     pub taking: Option<String>,
+    /// the way to itch.io (itch.rs)
+    pub itch: crate::itch::Itch,
     /// the earlier versions of the open game (versions.rs)
     pub versions: crate::versions::Versions,
     /// the games a version is being written of just now, open or not, and what waits to be written after it
@@ -644,6 +651,7 @@ impl Editor {
             rules_open: false,
             share_again: false,
             taking: None,
+            itch: Default::default(),
             versions: Default::default(),
             keeping: Default::default(),
             all_versions: false,
@@ -1044,6 +1052,7 @@ impl Editor {
         self.notes.clear();
         (self.showing, self.newest, self.slides_told) = (None, Default::default(), None);
         (self.wants_cover, self.rules_open, self.share_again) = (false, false, false);
+        self.itch_left();
         self.begun = Some(std::time::Instant::now());
         (self.versions, self.all_versions) = (Default::default(), false);
         self.open_asset = None;
@@ -1533,10 +1542,10 @@ impl Editor {
         // and its log says why)
         let held = plugin.as_ref().filter(|id| self.plugin_held(id)).map(|id| self.installed_plugins().iter().find(|m| &m.id == id).map_or_else(|| id.clone(), |m| m.name.clone()));
         let plugin = if held.is_some() { None } else { plugin };
-        let plugins = crate::plugins::plugins_dir();
+        let (plugins, bins) = (crate::plugins::plugins_dir(), crate::itch::place().bins());
         let game = self.game_id();
         self.jobs.spawn(move || {
-            let mut result = crate::exporting::run(src, &game, targets, plugin, settings, env, out, plugins);
+            let mut result = crate::exporting::run(src, &game, targets, plugin, settings, env, out, plugins, bins);
             if let (Ok(log), Some(name)) = (&mut result, held) {
                 log.push(crate::plugins::held_words(&name));
             }
@@ -1899,6 +1908,7 @@ impl Editor {
             Msg::Wall(read) => self.wall_read(read),
             Msg::Ours(came) => self.ours_came(came),
             Msg::Taken(r) => self.taken_along(r),
+            Msg::Itch { n, news } => self.itch_news(n, news),
             Msg::Versions { game, all } => self.versions_seen(game, all),
             Msg::Kept { game, print, failed, all } => self.version_kept(game, print, failed, all),
             Msg::Sheet { asset, anim, rev, result } => {

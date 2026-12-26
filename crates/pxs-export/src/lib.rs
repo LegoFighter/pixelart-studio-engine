@@ -3,6 +3,7 @@
 //! (numbers, drawn by the runtime) and the maker's own files.
 
 pub mod assets;
+pub mod butler;
 pub mod plugin;
 pub mod registry;
 
@@ -290,7 +291,7 @@ fn keys_line(def: &pxs_runtime::GameDef) -> String {
 /// What stands beside the game in its archive for whoever gets it.
 fn how_to_start(target: Target, title: &str, bin: &str) -> String {
     match target {
-        Target::Web => format!("{title}\n\nThis is a web page. It plays from a web address, not by a double click on index.html.\n\n- On itch.io: make a new project, choose HTML as its kind, pack what is in this folder as a ZIP (index.html at the\n  top), upload it, and tick \"This file will be played in the browser\".\n- On a website of your own: put the whole folder there and open its index.html.\n- Or press Share in the pixelart.studio Engine: then the game gets its address by itself.\n"),
+        Target::Web => format!("{title}\n\nThis is a web page. It plays from a web address, not by a double click on index.html.\n\n- On itch.io: make a new project, choose HTML as its kind, pack what is in this folder as a ZIP (index.html at the\n  top), upload it, and tick \"This file will be played in the browser\". The pixelart.studio Engine sends it there for\n  you: Share, itch.io.\n- On a website of your own: put the whole folder there and open its index.html.\n- Or press Share in the pixelart.studio Engine: then the game gets its address by itself.\n"),
         Target::WindowsX86_64 => format!("{title}\n\nUnpack the whole folder first, then start {bin} with a double click. It needs nothing else, and no installation.\n\nWindows may say that it does not know the program: \"More info\", then \"Run anyway\".\n"),
         _ => format!("{title}\n\nUnpack the folder, then start \"{bin}\" in it with a double click, or in a terminal with ./{bin}. It needs nothing\nelse, and no installation.\n"),
     }

@@ -115,9 +115,9 @@
     {
       "id": "itch-butler",
       "name": "itch.io upload",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "publish",
-      "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. Install butler and log in once (butler login) or set BUTLER_API_KEY.",
+      "about": "Uploads an export to your itch.io project with butler, itch.io's own upload tool. The Engine gets butler and signs you in under Share, itch.io; or install butler, log in once (butler login) or set BUTLER_API_KEY.",
       "author": "pixelart.studio",
       "ours": true,
       "licence": "LicenseRef-pixelart-studio-Engine",
@@ -155,13 +155,13 @@
       "file_list": [
         {
           "path": "README.md",
-          "sha256": "9e4165de1b4a0381290b77d070d73ab24c13081596dd65c190ed4f727d8a9de9",
-          "size": 1019
+          "sha256": "1984e20a00ca4ce6561f863b2320c3e16f012785600f375a90bf606d763f3884",
+          "size": 1390
         },
         {
           "path": "manifest.json",
-          "sha256": "15ac29463ae41fe2608f20f70de6e9ae7d55835c7e64cef9e2188bc9567b90e8",
-          "size": 933
+          "sha256": "b9b236635ac88c9a35c0157e73a968cac20ba66829cc7c4a356eb1b796cfc1a0",
+          "size": 995
         },
         {
           "path": "plugin.lua",

@@ -100,23 +100,35 @@ pub fn sandbox() -> mlua::Result<Lua> {
     Ok(lua)
 }
 
-/// Finds a program on PATH (or a given folder first, for tests).
-fn which(cmd: &str, extra: &[PathBuf]) -> Option<PathBuf> {
+/// The folders of PATH.
+pub fn path() -> Vec<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).collect()
+}
+
+/// Finds a program in the first of these folders that has it.
+pub(crate) fn which(cmd: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     let names: Vec<String> = if cfg!(windows) { vec![format!("{cmd}.exe"), format!("{cmd}.cmd"), cmd.into()] } else { vec![cmd.into()] };
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    for dir in extra.iter().cloned().chain(std::env::split_paths(&path)) {
-        for n in &names {
-            let p = dir.join(n);
-            if p.is_file() {
-                return Some(p);
-            }
+    dirs.iter().flat_map(|d| names.iter().map(|n| d.join(n))).find(|p| p.is_file())
+}
+
+/// A program as the Engine starts one, for a plugin and for Share (butler.rs): of the Engine's environment it sees
+/// only what a program needs to run at all.
+pub(crate) fn command(prog: &Path) -> std::process::Command {
+    let mut c = std::process::Command::new(prog);
+    c.env_clear();
+    for k in ["PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TMPDIR", "TEMP", "TMP"] {
+        if let Some(v) = std::env::var_os(k) {
+            c.env(k, v);
         }
     }
-    None
+    // (Windows would open a black window for it: CREATE_NO_WINDOW)
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
+    c
 }
 
 /// Runs a plugin. `env` are values for the environment variables the manifest names (e.g. an API key from the
-/// keychain); `bins` are folders searched before PATH.
+/// keychain); `bins` are folders searched before PATH: where a program lies that the Engine fetched itself (butler.rs).
 pub fn run(m: &Manifest, code: &[u8], settings: &BTreeMap<String, String>, env: &BTreeMap<String, String>, export: &ExportInfo, bins: &[PathBuf]) -> Run {
     let log = Arc::new(Mutex::new(Vec::<String>::new()));
     let result = (|| -> mlua::Result<()> {
@@ -162,7 +174,7 @@ pub fn run(m: &Manifest, code: &[u8], settings: &BTreeMap<String, String>, env: 
         let from_folder = m.from_folder();
         let env_names = m.permissions.env.clone();
         let env = env.clone();
-        let bins = bins.to_vec();
+        let bins = [bins.to_vec(), path()].concat();
         let l = log.clone();
         let cwd = export.dir.clone();
         p.set(
@@ -179,20 +191,18 @@ pub fn run(m: &Manifest, code: &[u8], settings: &BTreeMap<String, String>, env: 
                 if !from_folder && !reviewed(&cmd) {
                     return Err(mlua::Error::runtime(format!("exec: “{cmd}” is not on this Engine's list of reviewed programs (a newer Engine may have it)")));
                 }
-                let prog = which(&cmd, &bins).ok_or_else(|| mlua::Error::runtime(format!("“{cmd}” is not installed (it must be on PATH)")))?;
+                let prog = which(&cmd, &bins).ok_or_else(|| {
+                    let or = if cmd == "butler" { "; the Engine gets it for you: Share, itch.io" } else { "" };
+                    mlua::Error::runtime(format!("“{cmd}” is not installed (it must be on PATH{or})"))
+                })?;
                 let mut argv: Vec<String> = vec![];
                 if let Some(t) = args {
                     for v in t.sequence_values::<String>() {
                         argv.push(v?);
                     }
                 }
-                let mut c = std::process::Command::new(prog);
-                c.args(&argv).current_dir(&cwd).env_clear();
-                for k in ["PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TMPDIR", "TEMP", "TMP"] {
-                    if let Some(v) = std::env::var_os(k) {
-                        c.env(k, v);
-                    }
-                }
+                let mut c = command(&prog);
+                c.args(&argv).current_dir(&cwd);
                 for k in &env_names {
                     if let Some(v) = env.get(k) {
                         c.env(k, v);

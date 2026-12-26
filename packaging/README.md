@@ -35,8 +35,12 @@ Not there:
 
 ## Windows: still to do
 
-The build is a zip (`scripts/build-windows.sh`), and there is no installer, so nothing tells Windows about `.pxge`
-or about the link. What works today: "Open file…", a file dropped onto the window, and "Open with" → the `.exe`
+The package is a zip. Its programs are built on Windows (`scripts/build-windows.ps1`) and packed by
+`EXES=<folder> scripts/build-windows.sh`. On Windows 11 it was started with a game, and an AI looked at that game and
+played it over `--mcp` (2026-12-26); the player's picture is the one of Linux in every pixel. The programs are not
+signed, so Windows asks before the first start ("More info", "Run anyway").
+
+There is no installer, so nothing tells Windows about `.pxge` or about the link. What works today: "Open file…", a file dropped onto the window, and "Open with" → the `.exe`
 (Windows passes the path as the argument, which the Engine reads).
 
 To do, in an installer or at the app's first start, for the one user (`HKEY_CURRENT_USER\Software\Classes`):
@@ -53,7 +57,7 @@ then `SHChangeNotify(SHCNE_ASSOCCHANGED, …)`. The `.exe` has no icon resource 
 run time), so `DefaultIcon` needs one built in first. The link needs the same under `pixelart-engine` with
 `"URL Protocol" = ""`. The documents folder is read as `%USERPROFILE%\Documents`; a documents folder moved to
 OneDrive is not found (the right way is `SHGetKnownFolderPath(FOLDERID_Documents)`). None of this was built or
-tried: the Windows build was only checked to compile (`cargo check --target x86_64-pc-windows-gnu`).
+tried.
 
 ## macOS: still to do
 

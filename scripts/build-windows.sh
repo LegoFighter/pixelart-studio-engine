@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Windows x86-64 build by cross-compiling with mingw-w64 (Fedora: dnf install mingw64-gcc mingw64-winpthreads-static).
+# The package for Windows x86-64. What is handed out is built on Windows (scripts/build-windows.ps1) and packed here:
+#   EXES=<folder with both programs> scripts/build-windows.sh
+# Without EXES both are cross-compiled with mingw-w64 (Fedora: dnf install mingw64-gcc mingw64-winpthreads-static).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # (no path of the computer that builds goes into what is handed out)
@@ -11,8 +13,8 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
 export AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar
 export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+crt-static"
-cargo build --release --target $T -p pxs-player -p pxs-editor
-OUT=target/$T/release
+OUT=${EXES:-target/$T/release}
+[ -n "${EXES:-}" ] || cargo build --release --target $T -p pxs-player -p pxs-editor
 scripts/check-secrets.sh "$OUT/pixelart-studio-engine.exe" "$OUT/pxs-player.exe"
 NAME="pixelart-studio-engine-$VERSION-windows-x86_64"
 STAGE=dist/stage/$NAME
@@ -25,6 +27,6 @@ for other in dist/players/*; do [ -d "$other" ] && cp -r "$other" "$STAGE/player
 RUSTFLAGS="$REMAP" cargo run -q --release -p pxs-port --example pack -- cablecar-otter "$STAGE/Cablecar Otter.pxge"
 cp THIRD-PARTY.md "$STAGE/"
 mkdir -p "$STAGE/LICENSES" && cp crates/pxs-editor/assets/*.txt "$STAGE/LICENSES/"
-# (mingw's runtime is linked in statically: the .exe needs no DLLs next to it)
+# (the C runtime is linked in statically, mingw's as well as Microsoft's: the .exe needs no DLLs next to it)
 (cd dist/stage && rm -f "../$NAME.zip" && python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.', sys.argv[2])" "../$NAME" "$NAME")
 echo "dist/$NAME.zip"

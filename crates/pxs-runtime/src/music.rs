@@ -835,7 +835,7 @@ impl Player {
 
 /// Up to half of full scale a sample stays as it is; above, it comes ever closer to full scale and never reaches it.
 /// Music of usual loudness stays far below; a song of a dozen loud instruments is rounded off instead of clipped.
-fn rounded(x: f64) -> f64 {
+pub(crate) fn rounded(x: f64) -> f64 {
     let a = x.abs();
     if a <= 0.5 {
         return x;

@@ -3,10 +3,10 @@
 //! or makes them in code: what `sound.synth` and `sound.sfx` ask for arrives here as samples the runtime
 //! rendered (`SoundEvent::Cue`), the same on every machine, and is only played. `sound.volume` and `sound.mute`
 //! (`SoundEvent::Volume`) turn all of it up and down, files and cues alike. The music a game makes in code
-//! (`SoundEvent::Music`) is played in `music.rs`.
+//! (`SoundEvent::Music`) and the sounds it holds (`SoundEvent::Hold`) are made while they sound (`live.rs`).
 
 #[cfg(feature = "audio")]
-mod music;
+mod live;
 
 use pxs_runtime::SoundEvent;
 use std::rc::Rc;
@@ -55,13 +55,21 @@ pub struct Sound {
     cues: Vec<(rodio::Sink, f32)>,
     /// the music made in code, once the game has begun a song
     #[cfg(feature = "audio")]
-    music: Option<music::Playing>,
+    music: Option<live::Playing<pxs_runtime::music::Music>>,
+    /// the sounds held, once the game has held one
+    #[cfg(feature = "audio")]
+    held: Option<live::Playing<live::Ears>>,
     #[cfg(feature = "audio")]
     paused: bool,
     cache: std::collections::HashMap<String, Rc<Vec<u8>>>,
     muted: bool,
     /// how loud the game wants all of it (`sound.volume`, 0 while `sound.mute(true)`): 1 unless it says otherwise
     level: f32,
+}
+
+#[cfg(feature = "audio")]
+fn one_ear(out: &rodio::OutputStream) -> bool {
+    out.config().channel_count() == 1
 }
 
 /// A cue's samples as rodio plays them: mono, at the rate the runtime rendered them.
@@ -89,6 +97,8 @@ impl Sound {
             #[cfg(feature = "audio")]
             music: None,
             #[cfg(feature = "audio")]
+            held: None,
+            #[cfg(feature = "audio")]
             paused: false,
             cache: Default::default(),
             muted: false,
@@ -96,8 +106,8 @@ impl Sound {
         }
     }
 
-    /// Silences everything (and stops what plays), or lets it sound again. The music made in code runs on unheard, and
-    /// is where it would be when the sound comes back.
+    /// Silences everything (and stops what plays), or lets it sound again. The music made in code and the sounds held run
+    /// on unheard, and are where they would be when the sound comes back.
     pub fn mute(&mut self, muted: bool) {
         self.muted = muted;
         #[cfg(feature = "audio")]
@@ -107,14 +117,18 @@ impl Sound {
                 self.once.clear();
                 self.cues.clear();
             }
-            self.set_music_level();
+            self.set_live_level();
         }
     }
 
     #[cfg(feature = "audio")]
-    fn set_music_level(&self) {
+    fn set_live_level(&self) {
+        let level = if self.muted { 0.0 } else { self.level };
         if let Some(m) = &self.music {
-            m.level(if self.muted { 0.0 } else { self.level });
+            m.level(level);
+        }
+        if let Some(h) = &self.held {
+            h.level(level);
         }
     }
 
@@ -134,6 +148,9 @@ impl Sound {
             self.paused = paused;
             if let Some(m) = &self.music {
                 m.pause(paused);
+            }
+            if let Some(h) = &self.held {
+                h.pause(paused);
             }
         }
         #[cfg(feature = "audio")]
@@ -156,6 +173,7 @@ impl Sound {
             self.once.clear();
             self.cues.clear();
             self.music = None;
+            self.held = None;
         }
     }
 
@@ -164,7 +182,7 @@ impl Sound {
         self.level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 1.0 };
         #[cfg(feature = "audio")]
         {
-            self.set_music_level();
+            self.set_live_level();
             for s in self.loops.values() {
                 s.set_volume(self.level);
             }
@@ -199,12 +217,19 @@ impl Sound {
                 self.set_level(volume);
                 continue;
             }
-            // (and the music is taken: it runs on unheard)
+            // (and the music and what is held are taken: they run on unheard)
             #[cfg(feature = "audio")]
-            if let SoundEvent::Music { music, .. } = e {
-                self.begin_music(music);
-                continue;
-            }
+            let e = match e {
+                SoundEvent::Music { music, .. } => {
+                    self.begin_music(music);
+                    continue;
+                }
+                SoundEvent::Hold { held } => {
+                    self.begin_held(held);
+                    continue;
+                }
+                e => e,
+            };
             if self.muted {
                 continue;
             }
@@ -224,11 +249,24 @@ impl Sound {
     #[cfg(feature = "audio")]
     fn begin_music(&mut self, music: pxs_runtime::music::Music) {
         let Some(out) = &self.out.out else { return };
-        if self.music.as_ref().is_some_and(|m| m.music == music) {
+        if self.music.as_ref().is_some_and(|m| m.of == music) {
             return;
         }
-        let (playing, stream) = music::Playing::new(music, if self.muted { 0.0 } else { self.level }, self.paused);
+        let (playing, stream) = live::Playing::new(music, if self.muted { 0.0 } else { self.level }, self.paused);
         self.music = Some(playing);
+        out.mixer().add(stream);
+    }
+
+    /// The game holds a sound; all it holds come from the same place.
+    #[cfg(feature = "audio")]
+    fn begin_held(&mut self, held: pxs_runtime::hold::Held) {
+        let Some(out) = &self.out.out else { return };
+        if self.held.as_ref().is_some_and(|h| h.of.held == held) {
+            return;
+        }
+        let ears = live::Ears { held, one: one_ear(out) };
+        let (playing, stream) = live::Playing::new(ears, if self.muted { 0.0 } else { self.level }, self.paused);
+        self.held = Some(playing);
         out.mixer().add(stream);
     }
 
@@ -237,9 +275,12 @@ impl Sound {
         use rodio::Source as _;
         let Some(out) = &self.out.out else { return };
         let mixer = out.mixer().clone();
+        // (on a single speaker rodio plays the left of two channels alone: there a sound has no side)
+        let one_ear = one_ear(out);
+        let sided = |side: f32| side != 0.0 && !one_ear;
         let decode = |b: Rc<Vec<u8>>| rodio::Decoder::new(std::io::Cursor::new((*b).clone())).map_err(|e| eprintln!("sound: {e}")).ok();
         match e {
-            SoundEvent::Play { file: Some(f), volume, pitch, .. } => {
+            SoundEvent::Play { file: Some(f), volume, pitch, side, .. } => {
                 // (a few at once at most: a game that fires a sound each frame does not pile them up)
                 if self.once.len() >= 24 {
                     return;
@@ -250,7 +291,11 @@ impl Sound {
                     sink.set_volume(volume * self.level);
                     // (faster is higher: the pitch the game asked for, its jitter already in it)
                     sink.set_speed(pitch.clamp(0.25, 4.0));
-                    sink.append(d);
+                    if sided(side) {
+                        sink.append(live::Sided::new(d, side));
+                    } else {
+                        sink.append(d);
+                    }
                     self.once.push((sink, volume));
                 }
             }
@@ -270,15 +315,20 @@ impl Sound {
             }
             // a cue made in code: the runtime rendered it and holds how many sound at once (synth::MAX_AT_ONCE),
             // so every one that arrives is played, as loud as it says (never past full scale)
-            SoundEvent::Cue { pcm, volume, .. } => {
+            SoundEvent::Cue { pcm, volume, side, .. } => {
                 let sink = rodio::Sink::connect_new(&mixer);
                 let volume = if volume.is_finite() { volume.max(0.0) } else { 1.0 };
                 sink.set_volume(volume * self.level);
-                sink.append(source(&pcm));
+                if sided(side) {
+                    sink.append(live::Sided::new(source(&pcm), side));
+                } else {
+                    sink.append(source(&pcm));
+                }
                 self.cues.push((sink, volume));
             }
             SoundEvent::Volume { volume } => self.set_level(volume),
             SoundEvent::Music { music, .. } => self.begin_music(music),
+            SoundEvent::Hold { held } => self.begin_held(held),
             SoundEvent::Play { name, file: None, .. } | SoundEvent::Loop { name, file: None } => {
                 eprintln!("sound: {name} is not in game.json \"sounds\"")
             }
@@ -303,13 +353,14 @@ mod tests {
         let mut s = Sound::on(Rc::new(pxs_runtime::MemSource::default()), Rc::new(Output::none()));
         assert_eq!(s.level(), 1.0);
         s.handle(vec![
-            SoundEvent::Cue { name: "jump".into(), pcm: cue(), volume: 1.0 },
+            SoundEvent::Cue { name: "jump".into(), pcm: cue(), volume: 1.0, side: -0.5 },
+            SoundEvent::Hold { held: Default::default() },
             SoundEvent::Volume { volume: 0.5 },
-            SoundEvent::Play { name: "hit".into(), file: None, volume: 1.0, pitch: 1.0 },
+            SoundEvent::Play { name: "hit".into(), file: None, volume: 1.0, pitch: 1.0, side: 0.0 },
         ]);
         assert_eq!(s.level(), 0.5);
         s.mute(true);
-        s.handle(vec![SoundEvent::Volume { volume: 0.0 }, SoundEvent::Cue { name: "jump".into(), pcm: cue(), volume: 1.0 }]);
+        s.handle(vec![SoundEvent::Volume { volume: 0.0 }, SoundEvent::Cue { name: "jump".into(), pcm: cue(), volume: 1.0, side: 0.0 }]);
         assert_eq!(s.level(), 0.0, "the game muted itself while the player had the sound off");
         s.mute(false);
         s.handle(vec![SoundEvent::Volume { volume: 7.0 }]);

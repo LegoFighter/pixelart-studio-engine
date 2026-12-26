@@ -299,6 +299,29 @@ fn shade(d: u32, c: u32, a: f64) -> u32 {
     ch(16) | ch(8) | ch(0)
 }
 
+/// min(d + c, 255) in all channels at once: `lighten` with a strength of 1.
+#[inline]
+fn plus_solid(d: u32, c: u32) -> u32 {
+    let low = (d & 0x7f7f7f) + (c & 0x7f7f7f);
+    let sum = low ^ ((d ^ c) & 0x808080);
+    let over = ((d & c) | ((d | c) & !sum)) & 0x808080;
+    sum | (over >> 7) * 255
+}
+
+/// d·c/255 of a channel, rounded, in whole numbers (never a tie: 2·d·c is even, 255·(2k + 1) is odd): `shaded` with an
+/// alpha of 1.
+#[inline]
+fn product(d: u32, c: u32) -> u32 {
+    let x = d * c + 128;
+    (x + (x >> 8)) >> 8
+}
+
+#[inline]
+fn times_solid(d: u32, c: u32) -> u32 {
+    let ch = |sh: u32| product((d >> sh) & 255, (c >> sh) & 255) << sh;
+    ch(16) | ch(8) | ch(0)
+}
+
 impl Target for Frame {
     fn size(&self) -> (i32, i32) {
         (self.w as i32, self.h as i32)
@@ -314,6 +337,26 @@ impl Target for Frame {
                         255 => *d = rgb(p),
                         0 => {}
                         a => *d = lerp(*d, rgb(p), a as f64 / 255.0),
+                    }
+                }
+            }
+            Blend::Add if lay.alpha == 1.0 => {
+                for (d, p) in row.iter_mut().zip(px) {
+                    let c = rgb(p);
+                    match p[3] {
+                        255 => *d = plus_solid(*d, c),
+                        0 => {}
+                        a => *d = lighten(*d, c, a as f64 / 255.0),
+                    }
+                }
+            }
+            Blend::Multiply if lay.alpha >= 1.0 => {
+                for (d, p) in row.iter_mut().zip(px) {
+                    let c = rgb(p);
+                    match p[3] {
+                        255 => *d = times_solid(*d, c),
+                        0 => {}
+                        a => *d = shade(*d, c, a as f64 / 255.0),
                     }
                 }
             }
@@ -377,6 +420,65 @@ impl Target for Frame {
     }
 }
 
+impl Image {
+    fn over_at(p: &mut [u8], rgb: u32, a: f64) {
+        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
+        if a >= 1.0 {
+            p.copy_from_slice(&[src[0] as u8, src[1] as u8, src[2] as u8, 255]);
+        } else if p[3] == 255 {
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round(*d as f64 * (1.0 - a) + s * a).min(255.0) as u8;
+            }
+        } else {
+            let da = p[3] as f64 / 255.0;
+            let oa = a + da * (1.0 - a);
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round((s * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
+            }
+            p[3] = round(oa * 255.0).min(255.0) as u8;
+        }
+    }
+
+    fn plus_at(p: &mut [u8], rgb: u32, k: f64) {
+        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
+        if p[3] == 255 {
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round(*d as f64 + s * k).min(255.0) as u8;
+            }
+        } else {
+            let da = p[3] as f64 / 255.0;
+            let oa = (da + k).min(1.0);
+            if oa <= 0.0 {
+                return;
+            }
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round((*d as f64 * da + s * k).min(255.0) / oa).min(255.0) as u8;
+            }
+            p[3] = round(oa * 255.0) as u8;
+        }
+    }
+
+    fn times_at(p: &mut [u8], rgb: u32, a: f64) {
+        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
+        if p[3] == 255 {
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round(shaded(*d as f64, s, a)).min(255.0) as u8;
+            }
+        } else {
+            let da = p[3] as f64 / 255.0;
+            let oa = a + da * (1.0 - a);
+            if oa <= 0.0 {
+                return;
+            }
+            for (d, s) in p.iter_mut().zip(src) {
+                let m = (1.0 - da) * s + da * (*d as f64 * s / 255.0);
+                *d = round((m * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
+            }
+            p[3] = round(oa * 255.0).min(255.0) as u8;
+        }
+    }
+}
+
 // An image's own alpha: over a solid pixel the frame's rule exactly; over a see-through one, Porter-Duff "over"
 // (and "plus" for light), so a colour laid into an empty canvas keeps its colour and takes the alpha.
 impl Target for Image {
@@ -385,6 +487,43 @@ impl Target for Image {
     }
 
     fn row(&mut self, i: usize, px: impl Iterator<Item = [u8; 4]>, lay: &Lay) {
+        if lay.tint.is_none() && lay.alpha == 1.0 {
+            let (to, _) = self.rgba[i * 4..].as_chunks_mut::<4>();
+            match lay.blend {
+                Blend::Normal => {
+                    for (d, p) in to.iter_mut().zip(px) {
+                        match p[3] {
+                            255 => *d = p,
+                            0 => {}
+                            a => Image::over_at(d, (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32, a as f64 / 255.0),
+                        }
+                    }
+                }
+                Blend::Add => {
+                    for (d, p) in to.iter_mut().zip(px) {
+                        if p[3] == 255 && d[3] == 255 {
+                            for k in 0..3 {
+                                d[k] = d[k].saturating_add(p[k]);
+                            }
+                        } else if p[3] > 0 {
+                            Image::plus_at(d, (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32, p[3] as f64 / 255.0);
+                        }
+                    }
+                }
+                Blend::Multiply => {
+                    for (d, p) in to.iter_mut().zip(px) {
+                        if p[3] == 255 && d[3] == 255 {
+                            for k in 0..3 {
+                                d[k] = product(d[k] as u32, p[k] as u32) as u8;
+                            }
+                        } else if p[3] > 0 {
+                            Image::times_at(d, (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32, p[3] as f64 / 255.0);
+                        }
+                    }
+                }
+            }
+            return;
+        }
         for (i, p) in (i..).zip(px) {
             if p[3] == 0 {
                 continue;
@@ -418,43 +557,12 @@ impl Target for Image {
 
     #[inline]
     fn over(&mut self, i: usize, rgb: u32, a: f64) {
-        let p = &mut self.rgba[i * 4..i * 4 + 4];
-        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
-        if a >= 1.0 {
-            p.copy_from_slice(&[src[0] as u8, src[1] as u8, src[2] as u8, 255]);
-        } else if p[3] == 255 {
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round(*d as f64 * (1.0 - a) + s * a).min(255.0) as u8;
-            }
-        } else {
-            let da = p[3] as f64 / 255.0;
-            let oa = a + da * (1.0 - a);
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round((s * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
-            }
-            p[3] = round(oa * 255.0).min(255.0) as u8;
-        }
+        Image::over_at(&mut self.rgba[i * 4..i * 4 + 4], rgb, a);
     }
 
     #[inline]
     fn plus(&mut self, i: usize, rgb: u32, k: f64) {
-        let p = &mut self.rgba[i * 4..i * 4 + 4];
-        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
-        if p[3] == 255 {
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round(*d as f64 + s * k).min(255.0) as u8;
-            }
-        } else {
-            let da = p[3] as f64 / 255.0;
-            let oa = (da + k).min(1.0);
-            if oa <= 0.0 {
-                return;
-            }
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round((*d as f64 * da + s * k).min(255.0) / oa).min(255.0) as u8;
-            }
-            p[3] = round(oa * 255.0) as u8;
-        }
+        Image::plus_at(&mut self.rgba[i * 4..i * 4 + 4], rgb, k);
     }
 
     // Over a solid pixel the frame's rule; over a see-through one the colour itself shows through as far as the
@@ -462,24 +570,7 @@ impl Target for Image {
     // into an empty canvas is the shade's colour, and the canvas can be drawn with "multiply" in its turn.
     #[inline]
     fn times(&mut self, i: usize, rgb: u32, a: f64) {
-        let p = &mut self.rgba[i * 4..i * 4 + 4];
-        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
-        if p[3] == 255 {
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round(shaded(*d as f64, s, a)).min(255.0) as u8;
-            }
-        } else {
-            let da = p[3] as f64 / 255.0;
-            let oa = a + da * (1.0 - a);
-            if oa <= 0.0 {
-                return;
-            }
-            for (d, s) in p.iter_mut().zip(src) {
-                let m = (1.0 - da) * s + da * (*d as f64 * s / 255.0);
-                *d = round((m * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
-            }
-            p[3] = round(oa * 255.0).min(255.0) as u8;
-        }
+        Image::times_at(&mut self.rgba[i * 4..i * 4 + 4], rgb, a);
     }
 
     /// An image is cleared to exactly the colour, see-through too (gfx.clear("#00000000") empties a canvas).
@@ -668,7 +759,8 @@ impl<'a, T: Target> Pen<'a, T> {
             return bresenham(x0, y0, x1, y1, |x, y| self.px(x, y, c, 1.0));
         }
         let (lo, hi) = (-(width - 1) / 2, width / 2);
-        let mut mask = Mask::new(self, x0.min(x1) + lo, y0.min(y1) + lo, x0.max(x1) + hi, y0.max(y1) + hi);
+        let mut mask = Mask::default();
+        mask.over(self, x0.min(x1) + lo, y0.min(y1) + lo, x0.max(x1) + hi, y0.max(y1) + hi, true);
         bresenham(x0, y0, x1, y1, |x, y| {
             for dy in lo..=hi {
                 for dx in lo..=hi {
@@ -751,17 +843,23 @@ impl<'a, T: Target> Pen<'a, T> {
     /// A filled polygon (gfx.tri, gfx.poly): the whole pixels inside it and the pixels of its edges as gfx.line draws
     /// them, each laid once. Even-odd inside, as a scanline sees it.
     pub fn poly(&mut self, pts: &[(i32, i32)], c: Rgba) {
+        self.poly_with(pts, c, &mut Mask::default(), &mut vec![]);
+    }
+
+    /// The same with the room it works in given, so many of them (gfx.polys) take it once.
+    fn poly_with(&mut self, pts: &[(i32, i32)], c: Rgba, mask: &mut Mask, xs: &mut Vec<f64>) {
         let Some(&(fx, fy)) = pts.first() else { return };
         let (mut x0, mut y0, mut x1, mut y1) = (fx, fy, fx, fy);
         for &(x, y) in pts {
             (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
         }
-        let mut mask = Mask::new(self, x0, y0, x1, y1);
-        if mask.bits.is_empty() {
+        // (a solid colour may be laid twice and is the same: it needs no mask)
+        let solid = self.plain && c.a == 255 && !tests_slow();
+        mask.over(self, x0, y0, x1, y1, !solid);
+        if mask.w == 0 || mask.h == 0 {
             return;
         }
         let n = pts.len();
-        let mut xs: Vec<f64> = vec![];
         for y in mask.y0..mask.y0 + mask.h {
             xs.clear();
             for k in 0..n {
@@ -775,6 +873,10 @@ impl<'a, T: Target> Pen<'a, T> {
             xs.sort_by(f64::total_cmp);
             for pair in xs.chunks_exact(2) {
                 let (l, r) = ((pair[0].ceil() as i32).max(mask.x0), (pair[1].floor() as i32).min(mask.x0 + mask.w - 1));
+                if solid {
+                    self.rect(l, y, r.saturating_sub(l).saturating_add(1), 1, c);
+                    continue;
+                }
                 for x in l..=r {
                     mask.set(x, y);
                 }
@@ -784,10 +886,12 @@ impl<'a, T: Target> Pen<'a, T> {
         for k in 0..edges {
             let ((ax, ay), (bx, by)) = (pts[k], pts[(k + 1) % n]);
             if let Some((ax, ay, bx, by)) = self.clip(ax, ay, bx, by, 2) {
-                bresenham(ax, ay, bx, by, |x, y| mask.set(x, y));
+                bresenham(ax, ay, bx, by, |x, y| if solid { self.px(x, y, c, 1.0) } else { mask.set(x, y) });
             }
         }
-        mask.paint(self, c);
+        if !solid {
+            mask.paint(self, c);
+        }
     }
 
     /// pixel-core's glow: light added within r, falloff = 1 - d/r, strength falloff² · power, the edge gated by the
@@ -946,7 +1050,7 @@ impl<'a, T: Target> Pen<'a, T> {
         // (a place out where whole numbers end, or none at all, goes the slow way, which asks for every pixel)
         let near = (x as f64 - px).abs() < 1e9 && (y as f64 - py).abs() < 1e9;
         if !turn && near && !tests_slow() && look.outline.is_none() && kx == 1.0 && ky == 1.0 && src.x0 + src.w <= src.img.w && src.y0 + src.h <= src.img.h {
-            return self.straight(src, x, y, look, alpha);
+            return self.straight(src, x, y, (look.flip, look.flipy), &Lay::new(alpha, look.tint, self.blend));
         }
         let (sin, cos) = if turn { (look.spin as f64).to_radians().sin_cos() } else { (0.0, 1.0) };
         let (mut bx0, mut by0, mut bx1, mut by1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
@@ -983,46 +1087,116 @@ impl<'a, T: Target> Pen<'a, T> {
             self.sampled(src, look, alpha, (x0, y0, x1, y1), sample);
         } else {
             // (not turned: the column depends on x alone and the row on y alone, so each is worked out once)
+            if look.outline.is_none() && !tests_slow() {
+                return self.stretched(src, look, alpha, (x0, y0, x1, y1), (cx, cy), (kx, ky));
+            }
             let cols: Vec<i64> = (x0 - 1..=x1 + 1).map(|tx| (px + (tx as f64 + 0.5 - cx) / kx).floor() as i64).collect();
             let rows: Vec<i64> = (y0 - 1..=y1 + 1).map(|ty| (py + (ty as f64 + 0.5 - cy) / ky).floor() as i64).collect();
-            if look.outline.is_none() && !tests_slow() {
-                let lay = Lay::new(alpha, look.tint, self.blend);
-                let n = cols.len() - 1;
-                for ty in y0..=y1 {
-                    let row = rows[(ty - y0 + 1) as usize];
-                    let px = cols[1..n].iter().map(|&ix| index(ix, row).map_or([0; 4], |i| [src.img.rgba[i], src.img.rgba[i + 1], src.img.rgba[i + 2], src.img.rgba[i + 3]]));
-                    if let (Some(at), Some(_)) = (self.at(x0, ty), self.at(x1, ty)) {
-                        self.t.row(at, px, &lay);
-                    }
-                }
-                return;
-            }
             let sample = |tx: i32, ty: i32| index(cols[(tx - x0 + 1) as usize], rows[(ty - y0 + 1) as usize]);
             self.sampled(src, look, alpha, (x0, y0, x1, y1), sample);
         }
     }
 
-    /// A picture as large as it is and upright, row by row: by far the most of them.
-    fn straight(&mut self, src: &Src, x: i32, y: i32, look: &Look, alpha: f64) {
-        let (left, top) = (x as f64 - src.pivot.0.floor(), y as f64 - src.pivot.1.floor());
-        let (w, h) = (src.w as i32, src.h as i32);
-        let (x0, y0, x1, y1) = self.span(left, top, left + (w - 1) as f64, top + (h - 1) as f64);
-        if x1 < x0 || y1 < y0 {
+    /// A picture as large as it is and upright, row by row: by far the most of them. Its corner lies within a billion
+    /// pixels.
+    fn straight(&mut self, src: &Src, x: i32, y: i32, (flip, flipy): (bool, bool), lay: &Lay) {
+        // (its corner on the target, and which of its columns and rows are on it)
+        let left = x as i64 - src.pivot.0.floor() as i64 + self.ox as i64;
+        let top = y as i64 - src.pivot.1.floor() as i64 + self.oy as i64;
+        let (w, h) = (src.w as i64, src.h as i64);
+        let (x0, x1) = ((-left).max(0), (self.w as i64 - left).min(w));
+        let (y0, y1) = ((-top).max(0), (self.h as i64 - top).min(h));
+        if x1 <= x0 || y1 <= y0 {
             return;
         }
-        let (left, top) = (left as i32, top as i32);
-        let lay = Lay::new(alpha, look.tint, self.blend);
-        let n = (x1 - x0 + 1) as usize;
-        let from = if look.flip { w - 1 - (x1 - left) } else { x0 - left } as usize + src.x0 as usize;
-        for ty in y0..=y1 {
-            let sy = if look.flipy { h - 1 - (ty - top) } else { ty - top } as usize + src.y0 as usize;
-            let i = (sy * src.img.w as usize + from) * 4;
-            let (px, _) = src.img.rgba[i..i + n * 4].as_chunks::<4>();
-            let (Some(at), Some(_)) = (self.at(x0, ty), self.at(x1, ty)) else { continue };
-            if look.flip {
-                self.t.row(at, px.iter().rev().copied(), &lay);
+        let n = (x1 - x0) as usize;
+        let from = if flip { w - x1 } else { x0 } as usize + src.x0 as usize;
+        for y in y0..y1 {
+            let sy = if flipy { h - 1 - y } else { y } as usize + src.y0 as usize;
+            let i = sy * src.img.w as usize + from;
+            let at = self.base + (top + y) as usize * self.row + (left + x0) as usize;
+            let (px, _) = src.img.rgba[i * 4..(i + n) * 4].as_chunks::<4>();
+            if flip {
+                self.t.row(at, px.iter().rev().copied(), lay);
             } else {
-                self.t.row(at, px.iter().copied(), &lay);
+                self.t.row(at, px.iter().copied(), lay);
+            }
+        }
+    }
+
+    /// Many pictures of a few images (gfx.many), each the pixels gfx.draw gives it.
+    pub fn many(&mut self, imgs: &[(Rc<Image>, (f64, f64))], things: &[Thing], own: &[Own], look: &Look) {
+        let as_drawn = look.scale == 1.0 && look.sx == 1.0 && look.sy == 1.0 && look.spin.rem_euclid(360.0) == 0.0 && look.outline.is_none();
+        if own.is_empty() && as_drawn && look.alpha > 0.0 && !tests_slow() {
+            let lay = Lay::new(look.alpha.min(1.0), look.tint, self.blend);
+            for t in things {
+                let (img, pivot) = &imgs[t.img as usize];
+                if (t.x as f64 - pivot.0).abs() < 1e9 && (t.y as f64 - pivot.1).abs() < 1e9 {
+                    self.straight(&Src::whole(img, *pivot), t.x, t.y, (look.flip ^ t.flip, look.flipy ^ t.flipy), &lay);
+                } else {
+                    self.image(&Src::whole(img, *pivot), t.x, t.y, &t.look(look, None));
+                }
+            }
+            return;
+        }
+        for (i, t) in things.iter().enumerate() {
+            let (img, pivot) = &imgs[t.img as usize];
+            let mut src = Src::whole(img, *pivot);
+            let own = own.get(i);
+            if let Some(row) = own.and_then(|o| o.row) {
+                if row >= img.h {
+                    continue;
+                }
+                (src.y0, src.h, src.pivot.1) = (row, 1, 0.5);
+            }
+            self.image(&src, t.x, t.y, &t.look(look, own));
+        }
+    }
+
+    /// Many lines (gfx.lines) and many polygons of `corners` corners each (gfx.polys), each in one of the colours.
+    pub fn lines(&mut self, list: &[([i32; 4], u16)], colours: &[Rgba], width: i32) {
+        for ([x0, y0, x1, y1], c) in list {
+            self.line(*x0, *y0, *x1, *y1, colours[*c as usize], width);
+        }
+    }
+
+    pub fn polys(&mut self, pts: &[(i32, i32)], corners: usize, which: &[u16], colours: &[Rgba]) {
+        let (mut mask, mut xs) = (Mask::default(), vec![]);
+        for (pts, c) in pts.chunks_exact(corners.max(1)).zip(which) {
+            self.poly_with(pts, colours[*c as usize], &mut mask, &mut xs);
+        }
+    }
+
+    /// A picture stretched or squeezed, upright and without an outline, row by row; (cx, cy) is where its pivot lands.
+    fn stretched(&mut self, src: &Src, look: &Look, alpha: f64, (x0, y0, x1, y1): (i32, i32, i32, i32), (cx, cy): (f64, f64), (kx, ky): (f64, f64)) {
+        let lay = Lay::new(alpha, look.tint, self.blend);
+        // the picture's column under each of the draw's from x0 on. They run one way, so those outside the picture lie at
+        // the two ends and are left away once instead of asked for at every pixel.
+        let (w, wide) = (src.w as i64, src.img.w as i64 - src.x0 as i64);
+        let column = |tx: i32| {
+            let ix = (src.pivot.0 + (tx as f64 + 0.5 - cx) / kx).floor() as i64;
+            let at = if look.flip { w - 1 - ix } else { ix };
+            (ix >= 0 && ix < w && at < wide).then_some((at + src.x0 as i64) as usize)
+        };
+        let (mut first, mut last) = (x0, x1);
+        while first <= last && column(first).is_none() {
+            first += 1;
+        }
+        while last > first && column(last).is_none() {
+            last -= 1;
+        }
+        let cols: Vec<usize> = (first..=last).map_while(column).collect();
+        let (h, high) = (src.h as i64, src.img.h as i64 - src.y0 as i64);
+        for ty in y0..=y1 {
+            let iy = (src.pivot.1 + (ty as f64 + 0.5 - cy) / ky).floor() as i64;
+            let at = if look.flipy { h - 1 - iy } else { iy };
+            if iy < 0 || iy >= h || at >= high || cols.is_empty() {
+                continue;
+            }
+            let from = (at as usize + src.y0 as usize) * src.img.w as usize * 4;
+            let (row, _) = src.img.rgba[from..from + src.img.w as usize * 4].as_chunks::<4>();
+            if let Some(at) = self.at(first, ty) {
+                self.t.row(at, cols.iter().map(|&c| row[c]), &lay);
             }
         }
     }
@@ -1091,6 +1265,7 @@ fn bresenham(x0: i32, y0: i32, x1: i32, y1: i32, mut f: impl FnMut(i32, i32)) {
 }
 
 /// Which pixels of a region a shape covers, so each is laid once however often the shape touches it.
+#[derive(Default)]
 struct Mask {
     x0: i32,
     y0: i32,
@@ -1100,12 +1275,17 @@ struct Mask {
 }
 
 impl Mask {
-    /// Over the draw's pixels x0..=x1, y0..=y1, as far as they are on the pen's target.
-    fn new<T: Target>(pen: &Pen<T>, x0: i32, y0: i32, x1: i32, y1: i32) -> Mask {
+    /// Empty, over the draw's pixels x0..=x1, y0..=y1, as far as they are on the pen's target; `bits` false: only the
+    /// region.
+    fn over<T: Target>(&mut self, pen: &Pen<T>, x0: i32, y0: i32, x1: i32, y1: i32, bits: bool) {
         let (vx0, vy0, vx1, vy1) = pen.view();
         let (x0, y0, x1, y1) = (x0.max(vx0), y0.max(vy0), x1.min(vx1), y1.min(vy1));
         let (w, h) = ((x1 as i64 - x0 as i64 + 1).max(0) as i32, (y1 as i64 - y0 as i64 + 1).max(0) as i32);
-        Mask { x0, y0, w, h, bits: vec![false; w as usize * h as usize] }
+        (self.x0, self.y0, self.w, self.h) = (x0, y0, w, h);
+        self.bits.clear();
+        if bits {
+            self.bits.resize(w as usize * h as usize, false);
+        }
     }
 
     #[inline]
@@ -1117,8 +1297,13 @@ impl Mask {
     }
 
     fn paint<T: Target>(&self, pen: &mut Pen<T>, c: Rgba) {
-        for (i, _) in self.bits.iter().enumerate().filter(|(_, b)| **b) {
-            pen.px(self.x0 + i as i32 % self.w, self.y0 + i as i32 / self.w, c, 1.0);
+        if self.bits.is_empty() {
+            return;
+        }
+        for (y, row) in (self.y0..).zip(self.bits.chunks_exact(self.w as usize)) {
+            for (x, _) in (self.x0..).zip(row).filter(|(_, b)| **b) {
+                pen.px(x, y, c, 1.0);
+            }
         }
     }
 }
@@ -1221,6 +1406,44 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Look {
         Look { scale: 1.0, sx: 1.0, sy: 1.0, spin: 0.0, flip: false, flipy: false, tint: None, outline: None, alpha: 1.0 }
+    }
+}
+
+/// One of the many pictures of one call (gfx.many): where it is, which of the call's images, whether mirrored.
+#[derive(Clone, Copy, Debug)]
+pub struct Thing {
+    pub x: i32,
+    pub y: i32,
+    pub img: u16,
+    pub flip: bool,
+    pub flipy: bool,
+}
+
+/// What such a picture may have of its own beyond that: its size, its turn, how much of it shows, and the one row of
+/// its image that is drawn.
+#[derive(Clone, Copy, Debug)]
+pub struct Own {
+    pub sx: f32,
+    pub sy: f32,
+    pub spin: f32,
+    pub alpha: f64,
+    pub row: Option<u32>,
+}
+
+impl Default for Own {
+    fn default() -> Own {
+        Own { sx: 1.0, sy: 1.0, spin: 0.0, alpha: 1.0, row: None }
+    }
+}
+
+impl Thing {
+    /// How it is drawn: as all of its call, with what is its own on top.
+    fn look(&self, all: &Look, own: Option<&Own>) -> Look {
+        let mut look = Look { flip: all.flip ^ self.flip, flipy: all.flipy ^ self.flipy, ..*all };
+        if let Some(o) = own {
+            (look.sx, look.sy, look.spin, look.alpha) = (all.sx * o.sx, all.sy * o.sy, all.spin + o.spin, all.alpha * o.alpha);
+        }
+        look
     }
 }
 
@@ -1410,6 +1633,12 @@ pub enum Op {
     Dither(i32, i32, i32, i32, Rgba, Rgba, f64),
     Text { x: i32, y: i32, text: String, c: Rgba, style: TextStyle },
     Image { img: Rc<Image>, pivot: (f64, f64), x: i32, y: i32, look: Look },
+    /// many pictures of a few images, each with its pivot; `own` is empty or has one for each
+    Many { imgs: Vec<(Rc<Image>, (f64, f64))>, things: Vec<Thing>, own: Vec<Own>, look: Look },
+    /// x1, y1, x2, y2 and which of the colours, of each; the width of all
+    Lines(Vec<([i32; 4], u16)>, Vec<Rgba>, i32),
+    /// the corners of all, how many each has, and which of the colours
+    Polys { pts: Vec<(i32, i32)>, corners: usize, which: Vec<u16>, colours: Vec<Rgba> },
 }
 
 impl Op {
@@ -1432,6 +1661,9 @@ impl Op {
                 pen.text(*x, *y, text, *c, style);
             }
             Op::Image { img, pivot, x, y, look } => pen.image(&Src::whole(img, *pivot), *x, *y, look),
+            Op::Many { imgs, things, own, look } => pen.many(imgs, things, own, look),
+            Op::Lines(list, colours, w) => pen.lines(list, colours, *w),
+            Op::Polys { pts, corners, which, colours } => pen.polys(pts, *corners, which, colours),
         }
     }
 
@@ -1441,6 +1673,9 @@ impl Op {
             Op::Poly(pts, _) => pts.len() * 8,
             Op::Gradient { stops, .. } => stops.len() * 16,
             Op::Text { text, .. } => text.len(),
+            Op::Many { imgs, things, own, .. } => size_of_val(&imgs[..]) + size_of_val(&things[..]) + size_of_val(&own[..]),
+            Op::Lines(list, colours, _) => size_of_val(&list[..]) + size_of_val(&colours[..]),
+            Op::Polys { pts, which, colours, .. } => size_of_val(&pts[..]) + size_of_val(&which[..]) + size_of_val(&colours[..]),
             _ => 0,
         }
     }
@@ -1996,5 +2231,61 @@ mod straight {
             assert!(c.rgba == d.rgba, "image differs: turn {turn}, {blend:?}, alpha {}", look.alpha);
         }
         assert!(drawn > 500_000, "{drawn}");
+    }
+
+    // Opaque pixels added and multiplied in whole numbers: every colour on every other, in every channel beside any other.
+    #[test]
+    fn whole_numbers_give_what_the_fractions_give() {
+        for d in 0..256u32 {
+            for c in 0..256u32 {
+                let (d, c) = (d << 16 | (255 - c) << 8 | (d * 7 + c) % 256, c << 16 | d << 8 | (c * 5 + d) % 256);
+                assert_eq!(plus_solid(d, c), lighten(d, c, 1.0), "{d:06x} + {c:06x}");
+                assert_eq!(times_solid(d, c), shade(d, c, 1.0), "{d:06x} x {c:06x}");
+            }
+        }
+    }
+
+    // The rows of a picture drawn as it is (all of it there, no tint) have a way of their own, for the screen and for images:
+    // the bytes are those of the pixels laid one by one, for solid, half see-through and empty pixels over solid, half
+    // see-through and empty ones, mirrored, cut at every edge, alone or as one of many.
+    #[test]
+    fn rows_of_whole_pictures_are_laid_as_pixels_are() {
+        let mut seed = 11u64;
+        let mut rnd = move |n: u64| { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed % n };
+        let mut seen = [[[0u32; 3]; 3]; 3];
+        for turn in 0..60000 {
+            let kinds = (rnd(3) as usize, rnd(3) as usize);
+            let alpha = |kind: usize, rnd: &mut dyn FnMut(u64) -> u64| match kind { 0 => 255, 1 => [0, 255][rnd(2) as usize], _ => [0, 255, rnd(256) as u8, 1, 254][rnd(5) as usize] };
+            let (w, h) = (1 + rnd(20) as u32, 1 + rnd(6) as u32);
+            let img = Image { w, h, rgba: (0..w * h).flat_map(|_| [rnd(256) as u8, rnd(256) as u8, rnd(256) as u8, alpha(kinds.0, &mut rnd)]).collect() };
+            let which = rnd(3) as usize;
+            let blend = [Blend::Normal, Blend::Add, Blend::Multiply][which];
+            let look = Look { flip: rnd(2) == 0, flipy: rnd(2) == 0, ..Look::default() };
+            let (x, y) = (rnd(44) as i32 - 22, rnd(16) as i32 - 7);
+            let mut frame = Frame::new(18, 7);
+            frame.px.iter_mut().for_each(|p| *p = rnd(1 << 24) as u32);
+            let image = Image { w: 18, h: 7, rgba: (0..18 * 7).flat_map(|_| [rnd(256) as u8, rnd(256) as u8, rnd(256) as u8, alpha(kinds.1, &mut rnd)]).collect() };
+            let img = Rc::new(img);
+            let laid: Vec<(Vec<u32>, Vec<u8>)> = [(false, false), (false, true), (true, false)]
+                .map(|(slow, many)| {
+                    SLOW.with(|s| s.set(slow));
+                    let (mut f, mut i) = (Frame { w: 18, h: 7, px: frame.px.clone() }, image.clone());
+                    let thing = [Thing { x, y, img: 0, flip: look.flip, flipy: look.flipy }];
+                    if many {
+                        let imgs = [(img.clone(), (0.5, 0.5))];
+                        Pen::new(&mut f, 0, 0, blend).many(&imgs, &thing, &[], &Look::default());
+                        Pen::new(&mut i, 0, 0, blend).many(&imgs, &thing, &[], &Look::default());
+                    } else {
+                        Pen::new(&mut f, 0, 0, blend).image(&Src::whole(&img, (0.5, 0.5)), x, y, &look);
+                        Pen::new(&mut i, 0, 0, blend).image(&Src::whole(&img, (0.5, 0.5)), x, y, &look);
+                    }
+                    (f.px, i.rgba)
+                })
+                .into();
+            SLOW.with(|s| s.set(false));
+            assert!(laid[0] == laid[2] && laid[1] == laid[2], "turn {turn}: {blend:?}, {look:?}, at {x}, {y}");
+            seen[which][kinds.0][kinds.1] += (laid[2].1 != image.rgba) as u32;
+        }
+        assert!(seen.iter().flatten().flatten().all(|n| *n > 500), "{seen:?}");
     }
 }

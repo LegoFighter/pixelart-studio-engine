@@ -35,6 +35,10 @@ struct Web {
     /// the game's music once it has begun a song, and the samples the page asked for last (`pxs_music`)
     music: Option<pxs_runtime::music::Music>,
     tune: Vec<f32>,
+    /// the sounds the game holds, once it has held one, and the samples the page asked for last (`pxs_held`)
+    held: Option<pxs_runtime::hold::Held>,
+    both: Vec<[f32; 2]>,
+    ears: Vec<f32>,
 }
 
 impl Web {
@@ -44,7 +48,7 @@ impl Web {
 }
 
 thread_local! {
-    static WEB: RefCell<Web> = RefCell::new(Web { files: MemSource::default(), rt: None, frame: Frame::new(1, 1), rgba: vec![], glide: Glide::new(1, 1), glides: false, input: Input::default(), out: vec![], save: String::new(), unsent: None, fresh: true, cues: vec![], music: None, tune: vec![] });
+    static WEB: RefCell<Web> = RefCell::new(Web { files: MemSource::default(), rt: None, frame: Frame::new(1, 1), rgba: vec![], glide: Glide::new(1, 1), glides: false, input: Input::default(), out: vec![], save: String::new(), unsent: None, fresh: true, cues: vec![], music: None, tune: vec![], held: None, both: vec![], ears: vec![] });
 }
 
 fn main() {}
@@ -144,6 +148,7 @@ pub extern "C" fn pxs_restart() -> i32 {
         }
         w.cues.clear();
         w.music = None;
+        w.held = None;
         load(w)
     })
 }
@@ -322,18 +327,29 @@ pub extern "C" fn pxs_frame() -> *const u8 {
 /// it plays; its samples wait in `cues` until the next `pxs_events`.
 fn sound_json(s: SoundEvent, cues: &mut Vec<Rc<pxs_runtime::synth::Pcm>>) -> serde_json::Value {
     match s {
-        SoundEvent::Play { name, file, volume, pitch } => serde_json::json!({"play": name, "file": file, "volume": volume, "pitch": pitch}),
+        SoundEvent::Play { name, file, volume, pitch, side } => sided(serde_json::json!({"play": name, "file": file, "volume": volume, "pitch": pitch}), side),
         SoundEvent::Loop { name, file } => serde_json::json!({"loop": name, "file": file}),
         SoundEvent::Stop { name } => serde_json::json!({"stop": name}),
-        SoundEvent::Cue { name, pcm, volume } => {
+        SoundEvent::Cue { name, pcm, volume, side } => {
             let v = serde_json::json!({"cue": pcm.id, "name": name, "samples": pcm.samples.len(), "rate": pcm.rate, "volume": volume});
             cues.push(pcm);
-            v
+            sided(v, side)
         }
         SoundEvent::Volume { volume } => serde_json::json!({"level": volume}),
         // (from now on the page asks for the music's samples: pxs_music)
         SoundEvent::Music { name, .. } => serde_json::json!({"music": name}),
+        // (and here for those of what is held: pxs_held)
+        SoundEvent::Hold { .. } => serde_json::json!({"hold": true}),
     }
+}
+
+/// With a sound that comes from a side goes how loud it is in each ear; one from the middle has no such field.
+fn sided(mut v: serde_json::Value, side: f32) -> serde_json::Value {
+    if side != 0.0 {
+        let (l, r) = pxs_runtime::synth::ears(side as f64);
+        (v["left"], v["right"]) = (l.into(), r.into());
+    }
+    v
 }
 
 /// The next `n` samples of the game's music (32-bit floats, mono at 44.1 kHz), made now, or null while no song plays.
@@ -346,6 +362,26 @@ pub extern "C" fn pxs_music(n: usize, ahead: usize) -> *const f32 {
         let Some(music) = &w.music else { return std::ptr::null() };
         w.tune.resize(n.min(pxs_runtime::synth::RATE as usize), 0.0);
         if music.lock().pull(&mut w.tune, ahead) { w.tune.as_ptr() } else { std::ptr::null() }
+    })
+}
+
+/// The next `n` samples (4096 at most) of the sounds the game holds, made now: `n` 32-bit floats for the left ear, and
+/// behind them `n` for the right; or null when nothing is held and nothing fades any more. They stay where they are
+/// until the next call.
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_held(n: usize) -> *const f32 {
+    WEB.with(|w| {
+        let w = &mut *w.borrow_mut();
+        let Some(held) = &w.held else { return std::ptr::null() };
+        let n = n.min(4096);
+        w.both.resize(n, [0.0; 2]);
+        if !held.lock().pull(&mut w.both) {
+            return std::ptr::null();
+        }
+        w.ears.clear();
+        w.ears.extend(w.both.iter().map(|s| s[0]));
+        w.ears.extend(w.both.iter().map(|s| s[1]));
+        w.ears.as_ptr()
     })
 }
 
@@ -366,8 +402,10 @@ pub extern "C" fn pxs_events() -> *const u8 {
             w.cues.clear();
             let asked = rt.take_sounds();
             for s in &asked {
-                if let SoundEvent::Music { music, .. } = s {
-                    w.music = Some(music.clone());
+                match s {
+                    SoundEvent::Music { music, .. } => w.music = Some(music.clone()),
+                    SoundEvent::Hold { held } => w.held = Some(held.clone()),
+                    _ => {}
                 }
             }
             let sounds: Vec<serde_json::Value> = asked.into_iter().map(|s| sound_json(s, &mut w.cues)).collect();

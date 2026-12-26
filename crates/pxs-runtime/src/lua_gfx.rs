@@ -7,7 +7,7 @@ use crate::gfx::{self, Align, Blend, Look, Op, Picture, Rgba, TextStyle, IMAGES_
 use crate::lua_api::{origin, state};
 use crate::runtime::{Asset, Draw, DRAWS_MOST};
 use crate::sheet::{Image, Sheet};
-use mlua::{FromLua, Function, Lua, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, UserDataRef, Value};
+use mlua::{ffi, FromLua, Function, Lua, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, UserDataRef, Value};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -64,7 +64,7 @@ pub(crate) fn runtime(msg: impl std::fmt::Display) -> mlua::Error {
 
 /// A position or size as whole pixels: floored, so what moves smoothly steps a pixel at a time and never jumps at a
 /// half, and a shape at a sprite's place meets the sprite.
-fn px(v: f64) -> i32 {
+pub(crate) fn px(v: f64) -> i32 {
     v.floor() as i32
 }
 
@@ -87,7 +87,7 @@ fn part(a: Option<f64>) -> f64 {
 
 /// A colour argument: a name of the palette, "#rgb", "#rrggbb" or "#rrggbbaa"; `or` when left out (nil, false),
 /// magenta when it cannot be read, so a mistake shows.
-fn col(lua: &Lua, v: &Value, or: Rgba) -> Rgba {
+pub(crate) fn col(lua: &Lua, v: &Value, or: Rgba) -> Rgba {
     match v {
         Value::Nil | Value::Boolean(false) => or,
         Value::String(s) => s.to_str().map_or(Rgba::MAGENTA, |s| state(lua).borrow().palette.color(&s)),
@@ -95,13 +95,10 @@ fn col(lua: &Lua, v: &Value, or: Rgba) -> Rgba {
     }
 }
 
-/// About what the place in the scripts takes that is kept with a draw of the game's own screen.
-const ORIGIN_BYTES: usize = 200;
-
 /// A draw: at once into the image gfx.target chose; else onto the screen's list with its layer, world and blend,
 /// and for the game's own screen where in the scripts it was asked for (a marked place names its code; the world's
 /// draws need none, which keeps a backdrop of many shapes cheap).
-fn put(lua: &Lua, op: Op) -> mlua::Result<()> {
+pub(crate) fn put(lua: &Lua, op: Op) -> mlua::Result<()> {
     let st = state(lua);
     let now = st.borrow().draws.now.clone();
     let many = || runtime(format!("gfx: the draws of one picture would take more than {} MB; draw what stays the same into a gfx.canvas once and show that", DRAWS_MOST >> 20));
@@ -115,7 +112,7 @@ fn put(lua: &Lua, op: Op) -> mlua::Result<()> {
     }
     let at = if now.layer.is_none() && !now.world { origin(lua) } else { None };
     let mut st = st.borrow_mut();
-    if !st.draws.hold(size_of::<Draw>() + op.beside() + at.as_ref().map_or(0, |_| ORIGIN_BYTES)) {
+    if !st.draws.hold(size_of::<Draw>() + size_of_val(&at) + op.beside()) {
         return Err(many());
     }
     st.draws.push(Draw { layer: now.layer, world: now.world, blend: now.blend, op });
@@ -154,34 +151,85 @@ fn text_style(lua: &Lua, o: &Value) -> mlua::Result<TextStyle> {
     Ok(s)
 }
 
+/// What gfx.draw may be told of a picture.
+const LOOK: [&str; 10] = ["flip", "flipy", "scale", "sx", "sy", "angle", "alpha", "tint", "outline", "anchor"];
+
+/// Which of these fields a table has. An options table has one or two, and to ask it for each of ten took longer than
+/// all the rest of a draw. A table that is more than that (a metatable, many fields) is asked for every one.
+fn given<const N: usize>(lua: &Lua, t: &Table, names: &[&str; N]) -> mlua::Result<[bool; N]> {
+    let mut has = [false; N];
+    let mut fields = 0;
+    // (nothing in there raises: `next` starts at the beginning, and the table stays as it is)
+    unsafe {
+        lua.exec_raw::<()>(t, |l| {
+            if ffi::lua_getmetatable(l, 1) != 0 {
+                fields = usize::MAX;
+                return ffi::lua_settop(l, 0);
+            }
+            ffi::lua_pushnil(l);
+            while fields < 16 && ffi::lua_next(l, 1) != 0 {
+                fields += 1;
+                if ffi::lua_type(l, -2) == ffi::LUA_TSTRING {
+                    let mut n = 0;
+                    let s = ffi::lua_tolstring(l, -2, &mut n);
+                    let s = std::slice::from_raw_parts(s as *const u8, n);
+                    if let Some(i) = names.iter().position(|w| w.as_bytes() == s) {
+                        has[i] = true;
+                    }
+                }
+                ffi::lua_settop(l, 2);
+            }
+            ffi::lua_settop(l, 0);
+        })
+    }?;
+    Ok(if fields < 16 { has } else { [true; N] })
+}
+
 /// gfx.draw's options: {flip, flipy, scale = 1, sx = 1, sy = 1, angle = 0 (degrees clockwise), anchor = {ax, ay}
-/// (default {0, 0}) or "center", outline, tint, alpha = 1}, and the pivot they give: the anchor pixel's middle, or
-/// the image's true middle for "center".
-fn look_of(lua: &Lua, o: Option<&Table>, w: u32, h: u32) -> mlua::Result<(Look, (f64, f64))> {
+/// (default {0, 0}) or "center", outline, tint, alpha = 1}, and where they hold the image.
+pub(crate) fn look_of(lua: &Lua, o: Option<&Table>) -> mlua::Result<(Look, Anchor)> {
     let mut look = Look::default();
-    let Some(o) = o else { return Ok((look, (0.5, 0.5))) };
-    let num = |k: &str, d: f32| -> mlua::Result<f32> { Ok(o.get::<Option<f32>>(k)?.unwrap_or(d)) };
-    look.flip = o.get::<Option<bool>>("flip")?.unwrap_or(false);
-    look.flipy = o.get::<Option<bool>>("flipy")?.unwrap_or(false);
+    let Some(o) = o else { return Ok((look, Anchor::At(0.5, 0.5))) };
+    let has = given(lua, o, &LOOK)?;
+    let ask = |k: &str| -> mlua::Result<Value> { if has[LOOK.iter().position(|l| *l == k).unwrap()] { o.get(k) } else { Ok(Value::Nil) } };
+    let num = |k: &str, d: f32| -> mlua::Result<f32> { Ok(Option::<f32>::from_lua(ask(k)?, lua)?.unwrap_or(d)) };
+    look.flip = Option::<bool>::from_lua(ask("flip")?, lua)?.unwrap_or(false);
+    look.flipy = Option::<bool>::from_lua(ask("flipy")?, lua)?.unwrap_or(false);
     look.scale = num("scale", 1.0)?;
     look.sx = num("sx", 1.0)?;
     look.sy = num("sy", 1.0)?;
     look.spin = num("angle", 0.0)?;
-    look.alpha = o.get::<Option<f64>>("alpha")?.unwrap_or(1.0).clamp(0.0, 1.0);
-    look.tint = match o.get::<Value>("tint")? {
+    look.alpha = Option::<f64>::from_lua(ask("alpha")?, lua)?.unwrap_or(1.0).clamp(0.0, 1.0);
+    look.tint = match ask("tint")? {
         Value::Nil | Value::Boolean(false) => None,
         v => Some(col(lua, &v, Rgba::MAGENTA).rgb),
     };
-    look.outline = match o.get::<Value>("outline")? {
+    look.outline = match ask("outline")? {
         Value::Nil | Value::Boolean(false) => None,
         v => Some(col(lua, &v, Rgba::MAGENTA)),
     };
-    let pivot = match o.get::<Value>("anchor")? {
-        Value::String(s) if matches!(&*s.to_str()?, "center" | "centre" | "middle") => (w as f64 / 2.0, h as f64 / 2.0),
-        Value::Table(t) => (t.get::<Option<f64>>(1)?.unwrap_or(0.0).floor() + 0.5, t.get::<Option<f64>>(2)?.unwrap_or(0.0).floor() + 0.5),
-        _ => (0.5, 0.5),
+    let anchor = match ask("anchor")? {
+        Value::String(s) if matches!(&*s.to_str()?, "center" | "centre" | "middle") => Anchor::Middle,
+        Value::Table(t) => Anchor::At(t.get::<Option<f64>>(1)?.unwrap_or(0.0).floor() + 0.5, t.get::<Option<f64>>(2)?.unwrap_or(0.0).floor() + 0.5),
+        _ => Anchor::At(0.5, 0.5),
     };
-    Ok((look, pivot))
+    Ok((look, anchor))
+}
+
+/// Where an image is held: at its true middle, or in the middle of a pixel.
+#[derive(Clone, Copy)]
+pub(crate) enum Anchor {
+    Middle,
+    At(f64, f64),
+}
+
+impl Anchor {
+    pub(crate) fn pivot(self, w: u32, h: u32) -> (f64, f64) {
+        match self {
+            Anchor::Middle => (w as f64 / 2.0, h as f64 / 2.0),
+            Anchor::At(x, y) => (x, y),
+        }
+    }
 }
 
 /// gfx.gradient's stops: colours (spread evenly, pixel-core's ditherGradV exactly), or {at, colour} pairs (at 0..1;
@@ -220,6 +268,11 @@ fn stops_of(lua: &Lua, t: &Table) -> mlua::Result<(Vec<Rgba>, Option<Vec<f64>>)>
 /// game let go of, then by forgetting the art nothing holds any more; else a Lua error that says so.
 pub(crate) fn room(lua: &Lua, n: usize, what: &str) -> mlua::Result<()> {
     let st = state(lua);
+    if st.borrow().images.fits(n) {
+        return Ok(());
+    }
+    // (often the collector has come by already, and what it freed is only held by the cache)
+    st.borrow_mut().images.forget_unused_art();
     if st.borrow().images.fits(n) {
         return Ok(());
     }
@@ -602,12 +655,22 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
             Ok(ImageRef(state(lua).borrow_mut().images.picture(img, false)))
         })?,
     )?;
+    // (only what nothing but the cache holds: an image a script still has in its hands, or a draw shows, is held)
+    gfx_t.set(
+        "forget",
+        lua.create_function(|lua, ()| {
+            let st = state(lua);
+            let mut st = st.borrow_mut();
+            st.images.forget_unused_art();
+            Ok(st.images.used())
+        })?,
+    )?;
     gfx_t.set(
         "draw",
         lua.create_function(|lua, (img, x, y, o): (UserDataRef<ImageRef>, f64, f64, Option<Table>)| {
             let pixels = img.0.pixels();
-            let (look, pivot) = look_of(lua, o.as_ref(), pixels.w, pixels.h)?;
-            put(lua, Op::Image { img: pixels, pivot, x: px(x), y: px(y), look })
+            let (look, anchor) = look_of(lua, o.as_ref())?;
+            put(lua, Op::Image { pivot: anchor.pivot(pixels.w, pixels.h), img: pixels, x: px(x), y: px(y), look })
         })?,
     )?;
 
@@ -621,6 +684,7 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
         lua.create_function(|_, (x, y, seed): (f64, f64, Option<f64>)| Ok(gfx::hash2d(gfx::js_i32(x), gfx::js_i32(y), gfx::js_i32(seed.unwrap_or(0.0)))))?,
     )?;
     gfx_t.set("bayer", lua.create_function(|_, (x, y): (f64, f64)| Ok(gfx::bayer(px(x), px(y))))?)?;
+    crate::lua_many::install(lua, &gfx_t)?;
     crate::lua_depth::install(lua, &gfx_t)?;
     g.set("gfx", gfx_t)?;
 

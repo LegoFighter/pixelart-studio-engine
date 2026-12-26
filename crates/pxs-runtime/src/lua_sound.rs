@@ -1,5 +1,6 @@
 //! The game's synthesizer in Lua: `sound.synth` plays a cue described in code, `sound.define` keeps one under a
-//! name, `sound.sfx` plays a named one (the sixteen effects of our own pixel games are built in, `sounds.lua`), and
+//! name, `sound.sfx` plays a named one (the sixteen effects of our own pixel games are built in, `sounds.lua`),
+//! `sound.hold` holds a sound that the game moves while it sounds (`hold.rs`), and
 //! `sound.volume` and `sound.mute` set how loud all the game's sound is, kept with its save. The cue is rendered here
 //! (`synth.rs`: the same samples on every machine) and queued as a `SoundEvent::Cue`; the host only plays samples.
 //! `sound.play`, `sound.loop` and `sound.stop` with the game's files are untouched (`lua_api.rs`).
@@ -9,9 +10,10 @@
 //! of a cue (`MAX_VOICES`), its length (`MAX_SECS`), the voices sounding at once (`MAX_AT_ONCE`, counted in game
 //! time, so it is the same on every machine), the names defined (`NAMED_MOST`).
 
+use crate::hold::{Change, Held, HeldVoice, HOLDS_MOST, VOICES_MOST};
 use crate::runtime::{SoundEvent, State};
-use crate::synth::{Cue, Pcm, Voice, Wave, MAX_AT_ONCE, MAX_SECS, MAX_VOICES, Q};
-use mlua::{Lua, Table, Value};
+use crate::synth::{ears, held, Cue, Pcm, Voice, Wave, FREQ_MAX, MAX_AT_ONCE, MAX_SECS, MAX_VOICES, Q};
+use mlua::{Lua, Table, UserData, UserDataMethods, Value};
 use serde_json::Value as Json;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
@@ -59,6 +61,8 @@ pub(crate) struct Synth {
     muted: bool,
     /// how loud the music is of that, 0 to 1 (`music.volume`, lua_music.rs)
     pub(crate) music: f64,
+    /// the sounds held (`sound.hold`)
+    held: Held,
     /// the state of the random pitch offsets of `sound.sfx` and `sound.synth` (xorshift; never 0), apart from
     /// `sound.play`'s so that the files' pitches do not depend on the cues played between them
     seed: u64,
@@ -70,7 +74,7 @@ pub(crate) struct Synth {
 impl Default for Synth {
     fn default() -> Synth {
         let named = built_in().iter().map(|(n, c)| (n.clone(), Rc::new(c.clone()))).collect();
-        Synth { named, made: vec![], playing: vec![], volume: 1.0, muted: false, music: 1.0, seed: 0xd1b5_4a32_d192_ed03, said: BTreeSet::new(), ids: 0 }
+        Synth { named, made: vec![], playing: vec![], volume: 1.0, muted: false, music: 1.0, held: Held::default(), seed: 0xd1b5_4a32_d192_ed03, said: BTreeSet::new(), ids: 0 }
     }
 }
 
@@ -167,13 +171,8 @@ pub(crate) fn fields(t: &Table, known: &[&str], what: &str, of: &str) -> mlua::R
     Ok(())
 }
 
-const VOICE: [&str; 9] = ["wave", "freq", "to", "dur", "vol", "attack", "decay", "delay", "filter"];
-
-/// A voice as Lua writes it: `{ wave = "square", freq = 240, to = 560, dur = 0.13, vol = 0.05, attack = 0.012, decay
-/// = 0.1, delay = 0, filter = 1200 }`. What is left out is `RetroAudio`'s: a triangle, as loud as 0.09 (noise 0.06),
-/// its usual rise and fall, no slide, no delay, no filter. None, with what to say of it: a voice that is left out.
-fn voice(t: &Table, what: &str) -> mlua::Result<Result<(Voice, Option<String>), String>> {
-    fields(t, &VOICE, what, "a voice")?;
+/// What every voice has: its wave, its pitch in Hz (0 for noise), how loud it is, and the band it passes.
+fn timbre(t: &Table, what: &str) -> mlua::Result<(Wave, f64, f64, Option<(f64, f64)>)> {
     let wave = match t.raw_get::<Value>("wave")? {
         Value::Nil => Wave::Triangle,
         Value::String(s) => {
@@ -188,20 +187,36 @@ fn voice(t: &Table, what: &str) -> mlua::Result<Result<(Voice, Option<String>), 
         None if noise => 0.0,
         None => return Err(fail(what, "a tone needs freq, its pitch in Hz")),
     };
-    let dur = number(t, "dur", what)?.ok_or_else(|| fail(what, "a voice needs dur, its length in seconds"))?;
-    let delay = number(t, "delay", what)?.unwrap_or(0.0);
-    let filter = match t.raw_get::<Value>("filter")? {
+    let filter = filter(t, what)?;
+    let vol = number(t, "vol", what)?.unwrap_or(if noise { 0.06 } else { 0.09 });
+    Ok((wave, freq, vol, filter.map(|(f, q)| (f, q.unwrap_or(Q)))))
+}
+
+/// The field `filter`: the middle of a band in Hz, and its Q where that is given.
+fn filter(t: &Table, what: &str) -> mlua::Result<Option<(f64, Option<f64>)>> {
+    Ok(match t.raw_get::<Value>("filter")? {
         Value::Nil => None,
-        Value::Integer(i) => Some((i as f64, Q)),
-        Value::Number(n) => Some((n, Q)),
+        Value::Integer(i) => Some((i as f64, None)),
+        Value::Number(n) => Some((n, None)),
         Value::Table(f) => {
             fields(&f, &["freq", "q"], what, "a filter")?;
             let freq = number(&f, "freq", what)?.ok_or_else(|| fail(what, "a filter needs freq, the middle of its band in Hz"))?;
-            Some((freq, number(&f, "q", what)?.unwrap_or(Q)))
+            Some((freq, number(&f, "q", what)?))
         }
         other => return Err(fail(what, format!("filter is the middle of a band in Hz, or {{ freq = …, q = … }}, not {}", a(&other)))),
-    };
-    let vol = number(t, "vol", what)?.unwrap_or(if noise { 0.06 } else { 0.09 });
+    })
+}
+
+const VOICE: [&str; 9] = ["wave", "freq", "to", "dur", "vol", "attack", "decay", "delay", "filter"];
+
+/// A voice as Lua writes it: `{ wave = "square", freq = 240, to = 560, dur = 0.13, vol = 0.05, attack = 0.012, decay
+/// = 0.1, delay = 0, filter = 1200 }`. What is left out is `RetroAudio`'s: a triangle, as loud as 0.09 (noise 0.06),
+/// its usual rise and fall, no slide, no delay, no filter. None, with what to say of it: a voice that is left out.
+fn voice(t: &Table, what: &str) -> mlua::Result<Result<(Voice, Option<String>), String>> {
+    fields(t, &VOICE, what, "a voice")?;
+    let (wave, freq, vol, filter) = timbre(t, what)?;
+    let dur = number(t, "dur", what)?.ok_or_else(|| fail(what, "a voice needs dur, its length in seconds"))?;
+    let delay = number(t, "delay", what)?.unwrap_or(0.0);
     let made = Voice::new(wave, freq, number(t, "to", what)?, dur, vol, number(t, "attack", what)?, number(t, "decay", what)?, delay, filter);
     Ok(match made {
         None => Err(format!("{what}: a voice with no length (dur = {dur}) is left out")),
@@ -247,23 +262,38 @@ fn cue_of(v: &Value, what: &str) -> mlua::Result<(Cue, Vec<String>)> {
     Ok((cue, notes))
 }
 
-/// How a cue is played: `{ pitch = 1, volume = 1, jitter = 0 }`, or the pitch alone, or nothing.
-fn opts_of(v: &Value, what: &str) -> mlua::Result<(f64, f64, f64)> {
+/// How a cue is played.
+struct How {
+    pitch: f64,
+    volume: f64,
+    jitter: f64,
+    side: f64,
+}
+
+/// `{ pitch = 1, volume = 1, jitter = 0, side = 0 }`, or the pitch alone, or nothing.
+fn opts_of(v: &Value, what: &str) -> mlua::Result<How> {
+    let how = How { pitch: 1.0, volume: 1.0, jitter: 0.0, side: 0.0 };
     Ok(match v {
-        Value::Nil => (1.0, 1.0, 0.0),
-        Value::Integer(i) => (*i as f64, 1.0, 0.0),
-        Value::Number(n) => (*n, 1.0, 0.0),
+        Value::Nil => how,
+        Value::Integer(i) => How { pitch: *i as f64, ..how },
+        Value::Number(n) => How { pitch: *n, ..how },
         Value::Table(o) => {
-            fields(o, &["pitch", "volume", "jitter"], what, "what follows the cue")?;
-            (number(o, "pitch", what)?.unwrap_or(1.0), number(o, "volume", what)?.unwrap_or(1.0), number(o, "jitter", what)?.unwrap_or(0.0))
+            fields(o, &["pitch", "volume", "jitter", "side"], what, "what follows the cue")?;
+            let num = |key: &str, or: f64| Ok::<_, mlua::Error>(number(o, key, what)?.unwrap_or(or));
+            How { pitch: num("pitch", 1.0)?, volume: num("volume", 1.0)?, jitter: num("jitter", 0.0)?, side: num("side", 0.0)? }
         }
-        other => return Err(fail(what, format!("what follows the cue is {{ pitch = …, volume = …, jitter = … }} or a pitch, not {}", a(other)))),
+        other => return Err(fail(what, format!("what follows the cue is {{ pitch = …, volume = …, jitter = …, side = … }} or a pitch, not {}", a(other)))),
     })
+}
+
+/// Where a sound comes from: from -1, left, to 1, right.
+pub(crate) fn side_of(side: f64) -> f32 {
+    if side.is_nan() { 0.0 } else { side.clamp(-1.0, 1.0) as f32 }
 }
 
 /// Queues a cue for the host, once: rendered (or found rendered), at its pitch with the jitter in it, as loud as
 /// asked but never past full scale. Nothing is queued while the game is muted, and nothing past `MAX_AT_ONCE`.
-fn play(st: &mut State, name: &str, cue: &Rc<Cue>, (pitch, volume, jitter): (f64, f64, f64)) {
+fn play(st: &mut State, name: &str, cue: &Rc<Cue>, How { pitch, volume, jitter, side }: How) {
     let mut pitch = if pitch.is_finite() && pitch > 0.0 { pitch } else { 1.0 };
     let jitter = if jitter.is_finite() { jitter.clamp(0.0, 1.0) } else { 0.0 };
     if jitter > 0.0 {
@@ -283,8 +313,114 @@ fn play(st: &mut State, name: &str, cue: &Rc<Cue>, (pitch, volume, jitter): (f64
     }
     let pcm = st.synth.pcm(cue, pitch);
     st.synth.playing.push((now + pcm.secs(), voices));
-    let volume = if pcm.peak > 0.0 { volume.min(1.0 / pcm.peak as f64) } else { volume };
-    st.ask(SoundEvent::Cue { name: name.to_string(), pcm, volume: volume as f32 });
+    let side = side_of(side);
+    let (l, r) = ears(side as f64);
+    let volume = if pcm.peak > 0.0 { volume.min(1.0 / (pcm.peak as f64 * l.max(r))) } else { volume };
+    st.ask(SoundEvent::Cue { name: name.to_string(), pcm, volume: volume as f32, side });
+}
+
+/// A sound held, as the script has it; None for one that was left out, with which nothing happens.
+struct Handle(Option<u32>);
+
+/// How long a held sound takes to rise, to change and to fall when the script does not say, in seconds.
+const OVER: f64 = 0.1;
+
+/// The voices of a sound that is held: a list of them, or one by itself. With them, what to say of what was left out.
+fn held_voices(t: &Table, what: &str) -> mlua::Result<(Vec<HeldVoice>, Option<String>)> {
+    let one = |t: &Table| {
+        fields(t, &["wave", "freq", "vol", "filter"], what, "a held voice")?;
+        let (wave, freq, vol, filter) = timbre(t, what)?;
+        let filter = filter.filter(|(f, _)| f.is_finite() && *f > 0.0).map(|(f, q)| (held(f, 20.0, FREQ_MAX), held(q, 0.1, 30.0)));
+        Ok::<_, mlua::Error>(HeldVoice { wave, freq: held(freq, 20.0, FREQ_MAX), vol: held(vol, 0.0, 1.0), filter })
+    };
+    let n = t.raw_len();
+    if n == 0 {
+        return if t.is_empty() { Ok((vec![], Some(format!("{what}: a sound without voices makes no sound")))) } else { Ok((vec![one(t)?], None)) };
+    }
+    let mut voices = vec![];
+    for i in 1..=n.min(VOICES_MOST) {
+        match t.raw_get::<Value>(i)? {
+            Value::Table(t) => voices.push(one(&t)?),
+            other => return Err(fail(what, format!("voice {i} is a table, {{ wave = …, freq = … }}, not {}", a(&other)))),
+        }
+    }
+    Ok((voices, (n > VOICES_MOST).then(|| format!("{what}: a held sound has {VOICES_MOST} voices at most; the other {} are left out", n - VOICES_MOST))))
+}
+
+/// What a script says of a held sound, `{ volume = 1, pitch = 1, side = 0, filter = 600, over = 0.1 }`, and how long it
+/// takes.
+fn change(v: &Value, what: &str) -> mlua::Result<(Change, f64)> {
+    let o = match v {
+        Value::Nil => return Ok((Change::default(), OVER)),
+        Value::Table(o) => o,
+        other => return Err(fail(what, format!("it takes {{ volume = …, pitch = …, side = …, filter = …, over = … }}, not {}", a(other)))),
+    };
+    fields(o, &["volume", "pitch", "side", "filter", "over"], what, "a held sound")?;
+    // (a number that is none changes nothing)
+    let num = |key: &str, lo: f64, hi: f64| Ok::<_, mlua::Error>(number(o, key, what)?.filter(|n| !n.is_nan()).map(|n| n.clamp(lo, hi)));
+    let band = filter(o, what)?;
+    let to = Change {
+        volume: num("volume", 0.0, VOLUME_MAX)?,
+        pitch: num("pitch", crate::hold::PITCH_MIN, crate::hold::PITCH_MAX)?,
+        side: num("side", -1.0, 1.0)?,
+        filter: band.map(|b| b.0).filter(|f| !f.is_nan()).map(|f| f.clamp(20.0, FREQ_MAX)),
+        q: band.and_then(|b| b.1).filter(|q| !q.is_nan()).map(|q| q.clamp(0.1, 30.0)),
+    };
+    Ok((to, num("over", 0.0, f64::MAX)?.unwrap_or(OVER)))
+}
+
+impl UserData for Handle {
+    fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
+        m.add_method("set", |lua, h, o: Value| {
+            let (to, over) = change(&o, "a held sound's set")?;
+            if let Some(id) = h.0 {
+                state(lua).borrow().synth.held.lock().set(id, &to, over);
+            }
+            Ok(())
+        });
+        m.add_method("stop", |lua, h, over: Option<f64>| {
+            if let Some(id) = h.0 {
+                state(lua).borrow().synth.held.lock().end(Some(id), over.unwrap_or(OVER));
+            }
+            Ok(())
+        });
+    }
+}
+
+/// `sound.hold(voices, { volume = 1, … })`: holds a sound, also while the game is muted (it is heard once that ends).
+/// Without arguments: ends all that are held.
+fn hold(lua: &Lua, (voices, opts): (Value, Value)) -> mlua::Result<Option<Handle>> {
+    let what = "sound.hold";
+    let st = state(lua);
+    let t = match &voices {
+        Value::Nil => {
+            end_held(&mut st.borrow_mut());
+            return Ok(None);
+        }
+        Value::Table(t) => t,
+        other => return Err(fail(what, format!("a held sound is a list of voices, {{ {{ wave = …, freq = … }}, … }}, not {}", a(other)))),
+    };
+    let (voices, note) = held_voices(t, what)?;
+    let (how, over) = change(&opts, what)?;
+    let mut st = st.borrow_mut();
+    if let Some(n) = note {
+        say(&mut st, n);
+    }
+    if voices.is_empty() {
+        return Ok(Some(Handle(None)));
+    }
+    let held = st.synth.held.clone();
+    let id = held.lock().start(&voices, &how, over);
+    match id {
+        Some(_) => st.ask(SoundEvent::Hold { held }),
+        None => say(&mut st, format!("{what}: {HOLDS_MOST} sounds are held already, and no more fit; one is left out (end one with its stop, or all with sound.hold())")),
+    }
+    Ok(Some(Handle(id)))
+}
+
+/// The sounds held come to their end: the game stopped, or asked for it.
+pub(crate) fn end_held(st: &mut State) {
+    st.synth.held.lock().end(None, OVER);
 }
 
 /// After `sound.volume`, `sound.mute` or `music.volume`: the host is told when the level changed, and the save keeps
@@ -409,6 +545,7 @@ pub(crate) fn install(lua: &Lua, sound: &Table) -> mlua::Result<()> {
             Ok(())
         })?,
     )?;
+    sound.set("hold", lua.create_function(hold)?)?;
     // both give back what was set before, as gfx.layer and its kind do; without an argument they only tell
     sound.set(
         "volume",

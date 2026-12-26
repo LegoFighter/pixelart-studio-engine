@@ -15,13 +15,18 @@ use std::rc::Rc;
 /// up and half as long), its random jitter already in it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SoundEvent {
-    Play { name: String, file: Option<String>, volume: f32, pitch: f32 },
+    /// `side`: where it comes from, -1 left to 1 right (`synth::ears`); 0, the middle, unless the game says otherwise.
+    Play { name: String, file: Option<String>, volume: f32, pitch: f32, side: f32 },
     Loop { name: String, file: Option<String> },
     Stop { name: String },
     /// A cue the game made in code (`sound.synth`, `sound.sfx`), rendered by the runtime (synth.rs): the host plays
-    /// these samples once at `volume`, which never takes them past full scale. `name`: what `sound.sfx` called it,
-    /// "cue" for one described where it is played.
-    Cue { name: String, pcm: Rc<crate::synth::Pcm>, volume: f32 },
+    /// these samples once at `volume`, which never takes them past full scale, from `side` as above. `name`: what
+    /// `sound.sfx` called it, "cue" for one described where it is played.
+    Cue { name: String, pcm: Rc<crate::synth::Pcm>, volume: f32, side: f32 },
+    /// The game holds a sound (`sound.hold`). `held` is the same for all of them: the host keeps it, asks it for samples
+    /// (`Holds::pull`) until there are none, and again from the next such event on, and plays them at the level of
+    /// `Volume`.
+    Hold { held: crate::hold::Held },
     /// How loud everything the game plays is from now on, files and cues alike: 0 to 1 (`sound.volume`; 0 while
     /// `sound.mute(true)` holds). A game that never asks is at 1 and sends none.
     Volume { volume: f32 },
@@ -40,9 +45,9 @@ pub struct Asset {
 #[derive(Clone, Debug)]
 pub struct Sprite {
     /// where in the scripts it was made, last moved, last given an animation (for a marked place: which code it is)
-    pub made: Option<Origin>,
-    pub moved: Option<Origin>,
-    pub played: Option<Origin>,
+    pub made: Option<Rc<Origin>>,
+    pub moved: Option<Rc<Origin>>,
+    pub played: Option<Rc<Origin>>,
     pub asset: String,
     pub name: Option<String>,
     pub anim: String,
@@ -262,7 +267,9 @@ pub struct State {
     pub rules: crate::rules::Rules,
     pub(crate) draws: Draws,
     /// where each of `draws` was asked for, in the same order
-    pub(crate) draw_at: Vec<Option<Origin>>,
+    pub(crate) draw_at: Vec<Option<Rc<Origin>>>,
+    /// the places in the scripts looked up so far
+    pub(crate) places: lua_api::Places,
     /// the game's palette (game.json "palette"), every name resolved to its colour
     pub palette: gfx::Palette,
     /// the images the game made (gfx.art, gfx.canvas, sprite.art) and the pixels they hold together
@@ -593,6 +600,7 @@ impl Runtime {
             rules: src.read(crate::rules::FILE).map(|b| crate::rules::Rules::read(&b)).unwrap_or_default(),
             draws: Draws::default(),
             draw_at: vec![],
+            places: Default::default(),
             palette: gfx::Palette::new(&def.palette),
             images: gfx::Images::default(),
             calling: String::new(),
@@ -649,6 +657,7 @@ impl Runtime {
         let most = {
             let mut st = self.state.borrow_mut();
             st.calling = name.to_string(); // (a function the host calls has no name on Lua's stack)
+            st.places.calling = name.bytes().fold(0u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
             st.most
         };
         guard::grant(&self.lua, most).map_err(lua_api::says)?;
@@ -670,10 +679,10 @@ impl Runtime {
 
     /// Runs the game for `elapsed` seconds of real time, the way pixel-core does: the time (at most
     /// 0.1 s of it) goes into an accumulator, `update(1/60)` runs while that holds a whole step (at most six), then
-    /// `draw()` once if a step ran, and on the very first frame (after `init`) so there is a picture before the first
-    /// step. After each step the host's `input.pressed` and `input.released` are cleared; a frame that runs no step
-    /// leaves them, so a press between two steps (a 144 Hz screen) is never lost. Returns the steps run; while paused
-    /// it runs nothing. A script error stops the game's logic and is kept in `error`.
+    /// `draw()` once if a step ran. The very first frame runs a step however little time passed, so `draw()` never sees
+    /// a game that was set up and not yet updated. After each step the host's `input.pressed` and `input.released` are
+    /// cleared; a frame that runs no step leaves them, so a press between two steps (a 144 Hz screen) is never lost.
+    /// Returns the steps run; while paused it runs nothing. A script error stops the game's logic and is kept in `error`.
     pub fn frame(&mut self, elapsed: f32, input: &mut Input) -> u32 {
         if self.paused {
             return 0;
@@ -695,20 +704,25 @@ impl Runtime {
             input.end_frame();
             steps += 1;
         }
-        if steps == 0 && !self.drawn {
-            // the very first picture comes before any step: the game is set up and drawn as it stands (what is
-            // pressed stays for the first step)
+        if steps == 0 && !self.started {
+            // (the step before the first picture; what is pressed stays for the next one, which the clock asks for)
             let mut still = input.clone();
             still.end_frame();
-            self.begin(&still);
-            if self.error.is_none() {
-                self.start_once();
-            }
+            self.update_step(STEP, &still);
+            steps = 1;
         }
         if steps > 0 || !self.drawn {
             self.draw_step();
         }
         steps
+    }
+
+    /// `init()` and the picture it leaves, before any step: for a tool that holds a game against another one whose first
+    /// picture is that. The players and the editor do not show it (`frame`).
+    pub fn set_up(&mut self, input: &Input) {
+        self.begin(input);
+        self.start_once();
+        self.draw_step();
     }
 
     /// One step of `dt` and a picture: init the first time, update(dt), the camera, the animations, draw(). For tests
@@ -788,6 +802,9 @@ impl Runtime {
                 s.t += dt;
             }
         }
+        if self.error.is_some() {
+            crate::lua_sound::end_held(&mut st);
+        }
         if let Some(id) = st.camera.follow {
             if let Some((x, y)) = st.sprite(id).map(|s| (s.x, s.y)) {
                 st.camera.x = x;
@@ -816,6 +833,7 @@ impl Runtime {
         if self.error.is_none() {
             if let Err(e) = self.call("draw", None) {
                 self.error = Some(e);
+                crate::lua_sound::end_held(&mut self.state.borrow_mut());
             }
         }
         self.drawn = true;
@@ -911,7 +929,7 @@ impl Runtime {
         for i in hit {
             if let Some(Some(o)) = st.draw_at.get(i) {
                 if !out.contains(o) {
-                    out.push(o.clone());
+                    out.push(Origin::clone(o));
                 }
             }
         }

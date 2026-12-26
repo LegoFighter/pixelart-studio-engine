@@ -145,7 +145,8 @@ function draw() end      -- once after the updates of each picture: everything c
 The runtime keeps a fixed 60 Hz. However fast the screen is, `update` runs 60 times a second with `dt = 1/60`;
 after a stall up to 6 steps catch up (no more than 0.1 s of lost time is made up). `draw` runs once after the steps
 of a picture; a picture without a step (a 144 Hz screen shows more pictures than there are steps) shows what was
-drawn before. So a game may count in frames or in `dt`: both are exact, and it plays the same on every machine.
+drawn before. The very first picture comes after `init` and one `update`, on every screen, so `draw` may count on what
+`update` sets. So a game may count in frames or in `dt`: both are exact, and it plays the same on every machine.
 
 All three are optional. Sprites draw themselves; `draw` is for what code draws (shapes, text, images, light).
 **Draw on the screen in `draw()`**: the screen's draws are cleared right before each `draw()`, so screen draws made in
@@ -402,10 +403,56 @@ gfx.draw(ship, x, y, { scale = 2, angle = 30, anchor = "center", outline = "obsD
   give the same image without making it again, so `gfx.art` may stand in `draw()`.
 - `gfx.canvas(w, h)`: a transparent image to draw into with `gfx.target`. All images of a game together hold at most
   16 million pixels; past that, `gfx.canvas` stops with an error that says so.
+- `gfx.forget()`: an image nobody holds any more is freed when Lua's garbage collector comes by, but the Engine still
+  keeps the art of `gfx.art` in case it is asked for again. This forgets such art and gives back how many pixels all
+  images of the game hold now, of the 16 million. An image the game still holds is never touched. `gfx.art` and
+  `gfx.canvas` do it by themselves when there is no room left, and then run the whole collector if that is not enough,
+  which can take 5 to 10 ms; a game that makes pictures all the time runs `collectgarbage("step")` and this now and
+  then instead.
 - `gfx.draw(img, x, y, opts)`: `flip`, `flipy`, `scale` (default 1; may have fractions), `sx`, `sy` (default 1),
   `angle` (degrees clockwise), `anchor` (`{ax, ay}` in the image's pixels, default `{0, 0}` the top left; `"center"`
   the middle), `outline` (a colour), `tint` (every pixel that shows in this colour), `alpha` (0 to 1). Every pixel is
   taken from the nearest pixel of the image: never a blur, never a colour the image does not have (but by alpha).
+
+### Many at once (`gfx.many`, `gfx.lines`, `gfx.polys`)
+
+A meadow of 2,000 blades, rain, sparks, the rows of a road: past a few hundred small things a frame, the calls cost more
+than the pixels. These three take all of them out of one flat list of numbers in one call, and give exactly the pixels
+the single calls would, in the list's order, wherever a draw goes (the world, a layer, a canvas, any blend).
+
+```lua
+local blades = { gfx.art({ "g", "g", "g" }, { g = "#5d8f3a" }), gfx.art({ ".g", "g.", "g." }, { g = "#7bb04a" }) }
+local meadow = {}                                     -- one list, made once and written over every frame
+function draw()
+  gfx.world(true)
+  for i = 0, 1999 do
+    local at, x = i * 3, i * 7 % 640
+    meadow[at + 1], meadow[at + 2] = x, 100 + i // 8
+    meadow[at + 3] = math.sin(game.time * 2 + x / 40) > 0.3 and 2 or 1   -- which of the images
+  end
+  gfx.many(blades, meadow, 2000)
+end
+```
+
+- `gfx.many(images, list, n, what)`: `images` is an image or a list of up to 65,535. `list` has the numbers of the
+  first picture, then those of the second and so on; `n` says how many pictures (left out: all the list has). A
+  picture's numbers are `x, y, frame`, where `frame` is which of the images (1 the first; 0 draws nothing; a fraction is
+  rounded down). `what` is `4` where a fourth says how it is mirrored (`flip`: 0 not, 1 left to right, 2 upside down, 3
+  both), `2` where there are only `x, y`, or a table that names the numbers, with what holds for all of them beside
+  it, as in `gfx.draw`'s options:
+  `gfx.many(blades, meadow, 2000, { "x", "y", "frame", "flip", anchor = { 0, 2 }, tint = "#203020" })`.
+  The names are `x`, `y`, `frame`, `flip`, `sx`, `sy`, `angle`, `alpha`, `row` and `"_"` for a number of your own.
+  `from = 501` begins with the 501st picture of the list.
+- `row` draws that one row of the image (0 the top one) and nothing else of it, so a road in perspective is one picture
+  of the road and a list of its rows, each squeezed as its distance wants:
+  `gfx.many(road, rows, 400, { "x", "y", "row", "sx", anchor = { road.w // 2, 0 } })`.
+- `gfx.lines(list, n, c, w)`: `x1, y1, x2, y2` each. `c` is their colour, or a list of colours; then a fifth number
+  says which (0 draws nothing).
+- `gfx.polys(list, n, c, corners)`: filled, `x1, y1, x2, y2, x3, y3` each, or with 4 `corners` four pairs, up to 16;
+  with a list of colours one more number says which.
+
+A number missing or no number is an error with its line; an image or a colour there is none of is left out, with one
+line in the log.
 
 ### A world seen from a corner (`gfx.depth`)
 
@@ -505,6 +552,10 @@ A full-screen gradient, three glows, 200 shapes and 100 sprites take well under 
 pixel is for drawing into a canvas once (in `init`, or when the backdrop changes), never every frame: draw the
 canvas each frame instead.
 
+On a desktop computer one `gfx.draw` costs about 0.1 µs, with an options table 0.4 µs, and one picture of `gfx.many`
+0.01 µs; the pixels come on top and cost the same. Writing three numbers into the list costs about 0.05 µs, so what does
+not move is written once.
+
 ## Saves
 
 ```lua
@@ -531,14 +582,15 @@ none, and a game that has any cannot be posted.
 Songs made in code are the next part, "Music". A game that has sound files plays them by name:
 
 ```lua
-sound.play("hit", 0.8, { pitch = 1, jitter = 0.06 })  -- volume 0 to 1 (default 1); the third may be a pitch alone
+sound.play("hit", 0.8, { pitch = 1, jitter = 0.06, side = -0.5 })  -- volume 0 to 1 (default 1); the third may be a pitch alone
 sound.loop("music")
 sound.stop("music")
 ```
 
 The names are those of game.json's `sounds`. `pitch` (0.25 to 4, default 1) is the speed it plays at: 2 an octave
 higher and half as long. `jitter` (0 to 1) moves the pitch at random by up to that fraction each time (0.06: up to 6 %
-up or down), so a sound heard often never sounds the same twice.
+up or down), so a sound heard often never sounds the same twice. `side` says where it comes from: -1 left, 0 the
+middle (the default), 1 right (a file in stereo is mixed to one sound first). It is as loud from every side.
 
 **Sounds made in code.** The Engine has a small synthesizer, the one our own pixel games make all their sounds with.
 A cue is a few voices; each voice is an oscillator or a burst of noise with a pitch, a length and a loudness that
@@ -549,6 +601,7 @@ the runtime renders the samples itself (44.1 kHz, mono).
 sound.sfx("jump")                                   -- one of the sixteen built-in effects
 sound.sfx("pickup", 1.2)                            -- at a pitch: every frequency times 1.2, the length as it is
 sound.sfx("hit", { pitch = 0.9, volume = 2, jitter = 0.06 })
+sound.sfx("hit", { side = (x - camera.x) / (game.width / 2) })  -- from where it is on the screen
 
 sound.synth({                                       -- a cue described right where it sounds
   { wave = "triangle", freq = 920, to = 1380, dur = 0.05, vol = 0.075 },
@@ -580,8 +633,8 @@ A voice is complete with a `dur` and, for a tone, a `freq`; everything else has 
 
 What follows the cue or the name says how it is played. `pitch` (0.4 to 2.4, default 1) multiplies every frequency of
 the cue, its filters' too, and leaves its length alone. `volume` (0 to 8, default 1) turns it up or down; no cue gets
-louder than full scale, since one that would clip is turned down as a whole. `jitter` is the one of `sound.play`. A
-number in place of the table is the pitch.
+louder than full scale, since one that would clip is turned down as a whole. `jitter` and `side` are those of
+`sound.play`. A number in place of the table is the pitch.
 
 The sixteen built-in effects are those of our own pixel games, with their numbers (wave and pitch, length, `vol`).
 Each is written with `sound.define` just like `"zap"` above, so a game that defines one of these names anew has its
@@ -605,6 +658,36 @@ own from then on:
 | `alarm` | sawtooth 440 → 320 Hz, 0.1 s, 0.055; sawtooth 320 → 220 Hz, 0.12 s, 0.055, after 0.1 s |
 | `win` | triangle 523.25 Hz, 0.18 s, 0.08; triangle 659.25 Hz, 0.18 s, 0.08, after 0.085 s; triangle 783.99 Hz, 0.18 s, 0.08, after 0.17 s; triangle 1046.5 Hz, 0.18 s, 0.08, after 0.255 s |
 | `lose` | sawtooth 330 Hz, 0.18 s, 0.045; sawtooth 293.66 Hz, 0.18 s, 0.045, after 0.095 s; sawtooth 246.94 Hz, 0.18 s, 0.045, after 0.19 s; sawtooth 196 Hz, 0.18 s, 0.045, after 0.285 s |
+
+**Sounds that are held.** Wind, rain, an engine, a hum: `sound.hold` begins a sound without a length, and gives back
+what the game moves it with while it sounds.
+
+```lua
+function init()
+  wind = sound.hold({
+    { wave = "noise", filter = { freq = 600, q = 0.8 }, vol = 0.05 },
+    { wave = "sine", freq = 90, vol = 0.02 },
+  }, { volume = 0 })                                    -- it is there, and silent
+end
+function update(dt)
+  local gust = 0.5 + 0.5 * math.sin(game.time * 0.8) * math.sin(game.time * 0.31)  -- 0 to 1, slowly up and down
+  wind:set{ volume = gust, filter = 400 + 900 * gust, side = math.sin(game.time * 0.2), over = 0.2 }
+end
+-- wind:stop(1.5)                                       -- it fades within 1.5 seconds and is over
+```
+
+- A voice has `wave`, `freq`, `vol` and `filter`, as a cue's; it has no `dur`. One voice may stand without the list.
+- `wind:set{ volume, pitch, side, filter, over }` moves what it names and leaves the rest; `sound.hold` takes the same
+  as what it begins with. Everything glides there within `over` seconds (default 0.1, at least 0.01), so it may be
+  called in every step without a click. `volume` 0 to 8 (default 1) and `side` as for a cue. `pitch` (1/8 to 8,
+  default 1) multiplies every pitch and band of it. `filter` is the middle in Hz of its first voice's band that has
+  one, or `{ freq = …, q = … }`; the other bands keep their distance to it.
+- `wind:stop(seconds)` fades it out (default 0.1). `sound.hold()` without anything ends all that are held.
+- A held sound goes on until it is ended, also when the variable is gone: end it when its place in the game is left, or
+  hold it once in `init` and turn its `volume` down to 0, where it costs nothing. It stands still while the game is
+  paused, and ends by itself when the game stops, quits or starts anew.
+- At most 8 sounds are held at a time (those that fade out no longer count), with 4 voices each. What goes past that is
+  left out with one line in the log; `set` and `stop` of a sound that was left out do nothing.
 
 ```lua
 sound.volume(0.6)               -- all the game's sound, files and cues alike: 0 to 1; returns what it was before
@@ -943,6 +1026,187 @@ function draw()
   end
 end
 ```
+
+## A small engine for pixel games (`pixelcore`)
+
+`require("pixelcore")` is the small engine our own pixel games were written on, for games of that kind: a picture of
+384 × 216 pixels, drawn anew by plain calls, 60 steps a second, everything in code and no asset at all. It is a tool
+beside `gfx`, not in its place: take it when a game shall look and feel like those games, or when you read one of them and
+want to write the next. A whole game, to copy and to change:
+
+```lua
+-- Spark Catcher: a cart catches the sparks that fall from a night sky and stays clear of the hail.
+local pc = require("pixelcore")
+local PAL = pc.makePalette({ night = "#141833", dusk = "#3a2f66", glow = "#f2875c", spark = "#ffe27a", hail = "#9fc7ff",
+  cart = "#c8563c", dark = "#2a1626", steel = "#8a93b5", white = "#ffffff" })
+local CART = { "s..........s", "ss........ss", "kcccccccccck", "kcwccccccwck", ".kcccccccck.", "..ks....sk.." }
+local INKS = { k = PAL.dark, c = PAL.cart, s = PAL.steel, w = PAL.white }
+local juice, rng = pc.Juice.new(), pc.makeRng(7)
+local st, best, sky
+
+local function start()
+  st = { x = 186, speed = 0, things = {}, wait = 0, score = 0, lives = 3, time = 0 }
+  juice:clear()
+end
+
+local function caught(t, audio)
+  if t.hail then
+    st.lives = st.lives - 1
+    juice:shake(0.7) juice:freeze(5) juice:burst(t.x, 186, 18, PAL.hail)
+    audio:play(st.lives == 0 and "lose" or "hit")
+    if st.lives == 0 then best = pc.saveBest("spark-catcher", st.score) end
+  else
+    st.score = st.score + 10
+    juice:burst(t.x, 186, 10, PAL.spark, { gravity = -40 }) juice:popup(t.x, 178, "+10", PAL.spark)
+    audio:play("pickup", 1 + st.score / 600)
+  end
+end
+
+local function step(dt, input, audio)
+  if juice:step(dt) then return end                 -- a hit holds the game still for a moment
+  if st.lives == 0 then
+    if input.aPressed or input.pointer.justPressed then start() end
+    return
+  end
+  st.time, st.wait = st.time + dt, st.wait - dt
+  st.speed = (st.speed + ((input.right and 45 or 0) - (input.left and 45 or 0))) * 0.88
+  st.x = math.max(8, math.min(364, st.x + st.speed * dt))
+  if st.wait <= 0 then
+    st.wait = math.max(0.28, 0.9 - st.time * 0.01)
+    st.things[#st.things + 1] = { x = 14 + rng() * 356, y = -6, hail = rng() < 0.35, fall = 60 + rng() * 40 + st.time }
+  end
+  for i = #st.things, 1, -1 do
+    local t = st.things[i]
+    t.y = t.y + t.fall * dt
+    local inCart = t.y > 184 and t.y < 194 and math.abs(t.x - st.x - 6) < 10
+    if inCart or t.y > 206 then table.remove(st.things, i) end
+    if inCart then caught(t, audio) end
+  end
+end
+
+local function draw(s)
+  s.data:set(sky)                                   -- the sky was drawn once; this puts it back
+  s:setOffset(juice.shakeX, juice.shakeY)
+  for _, t in ipairs(st.things) do
+    s:glow(t.x, t.y, 12, t.hail and PAL.hail or PAL.spark, 0.5)
+    s:circle(t.x, t.y, 2, t.hail and PAL.hail or PAL.white)
+  end
+  s:sprite(CART, INKS, st.x, 188, { outline = PAL.dark })
+  juice:draw(s)
+  s:setOffset(0, 0)
+  s:drawText(pc.padStart(st.score, 4, "0"), 6, 6, PAL.white, { shadow = PAL.dark })
+  s:drawTiny("BEST " .. best .. "   LIVES " .. st.lives, 378, 7, PAL.steel, "right")
+  if st.lives == 0 then s:drawText("SPACE TO TRY AGAIN", 192, 96, PAL.white, { align = "center", shadow = PAL.dark }) end
+end
+
+function init()
+  best = pc.loadBest("spark-catcher")
+  local s = pc.surface()
+  s:ditherGradV(0, 0, 384, 200, { PAL.night, PAL.dusk, PAL.glow })
+  s:rect(0, 194, 384, 22, PAL.dark)
+  for i = 0, 60 do s:px(pc.hash2d(i, 1) * 384, pc.hash2d(i, 2) * 110, PAL.white) end
+  sky = s:cloneData()
+  start()
+  pc.shell{ slug = "spark-catcher", title = "Spark Catcher", onStep = step, onDraw = draw, onRestart = start,
+    controls = { { keys = { "A / D", "LEFT / RIGHT" }, label = "Drive the cart" }, { keys = { "R" }, label = "Start again" } } }
+end
+```
+
+Its game.json needs no more than `{ "name": "Spark Catcher", "width": 384, "height": 216, "scale": 3 }`.
+
+**The shell.** `pc.shell{ … }`, called once from `init()`, runs the game: it makes the surface, defines `update` and `draw`
+itself (a game with a shell has none of its own) and calls `onStep(dt, input, audio)` sixty times a second (`dt` is
+always 1/60), `onDraw(surface, lang)` for every picture and `onRestart()` when the player presses R. H or ? shows the
+card of controls (`title`, and `controls`: a list of `{ keys = { … }, label = "…" }`, or `label = { en = …, de = … }`), M
+turns the sound off. `width` and `height` where the picture is not 384 × 216. What the player does is in `input`:
+
+| | |
+|---|---|
+| `input.left`, `right`, `up`, `down` | held: the arrows or W, A, S, D |
+| `input.a`, `input.b` | held: Space, Z, J or Enter; X, K or Shift. On a touch screen its two buttons |
+| `input.aPressed`, `input.bPressed` | went down since the last step |
+| `input.held:has("KeyE")`, `input.pressed`, `input.released` | any key, by a browser's names: `KeyA`, `Digit1`, `Space`, `ArrowUp`, `ShiftLeft` |
+| `input.pointer` | `x`, `y` in whole pixels, `inside`, `down`, `justPressed`, `justReleased`, `rightPressed`, `rightDown` |
+| `input.touch` | true once the player has used a finger |
+
+A game played with the pointer alone says `"touch": "tap"` in game.json.
+
+**The surface.** What is drawn stays until something is drawn over it, so most games begin a picture with the whole sky.
+Places may be fractions, and each is rounded to the nearest pixel (`gfx` rounds down). A colour is a list of four numbers,
+0 to 255: `pc.hex("#rrggbb")`, `{ 255, 200, 90, 128 }` (the fourth is how much covers), never a text.
+
+```lua
+s:clear(c)                             s:px(x, y, c)
+s:rect(x, y, w, h, c)                  s:blendPx(x, y, c, alpha)       -- so much of it, 0 to 1
+s:rectBlend(x, y, w, h, c, alpha)      s:addPx(x, y, c, strength)      -- light: added to what is there
+s:frame(x, y, w, h, c)                 s:line(x0, y0, x1, y1, c)
+s:panel(x, y, w, h, fill, border, highlight)
+s:circle(cx, cy, r, c)                 s:ring(cx, cy, r, c, dash, phase)
+s:glow(cx, cy, r, c, intensity)        -- a soft light in dithered steps
+s:ditherGradV(x, y, w, h, { top, …, bottom })
+s:ditherRect(x, y, w, h, c1, c2, ratio)
+s:sprite(rows, palette, x, y, { flipX, flipY, scale, flash, outline, alpha })
+s:drawText(text, x, y, c, { align = "center", shadow = c, scale = 2 })   -- 5 × 7 letters, 6 apart
+s:drawTiny(text, x, y, c, "right")     -- 3 × 5 letters, 4 apart
+s:measureText(text, scale)             s:setOffset(dx, dy)             -- moves all that follows: a shake
+```
+
+A sprite is a list of rows, one character a pixel, `.` and a space see-through, and `palette` a table from character to
+colour. For what never moves: `local other = pc.surface(w, h)`, draw into it once, keep `other:cloneData()` and put it
+back with `s.data:set(kept)`, as the sky above; `s.data:set(kept, at, from, to)` takes the bytes `from` up to `to` alone (four
+a pixel, row after row, counted from 0) and puts them down at `at`. `gfx.draw(other:image(), x, y)` shows a surface through `gfx`, and what
+`gfx` draws in a `draw()` of your own lies over it.
+
+**Colours, noise, numbers.** `pc.makePalette{ name = "#rrggbb" }`, `pc.mixColor(a, b, t)`. `pc.makeRng(seed)` gives a function
+that gives a number from 0 to 1, the same ones for the same seed; `pc.hash2d(x, y, seed)` a fixed number for a place.
+`pc.round` (a half goes up), `pc.trunc`, `pc.sign`, `pc.hypot`, `pc.sin`, `pc.cos`, `pc.atan2`, `pc.exp`, `pc.pow` and their
+kin are the same to the last bit on every machine. `pc.str(7.0)` is `"7"`, `pc.fixed(x, 1)` one digit after the point,
+`pc.padStart(score, 6, "0")` leading zeros.
+
+**Juice.** `local juice = pc.Juice.new()`; every step begins with `if juice:step(dt) then return end`, which is true while a
+hit holds the game still. `juice:shake(0.6)` (up to 1, with `s:setOffset(juice.shakeX, juice.shakeY)` before the world is
+drawn), `juice:freeze(steps)`, `juice:burst(x, y, count, colour, { speed, gravity, life, size, angle, spread })`,
+`juice:popup(x, y, text, colour)`, `juice:draw(s)`, `juice:clear()`.
+
+**Sound.** `audio` comes with every step: `audio:play("pickup", pitch)` with one of the sixteen effects (see "Sound"),
+`audio:tone(freq, secs, wave, volume, slideTo, delay)` one voice, `audio:noise(secs, volume, freq, delay)` a burst of noise.
+**Best score.** `pc.loadBest(slug)` and `pc.saveBest(slug, score)`, from `init()` on.
+
+**Lists and sets.** `pc.map`, `filter`, `find`, `findIndex`, `some`, `every`, `reduce`, `forEach`, `sort` (equal things keep
+their order), `reverse`, `slice`, `splice`, `clear`, `includes`, `indexOf`, `concat`, `fill(n, value)` (a new list; `value` may be
+a function of the place), `merge(a, b)` (a new table with everything of both), `replace(old, new)` (the same table, filled
+anew), `split(text, mark)`, `default(value, other)` (`other` only for nil, not for false), and `pc.Set` and `pc.Map`, which remember the order their things
+came in (`:has`, `:add` or `:get` and `:set`, `:delete`, `.size`, `for k, v in m:each() do`). A place in a list is counted from
+0 in what they take and give, as in the games they come from; Lua's own lists begin at 1.
+
+**Speed.** One call of the surface takes a tenth of a microsecond and the pixels it covers; a picture of five thousand calls
+is no trouble. A Lua loop over every pixel is for what is drawn once and kept.
+
+**Dot by dot.** Light on water, a beam of light through dust, a floor with its grain: what is worked out anew for every dot of
+every picture goes through `pc.all(first, last, function(x) … end)`. It calls the function for every whole number from
+`first` to `last`, as a `for` loop would, and works a whole row of turns out side by side, which is several times as fast:
+
+```lua
+for y = 100, 215 do
+  local far = (y - 100) / 116                            -- the same for the whole row: before the call
+  pc.all(0, 383, function(x)
+    local d = pc.hypot(x - lamp.x, (y - lamp.y) * 2)
+    local wave = pc.sin(x * 0.08 + y * 0.3 + st.time * 2)
+    local light = 1 - d / 120 + wave * 0.12
+    if light < pc.hash2d(x & 3, y & 3) then return end   -- `return` is what `continue` is elsewhere
+    s:px(x, y, light > 0.8 and PAL.spark or pc.mixColor(PAL.dusk, PAL.glow, far))
+  end)
+end
+```
+
+The turns must not build on each other: none reads what another wrote, and each draws dots of its own (`s:px`, `blendPx`,
+`addPx`, `rect`, `rectBlend`, or `s.data`), or writes a place of its own in a list of numbers. The function may use
+numbers, colours, tables, lists with `ipairs`, other functions, inner loops and `break` as always. Some things only a plain
+loop can do: count in a variable from outside, let a list grow, put texts together, draw circles or sprites. A function
+with one of those in it runs as such a loop, with the same picture, only no faster; so nothing has to be learnt by heart, and
+if a call brings nothing, one of these is the reason. What grows from dot to dot (`v = v + step`) comes out of a list instead:
+`pc.sums(from, step, n)` gives `{ from, from + step, … }`, n numbers. A fourth argument is the step of the loop:
+`pc.all(0, 383, f, 2)`.
 
 ## The book of examples
 

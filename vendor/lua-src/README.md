@@ -11,6 +11,9 @@ copy counts only where a program can go round. What does not end passes one of t
 **What we changed** (each place is marked `ENGINE`):
 
 - `lua.h`, `lapi.c`: `lua_setbudget`, `lua_getbudget`, `lua_atspent`. `lua.h` says what they do.
+- `lua.h`, `lapi.c`, beside the budget: `lua_whereabouts` (the place a script is at as a number, so the runtime looks
+  each place up once), `lua_listnumbers` (many numbers of a list at once, for `gfx.many` and its kind),
+  `lua_swapnumber` (one number of a list for another, for `pixelcore.all`) and `lua_protoof` (the code of a function, by which `pixelcore.all` knows it again).
 - `lstate.h`, `lstate.c`: the budget and the function to call when it is spent, in the state all coroutines share. A new
   state has more than can be spent, so a Lua nobody gives a budget runs as ever. `lua_newthread` takes 100.
 - `lgc.c`: a new object takes 1 (making tables and texts is what costs time in a small loop that makes them).

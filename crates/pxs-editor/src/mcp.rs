@@ -1286,6 +1286,7 @@ fn shot(src: MemSource, o: &Shot) -> Result<Vec<Out>, String> {
                 SoundEvent::Loop { name, .. } => *sounds.entry(format!("{name} (looped)")).or_default() += 1,
                 // (made in code: sound.sfx by its name, sound.synth as "cue")
                 SoundEvent::Cue { name, .. } => *sounds.entry(format!("{name} (synth)")).or_default() += 1,
+                SoundEvent::Hold { .. } => *sounds.entry("a sound held (sound.hold)".into()).or_default() += 1,
                 _ => {}
             }
         }
@@ -2706,7 +2707,7 @@ mod tests {
 
         let sound = guide("sound");
         assert!(sound.starts_with("## Sound") && !sound.contains("## Models"), "{sound}");
-        for call in ["sound.play(", "sound.loop(", "sound.stop(", "sound.synth(", "sound.define(", "sound.sfx(", "sound.volume(", "sound.mute("] {
+        for call in ["sound.play(", "sound.loop(", "sound.stop(", "sound.synth(", "sound.define(", "sound.sfx(", "sound.hold(", "sound.volume(", "sound.mute("] {
             assert!(sound.contains(call), "the guide's part on sound does not show {call}");
         }
         for (name, _) in pxs_runtime::built_in_sounds() {

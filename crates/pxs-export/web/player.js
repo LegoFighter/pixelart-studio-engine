@@ -5,7 +5,8 @@
 // asks for with Web Audio, pauses when the page is hidden or loses the focus, and keeps the save. The sounds are the
 // game's own files (game.json "sounds"), or cues the game makes in code (sound.synth, sound.sfx): those the runtime
 // renders itself, so they are the same samples here as in the desktop player, and this file only plays them. The music
-// a game makes in code (music.play) comes from the runtime too, a quarter of a second ahead of what is heard.
+// a game makes in code (music.play) and the sounds it holds (sound.hold) come from the runtime too, a quarter and a tenth
+// of a second ahead of what is heard.
 //
 // The page may run in a sandboxed frame (pixelart.studio plays a posted game so: <iframe sandbox="allow-scripts
 // allow-pointer-lock">), where touching localStorage throws. Every use of the storage is in try/catch; the save and
@@ -179,24 +180,44 @@ export async function start(root) {
   // cues the game made in code, by the runtime's number for them: the samples are fetched from the runtime once and
   // kept as a buffer (the last 64 used), so a cue played often costs nothing after the first time
   const cues = new Map();
+  const samples = (s) => {
+    const p = M._pxs_cue(s.cue);
+    return p && s.samples ? new Float32Array(M.HEAPU8.buffer, p, s.samples).slice() : null;
+  };
   function cue(s) {
     let b = cues.get(s.cue);
     if (b) {
       cues.delete(s.cue);
     } else {
-      const p = M._pxs_cue(s.cue);
-      if (!p || !s.samples) return;
+      const data = s.data || samples(s);
+      if (!data) return;
       b = audio.createBuffer(1, s.samples, s.rate);
-      b.getChannelData(0).set(new Float32Array(M.HEAPU8.buffer, p, s.samples));
+      b.getChannelData(0).set(data);
     }
     cues.set(s.cue, b);
     if (cues.size > 64) cues.delete(cues.keys().next().value);
     const src = audio.createBufferSource();
+    src.buffer = b;
+    out(src, s);
+    src.start();
+  }
+  // a sound goes out as loud as the game says; one from a side as loud in each ear as the runtime says (left, right),
+  // mixed to one channel first
+  function out(src, s) {
     const gain = audio.createGain();
     gain.gain.value = s.volume ?? 1;
-    src.buffer = b;
-    src.connect(gain).connect(mix);
-    src.start();
+    src.connect(gain);
+    if (s.left === undefined) return void gain.connect(mix);
+    gain.channelCount = 1;
+    gain.channelCountMode = "explicit";
+    const ears = audio.createChannelMerger(2);
+    for (const [i, loud] of [s.left, s.right].entries()) {
+      const ear = audio.createGain();
+      ear.gain.value = loud;
+      gain.connect(ear);
+      ear.connect(ears, 0, i);
+    }
+    ears.connect(mix);
   }
   // the music made in code: the runtime makes its samples when they are asked for; each piece starts on the sample
   // the one before ends on, and enough of them wait that a picture that takes long tears no hole into the music
@@ -223,12 +244,83 @@ export async function start(root) {
     }
     M._pxs_music(0, left()); // (none: only how much waits, so music.now() says what is heard)
   }
-  // (what a game starts or stops before the first click, its music in init, waits for the sound to begin)
+  // the sounds a game holds (sound.hold): pieces as with the music, but fewer of them wait, so what the game does to a
+  // sound is heard soon. What was given falls to silence at its end, and with each new piece that fall moves on; so when
+  // a picture takes longer than what waited, there is a gap and no click, and from then on more waits.
+  const BIT = 1024, FALL = 0.01, LATE = 0.02;
+  let holding = false, lasting = null;
+  const loudness = () => (muted || paused ? 0 : level);
+  function hold() {
+    if (!holding || !audio) return;
+    const now = audio.currentTime;
+    if (!lasting) {
+      lasting = { edge: audio.createGain(), loud: audio.createGain(), pieces: new Set(), upto: 0, fall: 0, lead: 0.1, fed: false };
+      lasting.edge.gain.value = 0;
+      lasting.loud.gain.value = loudness();
+      lasting.edge.connect(lasting.loud);
+      lasting.loud.connect(audio.destination);
+    }
+    const h = lasting, late = h.fall - LATE < now;
+    if (late && h.fed) h.lead = Math.min(0.3, h.lead * 1.5);
+    const from = late ? Math.max(h.upto, Math.ceil((now + LATE) * TUNE)) : h.upto;
+    let upto = from;
+    while (upto < (now + h.lead) * TUNE) {
+      const p = M._pxs_held(BIT);
+      if (!p) {
+        holding = false;
+        break;
+      }
+      const both = new Float32Array(M.HEAPU8.buffer, p, 2 * BIT);
+      const b = audio.createBuffer(2, BIT, TUNE);
+      b.getChannelData(0).set(both.subarray(0, BIT));
+      b.getChannelData(1).set(both.subarray(BIT));
+      const src = audio.createBufferSource();
+      src.buffer = b;
+      src.connect(h.edge);
+      src.start(upto / TUNE);
+      src.onended = () => h.pieces.delete(src);
+      h.pieces.add(src);
+      upto += BIT;
+    }
+    h.fed = holding;
+    if (upto === from) return;
+    const g = h.edge.gain;
+    if (late) {
+      g.setValueAtTime(0, from / TUNE);
+      g.linearRampToValueAtTime(1, from / TUNE + FALL);
+    } else {
+      g.cancelScheduledValues(h.fall);
+    }
+    h.upto = upto;
+    h.fall = upto / TUNE - FALL;
+    g.setValueAtTime(1, h.fall);
+    g.linearRampToValueAtTime(0, upto / TUNE);
+  }
+  // how loud they are, within a moment and without a click
+  function turn(to) {
+    if (!lasting) return;
+    const g = lasting.loud.gain, now = audio.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(to, now + 0.025);
+  }
+  const hush = () => {
+    turn(0);
+    if (lasting) for (const p of lasting.pieces) p.stop(audio.currentTime + 0.03);
+    lasting = null;
+    holding = false;
+  };
+  // (what a game asks for before the first click, in init and its first step, waits for the sound to begin)
   const early = [];
   async function sound(s) {
     if (s.level !== undefined) {
       level = s.level;
       if (mix) mix.gain.value = level;
+      turn(loudness());
+      return;
+    }
+    if (s.hold !== undefined) {
+      holding = true;
       return;
     }
     if (s.music !== undefined) {
@@ -236,7 +328,8 @@ export async function start(root) {
       return;
     }
     if (!audio) {
-      if (s.loop !== undefined || s.stop !== undefined) early.push(s);
+      if (s.cue !== undefined) s.data = samples(s);
+      early.push(s);
       return;
     }
     // (at once, before anything is awaited: the samples are the runtime's only until it is asked the next time)
@@ -257,12 +350,10 @@ export async function start(root) {
     // (a loop stopped while it was still being decoded stays stopped)
     if (!b || (s.loop !== undefined && (!wanted.has(s.loop) || loops.has(s.loop)))) return;
     const src = audio.createBufferSource();
-    const gain = audio.createGain();
-    gain.gain.value = s.volume ?? 1;
     src.buffer = b;
     // (the pitch the game asked for, its jitter in it: faster is higher)
     src.playbackRate.value = s.pitch ?? 1;
-    src.connect(gain).connect(mix);
+    out(src, s);
     if (s.loop !== undefined) {
       src.loop = true;
       loops.set(s.loop, src);
@@ -278,12 +369,13 @@ export async function start(root) {
     pieces.clear();
     tune = false;
     upto = 0;
+    hush();
   };
   const syncMute = () => {
     muteBtn.setAttribute("aria-pressed", String(muted));
     if (master) master.gain.value = muted ? 0 : 1;
+    turn(loudness());
   };
-  syncMute();
 
   const send = (name, down) => give((p, n) => M._pxs_key(p, n, down ? 1 : 0), name);
   // a button that is no key, by its name: "mouse:right", "touch:b"
@@ -291,12 +383,24 @@ export async function start(root) {
 
   // running: after the first click; paused: the page was hidden or lost the focus; stopped: the game quit
   let running = false, paused = false, stopped = false, last = 0, raf = 0;
+  syncMute();
+  // the sound stands still; what is held falls to silence first
+  const still = () => {
+    const rest = () => paused && audio.suspend().catch(() => {});
+    if (!lasting || audio.state !== "running") return rest();
+    turn(0);
+    const wait = audio.createBufferSource();
+    wait.buffer = audio.createBuffer(1, Math.ceil(TUNE * 0.03), TUNE);
+    wait.connect(mix);
+    wait.onended = rest;
+    wait.start();
+  };
   const pause = () => {
     if (!running || paused || stopped) return;
     paused = true;
     M._pxs_pause(1);
     resetTouch();
-    audio?.suspend().catch(() => {});
+    if (audio) still();
     picture(M._pxs_frame());
     resume.hidden = false;
     keepSave();
@@ -306,6 +410,7 @@ export async function start(root) {
     paused = false;
     M._pxs_pause(0);
     audio?.resume().catch(() => {});
+    turn(loudness());
     resume.hidden = true;
     last = performance.now();
     canvas.focus({ preventScroll: true });
@@ -342,8 +447,10 @@ export async function start(root) {
     last = now;
     const { quit } = handle();
     music();
+    hold();
     if (quit) {
       stopped = true;
+      hush();
       cancelAnimationFrame(raf);
       keepSave();
     }

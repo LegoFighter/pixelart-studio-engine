@@ -29,21 +29,51 @@ end
 fn frames_run_whole_steps_of_a_sixtieth() {
     let mut rt = game(COUNTS);
     let mut input = Input::default();
-    assert_eq!(rt.frame(0.0, &mut input), 0);
-    assert_eq!(rt.take_log(), vec!["0 1"], "the very first frame draws, after init, with no step");
+    assert_eq!(rt.frame(0.0, &mut input), 1);
+    assert_eq!(rt.take_log(), vec!["1 1"], "the very first picture comes after init and one step, whatever the clock says");
     assert_eq!(rt.frame(0.010, &mut input), 0);
     assert!(rt.take_log().is_empty(), "no step, no draw");
     assert_eq!(rt.frame(0.010, &mut input), 1, "0.02 s hold one step");
-    assert_eq!(rt.take_log(), vec!["1 2"]);
+    assert_eq!(rt.take_log(), vec!["2 2"]);
     assert_eq!(rt.frame(0.040, &mut input), 2, "0.0033 left and 0.04 more hold two");
-    assert_eq!(rt.take_log(), vec!["3 3"], "one draw after the two steps");
+    assert_eq!(rt.take_log(), vec!["4 3"], "one draw after the two steps");
     // a second at 144 Hz is sixty steps
     let mut rt = game(COUNTS);
     let n: u32 = (0..144).map(|_| rt.frame(1.0 / 144.0, &mut input)).sum();
-    assert!((59..=60).contains(&n), "{n} steps in a second at 144 Hz");
+    assert!((60..=61).contains(&n), "{n} steps in a second at 144 Hz, the first one before its time");
     // and at exactly 60 Hz one step a frame, every frame
     let mut rt = game(COUNTS);
     assert!((0..120).all(|_| rt.frame(1.0 / 60.0, &mut input) == 1));
+}
+
+/// draw() never sees a game that was set up and not yet updated: not on a fast screen, not after steps without a picture.
+/// What is pressed in the very first frame is there for the step the clock asks for, once.
+#[test]
+fn a_step_comes_before_the_first_picture() {
+    let main = r#"
+        function init() print("init") end
+        function update(dt) place = 7 if input.pressed("key:a") then print("pressed") end end
+        function draw() print("draw at " .. place) end"#;
+    let mut input = Input::default();
+    let mut rt = game(main);
+    input.key_down("a");
+    assert_eq!(rt.frame(1.0 / 144.0, &mut input), 1);
+    assert_eq!(rt.error, None);
+    assert_eq!(rt.take_log(), ["init", "draw at 7"]);
+    assert!(input.pressed.contains("key:a"));
+    assert_eq!(rt.frame(1.0 / 60.0, &mut input), 1);
+    assert_eq!(rt.take_log(), ["pressed", "draw at 7"]);
+
+    let mut rt = game(main);
+    rt.ahead(&mut Input::default());
+    assert_eq!(rt.frame(0.0, &mut Input::default()), 0, "it had its step");
+    assert_eq!(rt.take_log(), ["init", "draw at 7"]);
+
+    // (a tool can still have the picture init leaves)
+    let mut rt = game(COUNTS);
+    rt.set_up(&Input::default());
+    rt.frame(1.0 / 60.0, &mut Input::default());
+    assert_eq!(rt.take_log(), ["0 1", "1 2"]);
 }
 
 /// A screen of 60 pictures a second whose clock says 16 ms now and 17 then, or that is a little late: one step a picture,

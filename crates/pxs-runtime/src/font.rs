@@ -312,6 +312,14 @@ pub fn line_width(font: Font, line: &str) -> i32 {
     if n == 0 { 0 } else { n * font.advance() - 1 }
 }
 
+/// Whether pixel-core's own font has a character: the others are ours, and it left them empty.
+pub(crate) fn of_pixel_core(font: Font, c: char) -> bool {
+    match font {
+        Font::Tiny => FONT3X5.iter().any(|(g, _)| *g == c),
+        _ => FONT5X7.iter().any(|(g, _)| *g == c),
+    }
+}
+
 /// Calls `dot(dx, dy)` for every lit pixel of one character's glyph, (0, 0) its top left.
 pub fn glyph_dots(font: Font, c: char, mut dot: impl FnMut(i32, i32)) {
     let (cols, rows) = (font.cols(), font.rows(c));

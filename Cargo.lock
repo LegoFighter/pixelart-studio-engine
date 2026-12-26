@@ -3369,6 +3369,7 @@ dependencies = [
 name = "pxs-port"
 version = "0.1.0-alpha"
 dependencies = [
+ "mlua",
  "pxs-pxge",
  "pxs-runtime",
  "serde_json",

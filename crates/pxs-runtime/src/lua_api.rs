@@ -8,6 +8,8 @@ use mlua::chunk::ChunkMode;
 use mlua::state::{GcIncParams, GcMode};
 use mlua::{Lua, LuaOptions, MetaMethod, StdLib, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 pub(crate) type Shared = Rc<RefCell<State>>;
@@ -24,11 +26,83 @@ fn gone() -> mlua::Error {
     mlua::Error::runtime("this sprite was removed")
 }
 
+// (what the Engine's copy of Lua has and Lua has not: lua.h there)
+unsafe extern "C-unwind" {
+    fn lua_whereabouts(l: *mut mlua::ffi::lua_State, levels: std::ffi::c_int) -> mlua::ffi::lua_Unsigned;
+}
+
+/// The places in the scripts the runtime was called from, each looked up once. A game that draws a few thousand shapes
+/// a picture draws them from a few dozen lines, and to look one up (`look_up`) takes ten times what the draw does.
+#[derive(Default)]
+pub(crate) struct Places {
+    known: HashMap<u64, Option<Rc<Origin>>, BuildHasherDefault<Itself>>,
+    /// the last one asked for: a loop asks for the same one again and again
+    last: Option<(u64, Option<Rc<Origin>>)>,
+    /// the function the host calls, as a part of the number
+    pub(crate) calling: u64,
+}
+
+/// The most places kept: a script that calls itself in many ways has a place for each.
+const PLACES_MOST: usize = 4096;
+
+impl Places {
+    /// A script is loaded: what was known by the old code's numbers may be another place now.
+    fn forget(&mut self) {
+        self.known.clear();
+        self.last = None;
+    }
+}
+
+/// A number that is mixed well already is its own hash.
+#[derive(Default)]
+struct Itself(u64);
+
+impl Hasher for Itself {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        self.0 = bytes.iter().fold(self.0, |h, b| h << 8 | *b as u64);
+    }
+
+    fn write_u64(&mut self, n: u64) {
+        self.0 = n;
+    }
+}
+
+/// How far up the stack a place is looked for.
+const LEVELS: usize = 16;
+
 /// Where the script that calls the runtime is: the innermost Lua line, and the named functions up the stack.
-pub(crate) fn origin(lua: &Lua) -> Option<Origin> {
+pub(crate) fn origin(lua: &Lua) -> Option<Rc<Origin>> {
+    // (it only reads what runs, so it needs no protected call)
+    let at = lua.exec_raw_lua(|l| unsafe { lua_whereabouts(l.state(), LEVELS as std::ffi::c_int) }) as u64;
+    let st = state(lua);
+    {
+        let places = &mut st.borrow_mut().places;
+        let at = at ^ places.calling;
+        if let Some((_, o)) = places.last.as_ref().filter(|l| l.0 == at) {
+            return o.clone();
+        }
+        if let Some(o) = places.known.get(&at) {
+            places.last = Some((at, o.clone()));
+            return o.clone();
+        }
+    }
+    let o = look_up(lua).map(Rc::new);
+    let places = &mut st.borrow_mut().places;
+    if places.known.len() >= PLACES_MOST {
+        places.forget();
+    }
+    places.known.insert(at ^ places.calling, o.clone());
+    o
+}
+
+fn look_up(lua: &Lua) -> Option<Origin> {
     let mut at: Option<(String, usize)> = None;
     let mut funcs: Vec<String> = vec![];
-    for level in 0..16 {
+    for level in 0..LEVELS {
         let Some(frame) = lua.inspect_stack(level, |d| {
             let src = d.source().source.map(|s| s.to_string()).unwrap_or_default();
             (src, d.current_line(), d.names().name.map(|n| n.to_string()))
@@ -281,6 +355,7 @@ pub(crate) fn bare_lua() -> mlua::Result<Lua> {
 
 /// A script of the game, ready to run: read as source text only, never as a compiled chunk.
 pub(crate) fn script<'a>(lua: &Lua, code: &'a [u8], path: &str) -> mlua::chunk::Chunk<'a> {
+    state(lua).borrow_mut().places.forget();
     lua.load(code).set_mode(ChunkMode::Text).set_name(format!("@{path}"))
 }
 
@@ -335,6 +410,11 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             // (the game's own file first; a recipe built into the engine when it has none)
             let code = match src2.read(&path) {
                 Ok(c) => c,
+                Err(_) if name == "pixelcore" => {
+                    let v = crate::pixelcore::open(lua)?;
+                    loaded.set(name.as_str(), v.clone())?;
+                    return Ok(v);
+                }
                 Err(e) => crate::recipes::get(&name).map(|c| c.as_bytes().to_vec()).ok_or_else(|| mlua::Error::runtime(e))?,
             };
             let v: Value = script(lua, &code, &path).call(())?;
@@ -494,6 +574,7 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
     // sound: the host plays it. `sound.play(name, vol, opts)`: opts `{pitch = 1, jitter = 0}` or the pitch alone. A
     // jitter of 0.06 plays each time up to 6 % higher or lower, so a hit heard twenty times a minute never sounds the
     // same twice (pixel-core pitches its sounds per hit); the offset is chosen here, the hosts only play the pitch.
+    // `side` is where it comes from, -1 left to 1 right.
     fn pitched(st: &mut State, pitch: f32, jitter: f32) -> f32 {
         let mut p = if pitch.is_finite() { pitch } else { 1.0 };
         let j = if jitter.is_finite() { jitter.clamp(0.0, 1.0) } else { 0.0 };
@@ -508,18 +589,18 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
     sound.set(
         "play",
         lua.create_function(|lua, (name, vol, opts): (String, Option<f32>, Value)| {
-            let (pitch, jitter) = match &opts {
-                Value::Table(o) => (o.get::<Option<f32>>("pitch")?.unwrap_or(1.0), o.get::<Option<f32>>("jitter")?.unwrap_or(0.0)),
-                Value::Nil => (1.0, 0.0),
-                Value::Integer(i) => (*i as f32, 0.0),
-                Value::Number(n) => (*n as f32, 0.0),
-                _ => return Err(mlua::Error::runtime("sound.play: opts is {pitch = …, jitter = …} or a pitch")),
+            let (pitch, jitter, side) = match &opts {
+                Value::Table(o) => (o.get::<Option<f32>>("pitch")?.unwrap_or(1.0), o.get::<Option<f32>>("jitter")?.unwrap_or(0.0), o.get::<Option<f64>>("side")?.unwrap_or(0.0)),
+                Value::Nil => (1.0, 0.0, 0.0),
+                Value::Integer(i) => (*i as f32, 0.0, 0.0),
+                Value::Number(n) => (*n as f32, 0.0, 0.0),
+                _ => return Err(mlua::Error::runtime("sound.play: opts is {pitch = …, jitter = …, side = …} or a pitch")),
             };
             let st = state(lua);
             let mut st = st.borrow_mut();
             let pitch = pitched(&mut st, pitch, jitter);
             let file = st.def.sounds.get(&name).cloned();
-            st.ask(SoundEvent::Play { name, file, volume: vol.unwrap_or(1.0), pitch });
+            st.ask(SoundEvent::Play { name, file, volume: vol.unwrap_or(1.0), pitch, side: crate::lua_sound::side_of(side) });
             Ok(())
         })?,
     )?;
@@ -540,7 +621,7 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             Ok(())
         })?,
     )?;
-    // sound.synth, sound.define, sound.sfx, sound.volume, sound.mute: the synthesizer (lua_sound.rs)
+    // sound.synth, sound.define, sound.sfx, sound.hold, sound.volume, sound.mute: the synthesizer (lua_sound.rs)
     crate::lua_sound::install(&lua, &sound)?;
     g.set("sound", sound)?;
     crate::lua_music::install(&lua, &g)?;
@@ -556,7 +637,10 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
         game.raw_set("name", st.def.name.clone())?;
     }
     game.set("quit", lua.create_function(|lua, ()| {
-        state(lua).borrow_mut().quit = true;
+        let st = state(lua);
+        let mut st = st.borrow_mut();
+        st.quit = true;
+        crate::lua_sound::end_held(&mut st);
         Ok(())
     })?)?;
     // what the round came to, for whoever wants to tell it: one plain line; nil takes it back

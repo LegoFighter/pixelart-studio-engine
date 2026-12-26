@@ -1342,6 +1342,66 @@ void lua_atspent (lua_State *L, lua_SpentFunction f, void *ud) {
 }
 
 
+/* ENGINE: the place the script is at, as a number (see 'lua.h') */
+lua_Unsigned lua_whereabouts (lua_State *L, int levels) {
+  lua_Unsigned h = 0;
+  CallInfo *ci;
+  for (ci = L->ci; ci != &L->base_ci && levels-- > 0; ci = ci->previous) {
+    lua_Unsigned at = 1;
+    if (isLua(ci)) {
+      const Proto *p = ci_func(ci)->p;
+      h = (h ^ (lua_Unsigned)(size_t)p) * 0x9e3779b97f4a7c15u;
+      h ^= h >> 29;
+      at = (lua_Unsigned)pcRel(ci->u.l.savedpc, p) * 64 + (ci->callstatus & CIST_TAIL);
+    }
+    h = (h ^ at) * 0x9e3779b97f4a7c15u;
+    h ^= h >> 29;
+  }
+  return h;
+}
+
+
+/* ENGINE: many numbers of a list at once (see 'lua.h') */
+size_t lua_listnumbers (const void *list, lua_Integer from, size_t n,
+                        lua_Number *out) {
+  Table *t = (Table *)list;
+  size_t i;
+  /* (what lies in the table's row of places is read there) */
+  size_t row = luaH_realasize(t);
+  const TValue *at = (from >= 1 && (size_t)from <= row && n <= row - (size_t)from + 1)
+                     ? &t->array[from - 1] : NULL;
+  for (i = 0; i < n; i++) {
+    const TValue *v = at ? at + i : luaH_getint(t, from + (lua_Integer)i);
+    if (ttisfloat(v)) out[i] = fltvalue(v);
+    else if (ttisinteger(v)) out[i] = cast_num(ivalue(v));
+    else break;
+  }
+  return i;
+}
+
+
+/* ENGINE: one number of a list for another (see 'lua.h') */
+int lua_swapnumber (const void *list, lua_Integer at, lua_Number v,
+                    int whole, lua_Number *old) {
+  /* (a number stands there already: nothing grows, and nothing is kept) */
+  TValue *o = cast(TValue *, luaH_getint((Table *)list, at));
+  int was;
+  if (ttisfloat(o)) { *old = fltvalue(o); was = 1; }
+  else if (ttisinteger(o)) { *old = cast_num(ivalue(o)); was = 2; }
+  else return 0;
+  if (whole) { setivalue(o, (lua_Integer)v); }
+  else { setfltvalue(o, v); }
+  return was;
+}
+
+
+/* ENGINE: the code of a function (see 'lua.h') */
+const void *lua_protoof (lua_State *L, int idx) {
+  const TValue *o = index2value(L, idx);
+  return ttisLclosure(o) ? (const void *)clLvalue(o)->p : NULL;
+}
+
+
 void lua_setwarnf (lua_State *L, lua_WarnFunction f, void *ud) {
   lua_lock(L);
   G(L)->ud_warn = ud;

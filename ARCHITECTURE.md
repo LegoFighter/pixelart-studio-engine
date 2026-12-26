@@ -33,7 +33,7 @@ change something. The formats and the Lua API have documents of their own:
 
 | crate | what it is for |
 |---|---|
-| `pxs-runtime` | The 2D runtime: game format, sprites, animation, camera, input, sound, music, the Lua API, a software renderer. This is what an exported game contains. |
+| `pxs-runtime` | The 2D runtime: game format, sprites, animation, camera, input, sound, music, the Lua API (and in Lua `pixelcore`, the small library our own pixel games are written on), a software renderer. This is what an exported game contains. |
 | `pxs-model` | Reads and draws compiled models. |
 | `pxs-sound` | Plays a game's sounds and music on the computer (rodio). |
 | `pxs-player` | The window around the runtime (winit, softbuffer). Its binary ships in every desktop export. It plays a folder or a save file. |
@@ -51,8 +51,8 @@ Beside them:
 - `vendor/lua-src`: Lua 5.4 with a budget that stops scripts which do not end (its README lists the changes).
 - `examples/`: whole games, and small ones that show a single thing (`music-box`, `sound-board`, `sample-game`).
 - `plugins/`: the plugin registry.
-- `tools/`: `port` and `book` hold the ported games and the book of examples to their originals. `cards` fetches the cards
-  of "New game".
+- `tools/`: `port` brings our browser games over into Lua and holds them to their originals, `book` does that for the book of
+  examples. `cards` fetches the cards of "New game".
 - `scripts/`, `packaging/`, `ci/`: builds, checks and what an installed app needs.
 
 One rule holds between the crates, checked by `scripts/check-deps.sh`: **`pxs-runtime` and `pxs-player` depend on none
@@ -245,7 +245,7 @@ can export for in `players/<target>/`.
 
 The built web player lies in `crates/pxs-export/web/` (`pxs_web.wasm`, `pxs-web.js`), so a normal build needs no emscripten.
 After a change to `pxs-runtime`, `pxs-deck` or `pxs-web` it has to be built again with `crates/pxs-web/build-web.sh`.
-`node crates/pxs-web/check-cues.mjs` and `check-music.mjs` hold its sound against the desktop's.
+`node crates/pxs-web/check-cues.mjs`, `check-music.mjs` and `check-held.mjs` hold its sound against the desktop's.
 
 ## Plugins
 

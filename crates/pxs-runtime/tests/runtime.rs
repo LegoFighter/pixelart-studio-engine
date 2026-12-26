@@ -70,7 +70,7 @@ fn sprites_move_with_input_and_animate() {
     assert_eq!(px(&f, 1, 1), 0);
     assert_eq!(
         rt.take_sounds(),
-        vec![SoundEvent::Play { name: "jump".into(), file: Some("sounds/jump.wav".into()), volume: 1.0, pitch: 1.0 }]
+        vec![SoundEvent::Play { name: "jump".into(), file: Some("sounds/jump.wav".into()), volume: 1.0, pitch: 1.0, side: 0.0 }]
     );
     rt.step(0.1, &input);
     assert!(rt.take_sounds().is_empty(), "pressed holds for one frame only");
@@ -245,6 +245,39 @@ end
     assert_eq!(at.first().map(|o| (o.file.as_str(), o.line)), Some(("scripts/hud.lua", 4)), "{at:?}");
     assert!(at.iter().any(|o| o.line == 3), "the panel under the text too: {at:?}");
     assert!(at[0].said().contains("sacks"), "{}", at[0].said());
+}
+
+// A place is looked up once and known again by where the scripts are: the same line reached another way, in a coroutine, or
+// after another script was loaded is a place of its own.
+#[test]
+fn the_same_line_reached_another_way_is_another_place() {
+    let mut src = game(
+        r##"local step = 0
+local function box(x) gfx.rect(x, 0, 2, 2, "#ffffff") end
+local function left() box(0) end
+local function right() box(10) end
+local function inside() box(20) end
+function draw()
+  step = step + 1
+  for _ = 1, 3 do left() right() end
+  coroutine.wrap(inside)()
+  if step > 1 then require("late").show() end
+  box(30)
+end
+"##,
+    );
+    src.0.insert("scripts/late.lua".into(), b"local M = {}\nfunction M.show()\n  gfx.rect(40, 0, 2, 2, \"#ffffff\")\nend\nreturn M\n".to_vec());
+    let mut rt = Runtime::load(Rc::new(src)).unwrap();
+    for step in 0..3 {
+        rt.step(0.016, &Input::default());
+        assert_eq!(rt.error, None);
+        let said = |x: i32| rt.ui_origins_at(x, 1).iter().map(|o| o.said()).collect::<Vec<_>>();
+        assert_eq!(said(0), ["scripts/main.lua:2 in draw › left › box"]);
+        assert_eq!(said(10), ["scripts/main.lua:2 in draw › right › box"]);
+        assert_eq!(said(20), ["scripts/main.lua:2 in draw › box"]);
+        assert_eq!(said(30), ["scripts/main.lua:2 in draw › box"]);
+        assert_eq!(said(40), if step > 0 { vec!["scripts/late.lua:3 in draw › show"] } else { vec![] });
+    }
 }
 
 // Smooth rotation: an angle picks the nearest of however many directions a sheet has; a spin turns

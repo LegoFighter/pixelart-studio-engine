@@ -22,6 +22,9 @@ lua-src = { path = "vendor/lua-src" }
 # (the interpreter is fast in debug builds too: the tests let it run into its limits)
 [profile.dev.package.mlua-sys]
 opt-level = 2
+# (and the runtime: one of the tests plays more than a hundred games)
+[profile.dev.package.pxs-runtime]
+opt-level = 2
 
 [profile.release]
 lto = true

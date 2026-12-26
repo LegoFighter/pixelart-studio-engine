@@ -343,6 +343,44 @@ fn a_canvas_is_drawn_into_at_once() {
     assert_eq!(px(&f, 0, 0), 0xff0000);
 }
 
+// gfx.forget lets go of art nobody holds any more, and of nothing else: not what a table, a function, a waiting coroutine or a
+// draw of this picture holds, whether the collector came by or not.
+#[test]
+fn only_art_nobody_holds_is_forgotten() {
+    let mut rt = game(
+        r##"
+        local function art(n, w) return gfx.art({ ("a"):rep(w or 4) }, { a = string.format("#0000%02x", n) }) end
+        kept = { art(1) }
+        local up = art(2)
+        function reads() return up end
+        waits = coroutine.wrap(function() local own = art(3) while true do coroutine.yield(own) end end)
+        waits()
+        local weak = setmetatable({ art(4) }, { __mode = "v" })
+        canvas = gfx.canvas(2, 2)
+        art(5) art(6)
+        before = gfx.forget()                    -- (the collector has not come by: all of them may still be somebody's)
+        for i = 10, 40 do art(i) end
+        collectgarbage()
+        after = gfx.forget()
+        same = kept[1] == art(1) and reads() == art(2) and waits() == art(3) and weak[1] == nil
+        assert(kept[1].w == 4 and canvas.w == 2)
+        function draw()
+          gfx.draw(art(200, 5), 0, 0)
+          gfx.many(art(201, 5), { 0, 1, 1 }, 1)
+          collectgarbage()
+          left = gfx.forget()
+        end
+        "##,
+    );
+    let f = frame(&mut rt, 0.016);
+    let of = |name: &str| rt.lua().globals().get::<i64>(name).unwrap();
+    assert!(of("before") >= 3 * 4 + 4, "{}", of("before"));
+    assert_eq!(of("after"), 3 * 4 + 4, "the three held and the canvas");
+    assert!(rt.lua().globals().get::<bool>("same").unwrap());
+    assert_eq!(of("left"), 3 * 4 + 4, "what is only shown is forgotten too ...");
+    assert_eq!((px(&f, 4, 0), px(&f, 4, 1)), (200, 201), "... and shows all the same");
+}
+
 #[test]
 fn the_images_of_a_game_are_capped() {
     let mut rt = game(

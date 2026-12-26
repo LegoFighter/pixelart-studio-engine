@@ -12,3 +12,6 @@ pxs-pxge = { path = "../pxs-pxge" }
 # a trace's numbers are read to the last bit (without it one in a dozen is off by one, and a voice with it)
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 sha2.workspace = true
+
+[dev-dependencies]
+mlua.workspace = true

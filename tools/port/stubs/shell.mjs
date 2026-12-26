@@ -36,7 +36,7 @@ export function createPixelShell(_element, _ctx, cfg) {
   const w = cfg.width ?? 384, h = cfg.height ?? 216;
   const audio = new RetroAudio();
   const held = new Set(), pressed = new Set(), released = new Set();
-  const pointer = { x: Math.floor(w / 2), y: Math.floor(h / 2), inside: false, down: false, justPressed: false, justReleased: false, rightPressed: false };
+  const pointer = { x: Math.floor(w / 2), y: Math.floor(h / 2), inside: false, down: false, justPressed: false, justReleased: false, rightPressed: false, rightDown: false };
   const port = { cfg, audio, help: false, steps: 0, voices: () => voices.splice(0) };
 
   // a key goes down (`key` is what it types, `code` where it lies) or up
@@ -62,17 +62,17 @@ export function createPixelShell(_element, _ctx, cfg) {
     pointer.inside = true;
     if (what === 'down') {
       if (port.help) { port.help = false; return; }
-      if (button === 2) { pointer.rightPressed = true; return; }
+      if (button === 2) { pointer.rightPressed = true; pointer.rightDown = true; return; }
       pointer.down = true;
       pointer.justPressed = true;
     } else if (what === 'up' && button !== 2) {
       pointer.down = false;
       pointer.justReleased = true;
-    }
+    } else if (what === 'up') pointer.rightDown = false;
   };
 
   // the window lost the focus: everything held goes up
-  port.blur = () => { held.clear(); pointer.down = false; };
+  port.blur = () => { held.clear(); pointer.down = false; pointer.rightDown = false; };
 
   port.step = () => {
     const has = (set, ...codes) => codes.some((c) => set.has(c));

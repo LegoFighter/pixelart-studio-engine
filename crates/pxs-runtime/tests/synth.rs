@@ -568,7 +568,7 @@ fn game(main: &str) -> Runtime {
 
 /// The cues among a frame's sounds: name, samples, volume.
 fn cues(rt: &Runtime) -> Vec<(String, Vec<f32>, f32)> {
-    rt.take_sounds().into_iter().filter_map(|e| if let SoundEvent::Cue { name, pcm, volume } = e { Some((name, pcm.samples.clone(), volume)) } else { None }).collect()
+    rt.take_sounds().into_iter().filter_map(|e| if let SoundEvent::Cue { name, pcm, volume, .. } = e { Some((name, pcm.samples.clone(), volume)) } else { None }).collect()
 }
 
 #[test]
@@ -614,7 +614,8 @@ fn an_effect_asked_for_in_one_step_is_one_cue_however_fast_the_screen_is() {
     let mut rt = game(main);
     let mut input = Input::default();
     input.key_down("right");
-    rt.frame(0.0, &mut input);
+    assert_eq!(rt.frame(0.0, &mut input), 1);
+    rt.take_sounds();
     assert_eq!(rt.frame(0.001, &mut input), 0);
     assert!(rt.take_sounds().is_empty());
     rt.set_paused(true);
@@ -738,11 +739,11 @@ fn a_voice_written_wrongly_is_an_error_with_its_line() {
         (r#"sound.synth({ { wave = "noise", dur = 0.1, filter = { hz = 300 } } })"#, "a filter has no field “hz” (it has freq, q)"),
         (r#"sound.synth({ "jump" })"#, "voice 1 is a table"),
         (r#"sound.synth("jump")"#, "a cue is a list of voices"),
-        (r#"sound.synth({ { freq = 440, dur = 0.1 } }, { speed = 2 })"#, "what follows the cue has no field “speed” (it has pitch, volume, jitter)"),
+        (r#"sound.synth({ { freq = 440, dur = 0.1 } }, { speed = 2 })"#, "what follows the cue has no field “speed” (it has pitch, volume, jitter, side)"),
         (r#"sound.synth({ [3] = { freq = 440, dur = 0.1 }, wave = "sine", freq = 440, dur = 0.1 })"#, "a voice has names for its fields (wave, freq, to, dur, vol, attack, decay, delay, filter), not an integer"),
         (r#"sound.volume(0/0)"#, "sound.volume: the volume is a number from 0 to 1, not one without a value"),
         (r#"sound.synth(nil)"#, "sound.synth: a cue is a list of voices, { { wave = …, freq = …, dur = … }, … }, not nil"),
-        (r#"sound.sfx("jump", "high")"#, "sound.sfx: what follows the cue is { pitch = …, volume = …, jitter = … } or a pitch, not a string"),
+        (r#"sound.sfx("jump", "high")"#, "sound.sfx: what follows the cue is { pitch = …, volume = …, jitter = …, side = … } or a pitch, not a string"),
         (r#"sound.define("", { { freq = 440, dur = 0.1 } })"#, "sound.define: a cue's name has 1 to 64 characters"),
         (r#"sound.define("x", { { wave = 3, freq = 440, dur = 0.1 } })"#, "sound.define: wave is one of sine, triangle, sawtooth, square, noise, not an integer"),
         (r#"sound.volume("loud")"#, "sound.volume: the volume is a number from 0 to 1, not a string"),
@@ -879,12 +880,12 @@ fn the_volume_and_the_mute_are_the_games_and_kept_with_its_save() {
     // a cue and a file still play (the host turns both down)
     let both = press(&mut rt, "space");
     assert!(matches!(&both[0], SoundEvent::Cue { name, volume, .. } if name == "click" && *volume == 1.0), "{both:?}");
-    assert_eq!(both[1], SoundEvent::Play { name: "hit".into(), file: Some("sounds/hit.wav".into()), volume: 1.0, pitch: 1.0 });
+    assert_eq!(both[1], SoundEvent::Play { name: "hit".into(), file: Some("sounds/hit.wav".into()), volume: 1.0, pitch: 1.0, side: 0.0 });
     // muted: the host is told 0; no cue is made; a file is still asked for, at the host's 0
     assert_eq!(press(&mut rt, "2"), [SoundEvent::Volume { volume: 0.0 }]);
     assert_eq!(rt.take_log(), ["false"]);
     assert_eq!(rt.take_save().as_deref(), Some(r#"{"_sound":{"muted":true,"volume":0.5}}"#));
-    assert_eq!(press(&mut rt, "space"), [SoundEvent::Play { name: "hit".into(), file: Some("sounds/hit.wav".into()), volume: 1.0, pitch: 1.0 }]);
+    assert_eq!(press(&mut rt, "space"), [SoundEvent::Play { name: "hit".into(), file: Some("sounds/hit.wav".into()), volume: 1.0, pitch: 1.0, side: 0.0 }]);
     // the game's own progress comes and goes; the sound's setting stays through save.clear()
     press(&mut rt, "s");
     assert_eq!(rt.take_save().as_deref(), Some(r#"{"_sound":{"muted":true,"volume":0.5},"level":3}"#));
@@ -943,7 +944,7 @@ fn files_play_as_they_did_beside_the_cues() {
     let mixed = files(r#"sound.sfx("click", { jitter = 0.5 }); sound.synth({ freq = 440, dur = 0.01 }, { jitter = 0.3 })"#);
     for (a, b) in plain.iter().zip(&mixed) {
         assert_eq!(a.len(), 3);
-        assert!(matches!(&a[0], SoundEvent::Play { name, file: Some(f), volume, pitch } if name == "hit" && f == "sounds/hit.wav" && *volume == 0.8 && (*pitch - 1.0).abs() <= 0.06));
+        assert!(matches!(&a[0], SoundEvent::Play { name, file: Some(f), volume, pitch, side: 0.0 } if name == "hit" && f == "sounds/hit.wav" && *volume == 0.8 && (*pitch - 1.0).abs() <= 0.06));
         assert_eq!(a[1], SoundEvent::Loop { name: "hit".into(), file: Some("sounds/hit.wav".into()) });
         assert_eq!(a[2], SoundEvent::Stop { name: "hit".into() });
         // the same file events, in the same places, with the cues between them
@@ -971,7 +972,7 @@ fn the_sound_board_plays_every_effect_on_its_key() {
     for (key, (name, cue)) in ["1", "2", "3", "4", "5", "6", "7", "8", "q", "w", "e", "r", "t", "y", "u", "i"].iter().zip(all) {
         let heard = press(&mut rt, key);
         assert_eq!(heard.len(), 1, "{key}: {heard:?}");
-        assert!(matches!(&heard[0], SoundEvent::Cue { name: n, pcm, volume } if n == name && pcm.samples == cue.render(1.0) && *volume == 1.0), "{key} is not {name}");
+        assert!(matches!(&heard[0], SoundEvent::Cue { name: n, pcm, volume, side: 0.0 } if n == name && pcm.samples == cue.render(1.0) && *volume == 1.0), "{key} is not {name}");
     }
     // the cursor: after "i" it stands on the last tile; one to the right is the row's first, and the action plays it
     assert!(press(&mut rt, "right").is_empty());

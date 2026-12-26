@@ -346,6 +346,35 @@ impl Biquad {
         self.y1 = y;
         y
     }
+
+    /// Filters `s` in place while it turns into another band, by an even step each sample: at the end it is that one.
+    pub(crate) fn run_to(&mut self, s: &mut [f64], to: &Biquad) {
+        let n = s.len() as f64;
+        let (b0, b2, a1, a2) = ((to.b0 - self.b0) / n, (to.b2 - self.b2) / n, (to.a1 - self.a1) / n, (to.a2 - self.a2) / n);
+        for s in s {
+            self.b0 += b0;
+            self.b2 += b2;
+            self.a1 += a1;
+            self.a2 += a2;
+            *s = self.run(*s);
+        }
+        self.become_like(to);
+    }
+
+    /// Takes another's band, and keeps what it has heard.
+    pub(crate) fn become_like(&mut self, to: &Biquad) {
+        (self.b0, self.b2, self.a1, self.a2) = (to.b0, to.b2, to.a1, to.a2);
+    }
+}
+
+/// How loud a sound is in the left and in the right ear when it comes from `side`: -1 left, 0 the middle, 1 right.
+/// Together they are as loud everywhere, and in the middle each is exactly 1, as a sound without a side is.
+pub fn ears(side: f64) -> (f64, f64) {
+    if side == 0.0 || side.is_nan() {
+        return (1.0, 1.0);
+    }
+    let turns = (side.clamp(-1.0, 1.0) + 1.0) / 8.0;
+    (std::f64::consts::SQRT_2 * sin_turns(0.25 - turns), std::f64::consts::SQRT_2 * sin_turns(turns))
 }
 
 /// The part of a number after the point, for numbers from 0 up to (not including) 2.

@@ -11,6 +11,8 @@
 //! whose pictures are kept), the order of the numbers in a state (`tools/port/games/<game>.mjs` and `.lua`), and the
 //! fingerprint (64-bit FNV-1a over the bits of every number).
 
+pub mod whole;
+
 use pxs_runtime::runtime::STEP;
 use pxs_runtime::synth::{Cue, Voice, Wave};
 use pxs_runtime::{Frame, Input, MemSource, Runtime, SoundEvent};
@@ -315,8 +317,12 @@ pub fn run(script: &Script, how: &How) -> Result<Run, String> {
         if step > 0 {
             feed(&mut input, script.events.get(&step).map(Vec::as_slice).unwrap_or(&[]));
         }
-        // (the first frame sets the game up and draws it; every later one runs exactly one step)
-        rt.frame(if step == 0 { 0.0 } else { STEP }, &mut input);
+        // (the original's first picture is that of the game set up; every later one follows exactly one step)
+        if step == 0 {
+            rt.set_up(&input);
+        } else {
+            rt.frame(STEP, &mut input);
+        }
         if let Some(e) = &rt.error {
             return Err(format!("{} at step {step}: {e}", script.name));
         }
@@ -344,7 +350,7 @@ pub fn run(script: &Script, how: &How) -> Result<Run, String> {
             .take_sounds()
             .into_iter()
             .filter_map(|s| match s {
-                SoundEvent::Cue { name, pcm, volume } => Some((name, pcm.samples.clone(), volume)),
+                SoundEvent::Cue { name, pcm, volume, .. } => Some((name, pcm.samples.clone(), volume)),
                 _ => None,
             })
             .collect();

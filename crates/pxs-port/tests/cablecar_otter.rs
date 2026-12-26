@@ -143,7 +143,7 @@ fn with_entry(lua: &str) -> Runtime {
     let mut files = pxs_port::game_files(&pxs_port::game_dir(GAME)).unwrap();
     files.insert("scripts/main.lua".into(), lua.as_bytes().to_vec());
     let mut rt = Runtime::load(Rc::new(MemSource(files))).unwrap();
-    rt.frame(0.0, &mut Input::default());
+    rt.set_up(&Input::default());
     rt
 }
 
@@ -382,7 +382,7 @@ fn what_a_frame_costs() {
         let (w, h, _) = rt.size();
         let mut frame = Frame::new(w, h);
         let mut input = Input::default();
-        rt.frame(0.0, &mut input);
+        rt.set_up(&input);
         let (mut step_ms, mut draw_ms) = (vec![], vec![]);
         for step in 1..=script.steps {
             feed(&mut input, script.events.get(&step).map(Vec::as_slice).unwrap_or(&[]));

@@ -10,6 +10,16 @@ what the original did under them (the traces) are files of this repository. Whoe
 `ORIGINALS`; it is only ever read, and nothing is written, installed or built there. Node 22 is all it takes (no
 package, no network). What needs it is said below: `node.sh`, `traces.sh`, and the tools they call.
 
+## Two ways a game came over
+
+**By hand**, three of them (Cablecar Otter, Lightning Herder, Matchbox Rally): cut into files and written for the
+Engine's own drawing. They are held to every number of the original's state; everything from "What is where" on is
+about them.
+
+**By machine**, the others: a converter turns a game's TypeScript into Lua on the library `pixelcore` (docs/lua.md),
+and a check compares every picture and every voice. `convert/README.md` says how. (It is of use only beside the
+originals, so it stays with them: a public copy of this repository has neither.)
+
 ## What is where
 
 | | |
@@ -110,7 +120,7 @@ pixels for the HUD. Cablecar Otter's frames after a hit took 21 ms instead of 6 
 is asked for is noted with its numbers. On the port's side each cue the runtime played is compared, sample for
 sample, with those voices rendered by the Engine's synthesizer.
 
-## A second game
+## Another game by hand
 
 What a new game has to bring, and nothing in the shared files needs its name:
 

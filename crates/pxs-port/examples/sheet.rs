@@ -21,7 +21,7 @@ fn line(text: &str, w: u32, colour: &str) -> Frame {
     let lua = format!("function draw() gfx.text(1, 2, {text:?}, {colour:?}) end");
     let files = BTreeMap::from([("game.json".to_string(), game.into_bytes()), ("scripts/main.lua".to_string(), lua.into_bytes())]);
     let mut rt = Runtime::load(Rc::new(MemSource(files))).expect("a line of text");
-    rt.frame(0.0, &mut Input::default());
+    rt.set_up(&Input::default());
     let mut f = Frame::new(w, LINE);
     rt.render(&mut f);
     f

@@ -8,6 +8,6 @@ source "${EMSDK:-$HOME/emsdk}/emsdk_env.sh" >/dev/null 2>&1
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build"
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build"
 cargo build -p pxs-web --release --target wasm32-unknown-emscripten
-cp target/wasm32-unknown-emscripten/release/pxs-web.js crates/pxs-export/web/pxs-web.js
-cp target/wasm32-unknown-emscripten/release/pxs_web.wasm crates/pxs-export/web/pxs_web.wasm
+cp "${CARGO_TARGET_DIR:-target}"/wasm32-unknown-emscripten/release/pxs-web.js crates/pxs-export/web/pxs-web.js
+cp "${CARGO_TARGET_DIR:-target}"/wasm32-unknown-emscripten/release/pxs_web.wasm crates/pxs-export/web/pxs_web.wasm
 ls -la crates/pxs-export/web/

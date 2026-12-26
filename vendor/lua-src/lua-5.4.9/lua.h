@@ -338,6 +338,39 @@ typedef void (*lua_SpentFunction) (lua_State *L, void *ud);
 LUA_API void (lua_setbudget) (lua_State *L, lua_Integer n);
 LUA_API lua_Integer (lua_getbudget) (lua_State *L);
 LUA_API void (lua_atspent) (lua_State *L, lua_SpentFunction f, void *ud);
+
+
+/*
+** ENGINE: a number for the place the running coroutine is at: which functions
+** run, up to 'levels' of them, and where each of them is. The same number is the
+** same place for as long as no script is loaded. It takes a few nanoseconds,
+** where 'lua_getinfo' looks through the code for names and lines.
+*/
+LUA_API lua_Unsigned (lua_whereabouts) (lua_State *L, int levels);
+
+/*
+** ENGINE: 'n' numbers of the table at 'list' (what 'lua_topointer' gives), from
+** place 'from' on, into 'out', without metamethods. Returns how many there were before the first
+** thing that is no number. It neither raises nor allocates.
+*/
+LUA_API size_t (lua_listnumbers) (const void *list, lua_Integer from, size_t n,
+                                  lua_Number *out);
+
+/*
+** ENGINE: puts the number 'v' in place 'at' of the table at 'list', as a whole
+** number if 'whole'. Only where a number stands already: that one goes to 'old',
+** and the answer is 1 if it was a float, 2 if it was a whole number. 0: there
+** was none, and nothing has changed. It neither raises nor allocates.
+*/
+LUA_API int (lua_swapnumber) (const void *list, lua_Integer at, lua_Number v,
+                              int whole, lua_Number *old);
+
+/*
+** ENGINE: the address of the code of the Lua function at 'idx': the same for
+** every closure of it. NULL for anything else.
+*/
+LUA_API const void *(lua_protoof) (lua_State *L, int idx);
+
 LUA_API void (lua_warning)  (lua_State *L, const char *msg, int tocont);
 
 

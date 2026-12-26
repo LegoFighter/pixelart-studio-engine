@@ -75,6 +75,12 @@ pub(crate) fn used(lua: &Lua, most: u64) -> u64 {
     (most as ffi::lua_Integer).saturating_sub(left).max(0) as u64
 }
 
+/// Takes `n` turns from the budget for work the runtime does for the scripts in one call.
+pub(crate) fn spend(lua: &Lua, n: usize) {
+    // (two numbers are read and written: nothing that needs a protected call)
+    lua.exec_raw_lua(|l| unsafe { lua_setbudget(l.state(), (lua_getbudget(l.state()) - n as ffi::lua_Integer).max(0)) });
+}
+
 /// The line of the game's scripts that runs: the innermost of the coroutine `l`, as "scripts/main.lua:12".
 ///
 /// # Safety

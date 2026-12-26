@@ -7,6 +7,8 @@
 
 #[cfg(feature = "audio")]
 mod live;
+#[cfg(feature = "audio")]
+mod output;
 
 use pxs_runtime::SoundEvent;
 use std::rc::Rc;
@@ -15,7 +17,7 @@ use std::rc::Rc;
 /// plays meanwhile is not heard.
 pub struct Output {
     #[cfg(feature = "audio")]
-    out: Option<rodio::OutputStream>,
+    out: output::Out,
 }
 
 impl Output {
@@ -23,20 +25,14 @@ impl Output {
     pub fn none() -> Output {
         Output {
             #[cfg(feature = "audio")]
-            out: None,
+            out: output::Out::none(),
         }
     }
 
     pub fn open() -> Output {
         Output {
             #[cfg(feature = "audio")]
-            out: rodio::OutputStreamBuilder::open_default_stream()
-                .map(|mut s| {
-                    s.log_on_drop(false);
-                    s
-                })
-                .map_err(|e| eprintln!("sound: no output ({e})"))
-                .ok(),
+            out: output::Out::open(),
         }
     }
 }
@@ -46,8 +42,12 @@ pub struct Sound {
     source: Rc<dyn pxs_runtime::Source>,
     #[cfg_attr(not(feature = "audio"), allow(dead_code))]
     out: Rc<Output>,
+    /// which opening of the output everything below plays on (output.rs)
     #[cfg(feature = "audio")]
-    loops: std::collections::HashMap<String, rodio::Sink>,
+    opening: u32,
+    /// what plays on and on, each with its file
+    #[cfg(feature = "audio")]
+    loops: std::collections::HashMap<String, (rodio::Sink, String)>,
     /// what plays once, each with the volume the game gave it: the files, and the cues made in code
     #[cfg(feature = "audio")]
     once: Vec<(rodio::Sink, f32)>,
@@ -87,6 +87,8 @@ impl Sound {
     pub fn on(source: Rc<dyn pxs_runtime::Source>, out: Rc<Output>) -> Sound {
         Sound {
             source,
+            #[cfg(feature = "audio")]
+            opening: out.out.opening(),
             out,
             #[cfg(feature = "audio")]
             loops: Default::default(),
@@ -154,7 +156,7 @@ impl Sound {
             }
         }
         #[cfg(feature = "audio")]
-        for s in self.loops.values().chain(self.once.iter().chain(self.cues.iter()).map(|(s, _)| s)) {
+        for s in self.loops.values().map(|(s, _)| s).chain(self.once.iter().chain(self.cues.iter()).map(|(s, _)| s)) {
             if paused {
                 s.pause();
             } else {
@@ -183,7 +185,7 @@ impl Sound {
         #[cfg(feature = "audio")]
         {
             self.set_live_level();
-            for s in self.loops.values() {
+            for (s, _) in self.loops.values() {
                 s.set_volume(self.level);
             }
             for (s, v) in self.once.iter().chain(self.cues.iter()) {
@@ -211,6 +213,8 @@ impl Sound {
 
     /// Does what the game asked for this frame.
     pub fn handle(&mut self, events: Vec<SoundEvent>) {
+        #[cfg(feature = "audio")]
+        self.go_on();
         for e in events {
             // (the game's volume is kept also while the player has the sound off: it holds when it comes back on)
             if let SoundEvent::Volume { volume } = e {
@@ -245,10 +249,37 @@ impl Sound {
         }
     }
 
+    /// After the output broke and is open again (the computer slept, the headphones were pulled out), what goes on without
+    /// end begins there anew: the music and what is held where they were, the loops at their beginning.
+    #[cfg(feature = "audio")]
+    fn go_on(&mut self) {
+        let now = self.out.out.mend();
+        if now == self.opening {
+            return;
+        }
+        self.opening = now;
+        self.once.clear();
+        self.cues.clear();
+        if let Some(m) = self.music.take() {
+            self.begin_music(m.of.clone());
+        }
+        if let Some(h) = self.held.take() {
+            self.begin_held(h.of.held.clone());
+        }
+        for (name, (_, file)) in std::mem::take(&mut self.loops) {
+            self.play(SoundEvent::Loop { name, file: Some(file) });
+        }
+        if self.paused {
+            self.pause(true);
+        }
+    }
+
     /// The game's music begins; it is the same one for every song of a game, so later songs change nothing here.
     #[cfg(feature = "audio")]
     fn begin_music(&mut self, music: pxs_runtime::music::Music) {
-        let Some(out) = &self.out.out else { return };
+        let out = self.out.clone();
+        let out = out.out.stream();
+        let Some(out) = &*out else { return };
         if self.music.as_ref().is_some_and(|m| m.of == music) {
             return;
         }
@@ -260,7 +291,9 @@ impl Sound {
     /// The game holds a sound; all it holds come from the same place.
     #[cfg(feature = "audio")]
     fn begin_held(&mut self, held: pxs_runtime::hold::Held) {
-        let Some(out) = &self.out.out else { return };
+        let out = self.out.clone();
+        let out = out.out.stream();
+        let Some(out) = &*out else { return };
         if self.held.as_ref().is_some_and(|h| h.of.held == held) {
             return;
         }
@@ -273,10 +306,8 @@ impl Sound {
     #[cfg(feature = "audio")]
     fn play(&mut self, e: SoundEvent) {
         use rodio::Source as _;
-        let Some(out) = &self.out.out else { return };
-        let mixer = out.mixer().clone();
         // (on a single speaker rodio plays the left of two channels alone: there a sound has no side)
-        let one_ear = one_ear(out);
+        let Some((mixer, one_ear)) = self.out.out.stream().as_ref().map(|o| (o.mixer().clone(), one_ear(o))) else { return };
         let sided = |side: f32| side != 0.0 && !one_ear;
         let decode = |b: Rc<Vec<u8>>| rodio::Decoder::new(std::io::Cursor::new((*b).clone())).map_err(|e| eprintln!("sound: {e}")).ok();
         match e {
@@ -307,7 +338,7 @@ impl Sound {
                     let sink = rodio::Sink::connect_new(&mixer);
                     sink.set_volume(self.level);
                     sink.append(d.repeat_infinite());
-                    self.loops.insert(name, sink);
+                    self.loops.insert(name, (sink, f));
                 }
             }
             SoundEvent::Stop { name } => {
@@ -339,6 +370,23 @@ impl Sound {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // By hand, on a computer with a sound output: `cargo test -p pxs-sound -- --ignored --nocapture breaks`, and take the
+    // sound server away while it runs. It says so once, and the music is heard again when the server is back.
+    #[test]
+    #[ignore]
+    fn an_output_that_breaks_is_opened_again() {
+        let mut s = Sound::new(Rc::new(pxs_runtime::MemSource::default()));
+        let first = s.opening;
+        s.handle(vec![SoundEvent::Hold { held: Default::default() }]);
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while std::time::Instant::now() < end && s.opening == first {
+            s.handle(vec![SoundEvent::Cue { name: "jump".into(), pcm: cue(), volume: 0.1, side: 0.0 }]);
+            std::thread::sleep(std::time::Duration::from_millis(16));
+        }
+        assert_ne!(s.opening, first, "nothing broke, or it stayed broken");
+        assert!(s.held.is_some(), "what was held goes on");
+    }
     use pxs_runtime::synth::{Cue, Pcm, Voice, Wave};
 
     fn cue() -> Rc<Pcm> {

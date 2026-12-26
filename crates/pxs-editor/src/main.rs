@@ -78,11 +78,14 @@ impl eframe::App for Editor {
         // (the sound output wakes with the Play page, before the game's first sound, and sleeps again after it)
         if self.game_open() && (self.view == View::Play || self.autoplay) {
             self.speaker();
+            // (a test has the gamepads it brings, not those of the computer it runs on)
+            self.pads.get_or_insert_with(|| if cfg!(test) { pxs_pad::Pads::from(Vec::new) } else { pxs_pad::Pads::open() });
         } else if self.play.is_none() {
-            self.speaker = None;
+            (self.speaker, self.pads) = (None, None);
         }
         // (away from the page a game does not run on unseen)
         if self.view != View::Play {
+            self.wants_cover = false;
             self.end_showing();
             if let Some(p) = self.play.as_mut().filter(|p| !p.rt.paused()) {
                 p.left = true; // (it goes on when the maker comes back)
@@ -277,6 +280,15 @@ thread_local! {
 const MIN_W: f32 = 960.0;
 const MIN_H: f32 = 600.0;
 
+const HELP: &str = "\
+The pixelart.studio Engine: your own AI writes a game, this window plays it.
+
+  pixelart-studio-engine                  opens the window
+  pixelart-studio-engine <file.pxge>      opens a game in it
+  pixelart-studio-engine --mcp            for an AI: an MCP server on standard input and output, for the window that is
+                                          open. The window's first page has the line that connects your AI.
+  pixelart-studio-engine --version";
+
 static BEGAN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 
 fn main() -> eframe::Result {
@@ -291,6 +303,11 @@ fn main() -> eframe::Result {
     if std::env::args().any(|a| a == "--version") {
         println!("{} {}", pxs_api::PRODUCT, pxs_api::VERSION);
         return Ok(());
+    }
+    // (another word with two dashes is a slip, or somebody who looks what there is: no window for that)
+    if let Some(what) = std::env::args().skip(1).find(|a| a == "-h" || a.starts_with("--") && a != "--mcp") {
+        println!("{HELP}");
+        std::process::exit(if matches!(what.as_str(), "--help" | "-h") { 0 } else { 2 });
     }
     // (the maker's AI starts this same program to reach the one that is open: bridge.rs)
     if let Some(i) = std::env::args().position(|a| a == "--mcp") {

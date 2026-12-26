@@ -350,6 +350,8 @@ function draw()
   ui.panel(40, 30, 80, 30); ui.center(36, "TITLE", "#ffd75e", 2); ui.prompt(50, "PRESS"); ui.dim(0.3)
   ui.bar(10, 4, 60, 3, 0.5, nil, nil, { 0.66, 0.33 })
   ui.line(70, "SMALL WORDS"); ui.card("GAME OVER", { "SCORE 10", { "BEST 20", "#ffd452" } }, { prompt = "PRESS Z" })
+  local _, _, w, h = ui.card("END", { "FAR MORE WORDS THAN ONE LINE OF THIS SMALL SCREEN HOLDS" })
+  assert(w <= 152 and h == 31 + 2 * 12, "a line too long for the screen goes on in the next")
   if fired then gfx.text(1, 80, "FIRED") end
 end
 "##
@@ -475,4 +477,48 @@ fn a_result_is_offered_once_and_taken_back() {
     assert_eq!(said[2].as_deref(), Some("ä".repeat(200).as_str()));
     assert_eq!(said[3].as_deref(), Some(""));
     assert_eq!(said[4], None);
+}
+
+// The sprite at a pixel is the one whose colour the picture has there: whatever their order, turned, squashed, larger,
+// see-through in places or not shown at all, and with a camera between two pixels that shakes.
+#[test]
+fn the_sprite_at_a_pixel_is_the_one_seen_there() {
+    const COLOURS: [(&str, [u8; 3]); 5] = [("a", [200, 0, 0]), ("b", [0, 200, 0]), ("c", [0, 0, 200]), ("d", [200, 200, 0]), ("e", [0, 200, 200])];
+    let mut m = MemSource::default();
+    let assets: Vec<String> = COLOURS.iter().map(|(n, _)| format!(r#"{{"name":"{n}","anims":[{{"name":"default","image":"{n}.png","meta":"a.json"}}]}}"#)).collect();
+    m.0.insert("game.json".into(), format!(r##"{{"name":"T","width":64,"height":48,"background":"#000000","assets":[{}]}}"##, assets.join(",")).into_bytes());
+    m.0.insert("a.json".into(), br#"{"cell":[8,8],"anchor":[4,7],"frames":1}"#.to_vec());
+    for (n, c) in COLOURS {
+        // (a wheel: a hole in it, and empty corners)
+        let rgba = (0..64i32).flat_map(|i| [c[0], c[1], c[2], if (4..=14).contains(&((i % 8 - 4).pow(2) + (i / 8 - 4).pow(2))) { 255 } else { 0 }]).collect();
+        m.0.insert(format!("{n}.png"), Image { w: 8, h: 8, rgba }.to_png());
+    }
+    m.0.insert(
+        "scripts/main.lua".into(),
+        br#"function init()
+          camera.x = 30.4; camera.y = 20.7; camera.shake(3, 9)
+          local s = sprite.new("a", 30, 34); s.scale = 3
+          s = sprite.new("b", 33.6, 30.2); s.scale = 2; s.spin = 40; s.flip = true
+          s = sprite.new("c", 24, 26); s.scale = 2; s.sx = 1.5; s.sy = 0.7; s.layer = 2
+          s = sprite.new("d", 36, 34); s.scale = 2
+          s = sprite.new("e", 30, 40); s.scale = 5; s.visible = false
+        end"#
+            .to_vec(),
+    );
+    let mut rt = Runtime::load(Rc::new(m)).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..4 {
+        rt.step(1.0 / 60.0, &Input::default());
+        assert_eq!(rt.error, None);
+        let mut f = Frame::new(64, 48);
+        rt.render(&mut f);
+        let st = rt.state.borrow();
+        for (x, y) in (0..48).flat_map(|y| (0..64).map(move |x| (x, y))) {
+            let there = COLOURS.iter().find(|(_, c)| px(&f, x, y) == (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32).map(|(n, _)| *n);
+            let named = st.sprite_at(x as i32, y as i32).map(|i| st.sprites[i].as_ref().unwrap().asset.as_str());
+            assert_eq!(named, there, "at {x}, {y}");
+            seen.extend(there);
+        }
+    }
+    assert_eq!(seen.into_iter().collect::<String>(), "abcd");
 }

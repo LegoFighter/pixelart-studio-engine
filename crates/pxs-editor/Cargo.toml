@@ -20,6 +20,7 @@ pxs-api = { path = "../pxs-api", default-features = false }
 pxs-book = { path = "../pxs-book" }
 pxs-deck = { path = "../pxs-deck" }
 pxs-export = { path = "../pxs-export" }
+pxs-pad = { path = "../pxs-pad" }
 pxs-pxge = { path = "../pxs-pxge" }
 pxs-runtime = { path = "../pxs-runtime" }
 pxs-sound = { path = "../pxs-sound", default-features = false }

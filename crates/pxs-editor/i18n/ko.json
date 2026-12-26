@@ -661,5 +661,8 @@
  "Closest games:": "가장 가까운 게임:",
  "How new your AI finds it": "내 AI가 본 새로움",
  "What your game gets from standing on the list": "목록에 오르면 내 게임에 좋은 점",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "이 게임이 얼마나 새로운지 내 AI가 아직 말하지 않았어요. 이렇게 말해 보세요: “우리 게임을 다른 게임들과 비교해 줘.”"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "이 게임이 얼마나 새로운지 내 AI가 아직 말하지 않았어요. 이렇게 말해 보세요: “우리 게임을 다른 게임들과 비교해 줘.”",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "지금 게임 모습을 ‘이전 버전’에 보관하지 못했어요. 디스크에 남은 공간이 있나요?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

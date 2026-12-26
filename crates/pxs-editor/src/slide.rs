@@ -336,6 +336,7 @@ impl Still {
     }
 
     /// One picture of a slide that moves: `elapsed` seconds after the one before.
+    #[cfg(test)]
     pub fn next(&mut self, player: &mut Player, elapsed: f32) -> Image {
         self.behind(player, elapsed);
         self.draw(player, elapsed)

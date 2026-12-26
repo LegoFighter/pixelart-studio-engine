@@ -351,10 +351,12 @@ LUA_API lua_Unsigned (lua_whereabouts) (lua_State *L, int levels);
 /*
 ** ENGINE: 'n' numbers of the table at 'list' (what 'lua_topointer' gives), from
 ** place 'from' on, into 'out', without metamethods. Returns how many there were before the first
-** thing that is no number. It neither raises nor allocates.
+** thing that is no number. Adds to 'kinds' 1 for whole numbers and 2 for others among
+** them, and says in 'whole' (NULL: nobody asks) which are whole. It neither raises nor allocates.
 */
 LUA_API size_t (lua_listnumbers) (const void *list, lua_Integer from, size_t n,
-                                  lua_Number *out);
+                                  lua_Number *out, int *kinds,
+                                  unsigned char *whole);
 
 /*
 ** ENGINE: puts the number 'v' in place 'at' of the table at 'list', as a whole

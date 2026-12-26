@@ -661,5 +661,8 @@
  "Closest games:": "En yakın oyunlar:",
  "How new your AI finds it": "Yapay zekânız onu ne kadar yeni buluyor",
  "What your game gets from standing on the list": "Listede olmak oyununuza ne kazandırır",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Yapay zekânız bu oyunun ne kadar yeni olduğunu henüz söylemedi. Ona deyin ki: “Oyunumuzu diğerleriyle karşılaştır.”"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Yapay zekânız bu oyunun ne kadar yeni olduğunu henüz söylemedi. Ona deyin ki: “Oyunumuzu diğerleriyle karşılaştır.”",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Oyununuzun şimdiki hâli “Önceki sürümler” altında saklanamadı. Diskinizde hâlâ yer var mı?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

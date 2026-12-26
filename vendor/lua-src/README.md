@@ -22,6 +22,7 @@ copy counts only where a program can go round. What does not end passes one of t
   for every 16 instructions gone back over or of the function.
 - `ldo.c`, `ldo.h`: `luaD_spent` stops the script with an error that goes past the message handlers. Calls of C functions
   take 1 and are never stopped themselves, since the host calls them, too.
+- `lstate.c`: the seed of the string hashes is a constant (`luai_makeseed`), so `pairs` has one order for one table.
 - `src/lib.rs`: a change in `lua-5.4.9` is built (`rerun-if-changed`). `Cargo.toml` is written anew, without the tests.
 - Left out: the other versions of Lua.
 

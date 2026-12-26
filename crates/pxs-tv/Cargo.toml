@@ -1,0 +1,13 @@
+[package]
+name = "pxs-tv"
+description = "The player of games made with the pixelart.studio Engine, for a small computer at a television: the whole screen, a gamepad, the graphics card makes the picture large"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pxs-runtime = { path = "../pxs-runtime" }
+pxs-pxge = { path = "../pxs-pxge" }
+pxs-sound = { path = "../pxs-sound", features = ["audio"] }
+libloading = "0.8"

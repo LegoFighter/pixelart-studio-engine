@@ -17,7 +17,8 @@
 --
 -- ui.card(title, lines, opts): opts {colour (the border and the title, gold), size = 1 (the title's; 2 a title
 -- screen), light (the line under the top), dim = 0.58 (false: none), prompt, promptColour, blink = true, y (its top;
--- centred when left out), w (at least)}. lines are strings, or {text, colour}. The panel grows round what it holds.
+-- centred when left out), w (at least)}. lines are strings, or {text, colour}; one too long for the screen goes on in the
+-- next. The panel grows round what it holds.
 local S = {}
 
 local function pal(name, d) return palette[name] or d end
@@ -78,14 +79,18 @@ end
 
 function S.card(title, lines, o)
   o = o or {}
-  lines = lines or {}
+  local rows = {}
+  for _, l in ipairs(lines or {}) do
+    local t, c = l, nil
+    if type(l) == "table" then t, c = l[1], l[2] end
+    local wide = gfx.measure(t, { font = "tiny" }) > game.width - 12
+    for _, row in ipairs(wide and gfx.wrap(t, game.width - 24, { font = "tiny" }) or { t }) do rows[#rows + 1] = { row, c } end
+  end
+  lines = rows
   local colour, size = o.colour or o.color or S.gold, o.size or 1
   local tw = gfx.measure(title, size)
   local w = math.max(o.w or 0, tw + 40)
-  for _, l in ipairs(lines) do
-    local t = type(l) == "table" and l[1] or l
-    w = math.max(w, gfx.measure(t, { font = "tiny" }) + 24)
-  end
+  for _, l in ipairs(lines) do w = math.max(w, gfx.measure(l[1], { font = "tiny" }) + 24) end
   if o.prompt then w = math.max(w, gfx.measure(o.prompt, 1) + 24) end
   w = math.min(game.width - 8, w + w % 2)
   local h = 10 + 7 * size + 8 + #lines * 12 + (o.prompt and 16 or 0) + 6
@@ -95,7 +100,7 @@ function S.card(title, lines, o)
   S.center(y + 10, title, colour, size)
   local ly = y + 10 + 7 * size + 8
   for _, l in ipairs(lines) do
-    if type(l) == "table" then S.line(ly, l[1], l[2]) else S.line(ly, l) end
+    S.line(ly, l[1], l[2])
     ly = ly + 12
   end
   if o.prompt then

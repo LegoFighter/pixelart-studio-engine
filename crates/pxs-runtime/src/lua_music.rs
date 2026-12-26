@@ -427,6 +427,18 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
         })?,
     )?;
     music.set(
+        "speed",
+        lua.create_function(|lua, v: Value| {
+            let to = match &v {
+                Value::Nil => None,
+                Value::Integer(n) if *n > 0 => Some(*n as f64),
+                Value::Number(n) if *n > 0.0 && n.is_finite() => Some(*n),
+                _ => return Err(fail("music.speed", format!("how fast the music goes is a number above 0 (1: as it is written, 1.25: a quarter faster), not {}", a(&v)))),
+            };
+            Ok(state(lua).borrow().score.music.lock().set_speed(to))
+        })?,
+    )?;
+    music.set(
         "now",
         lua.create_function(|lua, ()| {
             let Some(at) = state(lua).borrow().score.music.lock().now() else { return Ok(None) };

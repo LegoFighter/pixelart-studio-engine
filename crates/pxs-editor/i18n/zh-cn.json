@@ -661,5 +661,8 @@
  "Closest games:": "最接近的游戏：",
  "How new your AI finds it": "你的 AI 觉得它有多新",
  "What your game gets from standing on the list": "上了榜单，你的游戏能得到什么",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "你的 AI 还没说这个游戏有多新。告诉它：“把我们的游戏和别的游戏比一比。”"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "你的 AI 还没说这个游戏有多新。告诉它：“把我们的游戏和别的游戏比一比。”",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "没能把游戏现在的样子保存到“以前的版本”。磁盘还有空间吗？",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

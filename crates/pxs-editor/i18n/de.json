@@ -661,5 +661,8 @@
  "Closest games:": "Am nächsten dran:",
  "How new your AI finds it": "So neu findet es deine KI",
  "What your game gets from standing on the list": "Was dein Spiel davon hat, auf der Liste zu stehen",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Deine KI hat noch nicht gesagt, wie neu dieses Spiel ist. Sag ihr: „Vergleich unser Spiel mit den anderen.“"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Deine KI hat noch nicht gesagt, wie neu dieses Spiel ist. Sag ihr: „Vergleich unser Spiel mit den anderen.“",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Dein Spiel, wie es jetzt ist, ließ sich nicht unter „Frühere Fassungen“ ablegen. Ist auf deiner Festplatte noch Platz?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

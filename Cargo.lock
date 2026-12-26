@@ -3323,6 +3323,7 @@ dependencies = [
  "pxs-book",
  "pxs-deck",
  "pxs-export",
+ "pxs-pad",
  "pxs-pxge",
  "pxs-runtime",
  "pxs-sound",
@@ -3355,9 +3356,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pxs-pad"
+version = "0.1.0-alpha"
+dependencies = [
+ "pxs-runtime",
+]
+
+[[package]]
 name = "pxs-player"
 version = "0.1.0-alpha"
 dependencies = [
+ "pxs-pad",
  "pxs-pxge",
  "pxs-runtime",
  "pxs-sound",
@@ -3401,6 +3410,16 @@ version = "0.1.0-alpha"
 dependencies = [
  "pxs-runtime",
  "rodio",
+]
+
+[[package]]
+name = "pxs-tv"
+version = "0.1.0-alpha"
+dependencies = [
+ "libloading",
+ "pxs-pxge",
+ "pxs-runtime",
+ "pxs-sound",
 ]
 
 [[package]]

@@ -600,7 +600,7 @@ fn a_song_written_wrongly_is_an_error_with_its_line() {
         (r#"music.define("s", { patterns = {} })"#.into(), "a song needs instruments, each under its name"),
         (r#"music.define("s", { instruments = {}, patterns = {} })"#.into(), "a song needs at least one instrument"),
         (r#"music.define("s", { instruments = { { wave = "sine" } } })"#.into(), "each instrument stands under its name (lead = { wave = \"square\" }), not under an integer"),
-        (r#"music.define("s", { instruments = { lead = { wave = "saw" } } })"#.into(), "music.define “s”: instrument lead: there is no wave “saw” (there are sine, triangle, sawtooth, square, noise)"),
+        (r#"music.define("s", { instruments = { lead = { wave = "sinus" } } })"#.into(), "music.define “s”: instrument lead: there is no wave “sinus” (there are sine, triangle, sawtooth, square, noise)"),
         (r#"music.define("s", { instruments = { lead = { dur = 1 } } })"#.into(), "an instrument has no field “dur” (it has wave, vol, attack, decay, sustain, release, filter, tune, freq, to)"),
         (r#"music.define("s", { instruments = { lead = { to = 50 } } })"#.into(), "to is where the pitch slides from freq, so it needs freq beside it"),
         (r#"music.define("s", { instruments = { lead = "square" } })"#.into(), "an instrument is a table, { wave = \"square\", … }, not a string"),
@@ -825,4 +825,32 @@ fn the_music_box_plays_the_four_tunes() {
     }
     assert_eq!(rt.error, None);
     assert_eq!(rt.take_log(), [""; 0]);
+}
+
+/// `music.speed`: the same song in half the time, bar by bar, at its own pitch; 1 is the song as it always was.
+#[test]
+fn the_music_goes_faster_without_going_higher() {
+    let song = r#"music.define("s", { tempo = 120, beats = 4, steps = 1, instruments = { a = { wave = "square", sustain = 1 } }, patterns = { p = { a = "A4 - A4 -" } } })"#;
+    let bars = |speed: &str| {
+        let mut rt = game(&format!("{song} function init() {speed} music.play('s') end function update() last = now now = music.now() if last and now and now.beat ~= last.beat then print(now.beat) end end"));
+        (0..241).for_each(|_| rt.step(1.0 / 60.0, &Input::default()));
+        assert_eq!(rt.error, None);
+        rt.take_log().len()
+    };
+    let (plain, one, two, half) = (bars(""), bars("music.speed(1)"), bars("music.speed(2)"), bars("music.speed(0.5)"));
+    assert!(plain == one && (7..=8).contains(&one) && (15..=16).contains(&two) && (3..=4).contains(&half), "{plain} {one} {two} {half}");
+    // the pitch: as many waves in a second
+    let waves = |speed: &str| {
+        let mut rt = game(&format!("{song} function init() {speed} music.play('s') end"));
+        let music = step(&mut rt, &[]).expect("music");
+        let mut out = vec![0.0f32; RATE as usize / 8];
+        assert!(music.lock().pull(&mut out, 0));
+        out.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count()
+    };
+    let (a, b) = (waves(""), waves("music.speed(2)"));
+    assert!(a.abs_diff(b) <= 2 && (50..=58).contains(&a), "440 Hz: {a} and {b} waves");
+    let mut rt = game("function init() print(music.speed()) print(music.speed(1.5)) print(music.speed()) music.speed('fast') end");
+    rt.step(1.0 / 60.0, &Input::default());
+    assert_eq!(rt.take_log()[..3], ["1", "1", "1.5"]);
+    assert!(rt.error.unwrap().contains("music.speed"));
 }

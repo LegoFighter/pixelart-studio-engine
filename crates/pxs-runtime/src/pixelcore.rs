@@ -263,7 +263,7 @@ impl Bytes {
                 let mut ours = false;
                 glyph_dots(font, ch, |_, _| ours = true);
                 LEFT_EMPTY.set(LEFT_EMPTY.get() + ours as u32);
-                cur += font.advance() * scale;
+                cur += font.advance(ch) * scale;
                 continue;
             }
             glyph_dots(font, ch, |gx, gy| {
@@ -273,7 +273,7 @@ impl Bytes {
                     self.rect((cur + gx * scale) as f64, (y + gy * scale) as f64, scale as f64, scale as f64, c);
                 }
             });
-            cur += font.advance() * scale;
+            cur += font.advance(ch) * scale;
         }
     }
 }

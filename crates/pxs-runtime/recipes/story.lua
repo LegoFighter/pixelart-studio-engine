@@ -1,7 +1,8 @@
 -- recipes.story: plays data/story.json, which the Engine's Story page and the maker's agent write: who is in the
--- game, its quests, its dialogues. A dialogue opens at the bottom of the screen, its lines come letter by letter,
--- answers are chosen with up and down; an answer can lead on, open a quest or finish one. Which quests are open and
--- done is kept in the game's save under "story". Its colours are the HUD's (recipes.hud).
+-- game, its quests, its dialogues. A dialogue opens at the bottom of the screen, its lines come letter by letter in the
+-- font for reading, answers are chosen with up and down, or with a click or a finger on one; an answer can lead on, open
+-- a quest or finish one. Which quests are open and done is kept in the game's save under "story". Its colours are the
+-- HUD's (recipes.hud).
 --
 --   local story = require("recipes.story")
 --   function update(dt)
@@ -12,8 +13,9 @@
 --
 -- story.talk(id)          opens a dialogue; false when there is none, or its condition does not hold
 -- story.with(character)   opens the last dialogue in the story that this character has now; false when there is none
--- story.update(dt)        true while a dialogue is open; "action" goes on, "back" skips to the end of a line
--- story.draw(opts)        opts {y (its top), h, speed = 40 letters a second}
+-- story.update(dt)        true while a dialogue is open; "action" or a click on the box goes on, "back" skips to the end
+--                         of a line
+-- story.draw(opts)        opts {y (its top), h (it grows where the text needs more), speed = 40 letters a second}
 -- story.state(quest)      "new", "open" or "done"
 -- story.open(quest)       opens it: true, or false while something before it is not done or it is no longer new
 -- story.finish(quest)     marks it done: true when it was not yet
@@ -23,6 +25,8 @@
 local hud = require("recipes.hud")
 
 local S = { on = nil }
+local BOOK = { font = "book" }
+local touched = false   -- fingers play this game: the answers stand further apart
 local data = game.data("story") or {}
 
 local function find(list, id)
@@ -74,19 +78,9 @@ local function holds(d)
   return not w or not w.quest or S.state(w.quest) == (w.is or "done")
 end
 
-local function wrapped(text, w)
-  local rows, row = {}, ""
-  for word in tostring(text or ""):gmatch("%S+") do
-    local longer = row == "" and word or row .. " " .. word
-    if row ~= "" and gfx.measure(longer) > w then
-      rows[#rows + 1], row = row, word
-    else
-      row = longer
-    end
-  end
-  rows[#rows + 1] = row
-  return rows
-end
+local function room() return game.width - 32 end
+
+local function wrapped(text, w) return gfx.wrap((tostring(text or ""):gsub("%s+", " ")), w, BOOK) end
 
 local function say(d)
   S.on = { d = d, line = 1, shown = 0, pick = 1 }
@@ -106,8 +100,6 @@ function S.with(who)
   return false
 end
 
-local function room() return game.width - 32 end
-
 -- The first n bytes of a row, and never half a letter: ä is two bytes.
 local function begun(row, n)
   n = math.max(0, math.min(n, #row))
@@ -115,24 +107,40 @@ local function begun(row, n)
   return row:sub(1, n)
 end
 
+-- Where the mouse or a finger is: the number of an answer, 0 for the rest of the box, nil beside it (as last drawn).
+local function under(on, x, y)
+  local b = on.box
+  if not b or x < 6 or x >= game.width - 6 or y < b.y - 8 or y >= b.y + b.h then return nil end
+  for i, a in ipairs(b.answers) do
+    if y >= a.y and y < a.y + a.h then return i end
+  end
+  return 0
+end
+
 function S.update(dt)
+  touched = touched or #input.touches() > 0
   local on = S.on
   if not on then return false end
   local lines, answers = on.d.lines, on.d.answers or {}
   local text = table.concat(wrapped(lines[on.line].text, room()), " ")
   local whole, last = on.shown >= #text, on.line == #lines
   on.shown = on.shown + dt * (S.speed or 40)
+  local mx, my = input.mouse()
+  local at = under(on, mx, my)
+  local click = input.pressed("mouse:left") and at
+  if on.mx and (on.mx ~= mx or on.my ~= my) or click then on.pick = at and at > 0 and at or on.pick end
+  on.mx, on.my = mx, my
   if whole and last and #answers > 0 then
     if input.pressed("down") then on.pick = on.pick % #answers + 1 end
     if input.pressed("up") then on.pick = (on.pick - 2) % #answers + 1 end
   end
   if input.pressed("back") and not whole then on.shown = #text end
-  if input.pressed("action") then
+  if input.pressed("action") or click then
     if not whole then
       on.shown = #text
     elseif not last then
       on.line, on.shown = on.line + 1, 0
-    else
+    elseif click ~= 0 or #answers == 0 then   -- (beside the answers a click chooses none)
       local a = answers[on.pick]
       S.on = nil
       if a then
@@ -154,8 +162,22 @@ function S.draw(opts)
   local rows = wrapped(line.text, room())
   local whole = on.shown >= #table.concat(rows, " ")
   local choose = whole and on.line == #on.d.lines and #answers > 0
-  local h = opts.h or math.max(46, 14 + #rows * 10 + (choose and #answers * 10 + 4 or 0))
-  local y = opts.y or game.height - h - 6
+  local said, n = {}, #rows   -- (the answers' rows, and how many there are with those of the line)
+  for i, a in ipairs(choose and answers or {}) do
+    said[i] = wrapped(a.text, room() - 10)
+    n = n + #said[i]
+  end
+  -- (rows are 11 apart, and 10 where the game's own box has no room for that)
+  local step, more = 11, choose and 18 or 14
+  if more + n * 11 > (opts.h or game.height - (opts.y or 14)) then step = 10 end
+  local h = math.max(opts.h or 46, more + n * step)
+  local apart = 0   -- a thumb wants 24 pixels for an answer, if the screen has them
+  if touched and choose then
+    apart = math.max(0, math.min(24 - step, (game.height - 24 - more - n * step) // #answers))
+    h = math.max(h, more + n * step + #answers * apart)
+  end
+  local y = math.max(0, opts.y and math.min(opts.y, game.height - h) or game.height - h - 6)
+  on.box = { y = y, h = h, answers = {} }
   hud.panel(6, y, game.width - 12, h)
   local who = S.character(line.by or on.d.who)
   if who and who.name then
@@ -166,14 +188,22 @@ function S.draw(opts)
   end
   local left, ty = math.floor(on.shown), y + 10
   for _, row in ipairs(rows) do
-    hud.text(16, ty, begun(row, left))
-    left, ty = left - #row - 1, ty + 10
+    hud.text(16, ty, begun(row, left), nil, BOOK)
+    left, ty = left - #row - 1, ty + step
   end
   if choose then
-    for i, a in ipairs(answers) do
-      local at = ty + 4 + (i - 1) * 10
+    ty = ty + 2
+    for i, rows in ipairs(said) do
+      local tall = #rows * step + apart
+      on.box.answers[i] = { y = ty, h = tall }
+      if apart > 4 then hud.panel(12, ty, game.width - 24, tall - 2, i == on.pick and hud.gold, false) end
+      local at = ty + 2 + apart // 2
       if i == on.pick then hud.text(16, at, ">", hud.gold) end
-      hud.text(26, at, tostring(a.text or ""), i == on.pick and hud.bright or hud.dim)
+      for _, row in ipairs(rows) do
+        hud.text(26, at, row, i == on.pick and hud.bright or hud.dim, BOOK)
+        at = at + step
+      end
+      ty = ty + tall
     end
   elseif whole and math.floor(game.time * 2) % 2 == 0 then
     hud.text(game.width - 20, y + h - 11, ">", hud.gold)

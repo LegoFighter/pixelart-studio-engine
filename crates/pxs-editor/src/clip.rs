@@ -26,7 +26,11 @@ impl Editor {
     /// it, and pressed in the moment the clip presses them. Nothing where there is no clip. `caps_height` is the
     /// height to give it.
     pub fn caps_in(&mut self, ui: &mut Ui, rect: Rect) {
-        let controls: Vec<(String, String)> = pxs_deck::facts::mechanic(&self.work.files).0.controls.into_iter().map(|c| (c.key, c.does)).collect();
+        let mut said = pxs_deck::facts::mechanic(&self.work.files).0.controls;
+        if said.is_empty() {
+            said = pxs_deck::facts::def(&self.work.files).map(|d| pxs_deck::facts::named(&d, false)).unwrap_or_default();
+        }
+        let controls: Vec<(String, String)> = said.into_iter().map(|c| (c.key, c.does)).collect();
         let held = self.show.held();
         let Some(keys) = self.show.clip().map(|c| c.keys().to_vec()) else { return };
         let k = ((rect.height() - 24.0) * ui.ctx().pixels_per_point() / CAPS as f32).floor().max(1.0);

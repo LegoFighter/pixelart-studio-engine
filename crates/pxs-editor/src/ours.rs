@@ -248,7 +248,7 @@ mod tests {
         e.save();
         e.save_to_file(f.dir.join("files").join("copy.pxge"));
         assert!(e.work.files == was && e.unsaved().is_empty() && e.work.dirty.is_empty());
-        for ask in [Ask::Write { path: "scripts/main.lua".into(), text: "x".into() }, Ask::Design { part: "mechanic".into(), with: Some(serde_json::json!({"win": "x"})), replace: true }, Ask::Run, Ask::Listen { done: vec![] }] {
+        for ask in [Ask::write("scripts/main.lua", "x"), Ask::Design { part: "mechanic".into(), with: Some(serde_json::json!({"win": "x"})), replace: true }, Ask::Run, Ask::Listen { done: vec![] }] {
             assert_eq!(answer(e, ask).err().as_deref(), Some(ONLY_LOOK));
         }
         for ask in [Ask::Game, Ask::Read("scripts/main.lua".into()), Ask::Source, Ask::Look, Ask::Log(5), Ask::Design { part: "mechanic".into(), with: None, replace: false }] {

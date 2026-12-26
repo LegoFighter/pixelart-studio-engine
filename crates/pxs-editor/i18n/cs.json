@@ -661,5 +661,8 @@
  "Closest games:": "Nejbližší hry:",
  "How new your AI finds it": "Jak nová připadá tvé AI",
  "What your game gets from standing on the list": "Co tvé hře přinese místo na seznamu",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Tvoje AI ještě neřekla, jak nová tahle hra je. Řekni jí: „Porovnej naši hru s ostatními.“"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Tvoje AI ještě neřekla, jak nová tahle hra je. Řekni jí: „Porovnej naši hru s ostatními.“",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Hru v současné podobě se nepodařilo uložit do části „Dřívější verze“. Je na disku ještě místo?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

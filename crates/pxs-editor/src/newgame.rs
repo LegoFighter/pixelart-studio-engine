@@ -356,5 +356,15 @@ mod tests {
         let e = h.state();
         let told = begun_with(&e.work.files, "My game", false).unwrap();
         assert!(e.project.as_ref().unwrap().name == "My game" && told["how_to_begin"].as_str().unwrap().contains("an idea of their own") && told.get("cards").is_none());
+        // its file is called as the game is once it has a name, and keeps that name when the game gets another
+        let first = e.file.as_ref().unwrap().path.clone();
+        assert_eq!(first.file_name().unwrap(), "My game.pxge");
+        for name in ["Tide Harbour", "Tide Harbour, by night"] {
+            let id = h.state().project.as_ref().unwrap().id.clone();
+            h.state_mut().rename(id, name.into());
+            until(&mut h, "it is written", |e| !e.files.writing && !e.file.as_ref().unwrap().wanted && e.file.as_ref().unwrap().head.name == name);
+            let path = h.state().file.as_ref().unwrap().path.clone();
+            assert!(path.file_name().unwrap() == "Tide Harbour.pxge" && path.exists() && !first.exists(), "{path:?}");
+        }
     }
 }

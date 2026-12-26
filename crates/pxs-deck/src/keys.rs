@@ -10,11 +10,30 @@ use pxs_runtime::gfx::{Rgba, TextStyle, measure};
 pub const ARROWS: [&str; 4] = ["up", "left", "down", "right"];
 pub const WASD: [&str; 4] = ["w", "a", "s", "d"];
 
+/// The line without what it says of a gamepad ("Space, or gamepad A"; "Q (left trigger)"): its letters are no keys, and
+/// there are no caps for its buttons.
+fn without_a_gamepad(line: &str) -> String {
+    let of_a_pad = |part: &&str| {
+        part.split(|c: char| !c.is_alphanumeric()).any(|w| {
+            ["gamepad", "controller", "joystick", "joypad", "trigger", "bumper", "shoulder", "schulter"].iter().any(|p| w.starts_with(p)) || matches!(w, "stick" | "pad" | "dpad" | "steuerkreuz" | "lb" | "rb" | "lt" | "rt") || w.strip_prefix("pad").is_some_and(|n| n.parse::<u8>().is_ok())
+        })
+    };
+    line.split([',', ';', '/', '|', '(', ')', '+']).filter(|p| !of_a_pad(p)).collect::<Vec<_>>().join(" ")
+}
+
 /// The keys a line of the Controls means (arrow keys, A / D, Leertaste, space or z, left click), by the names
 /// a clip has for them.
 pub fn meant(line: &str) -> Vec<&'static str> {
     let line = line.to_lowercase();
+    // (the Engine's own names, as game.json's "controls" has them)
+    match line.trim() {
+        "action" => return vec!["space"],
+        "back" => return vec!["x"],
+        "start" => return vec!["enter"],
+        _ => {}
+    }
     let line = line.replace('←', " left ").replace('→', " right ").replace('↑', " up ").replace('↓', " down ");
+    let line = without_a_gamepad(&line.replace(" or ", " / ").replace(" oder ", " / "));
     let words: Vec<&str> = line.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
     let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
     let starts = |s: &str| words.iter().any(|w| w.starts_with(s));
@@ -265,6 +284,14 @@ mod tests {
             ("Right click", &["mouse:right"]),
             ("Mouse", &["mouse:left"]),
             ("mouse:left", &["mouse:left"]),
+            ("Space, or gamepad A", &["space"]),
+            ("Arrow keys or left stick", &ARROWS),
+            ("Q (left trigger)", &["q"]),
+            ("left trigger", &[]),
+            ("action", &["space"]),
+            ("key:q", &["q"]),
+            ("pad1:a", &[]),
+            ("Space / Z", &["space", "z"]),
             ("", &[]),
         ] {
             assert_eq!(meant(line), keys, "{line}");

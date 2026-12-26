@@ -661,5 +661,8 @@
  "Closest games:": "Самые близкие игры:",
  "How new your AI finds it": "Насколько новой её считает ваш ИИ",
  "What your game gets from standing on the list": "Что даёт вашей игре место в списке",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Ваш ИИ ещё не сказал, насколько нова эта игра. Скажите ему: «Сравни нашу игру с другими»."
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Ваш ИИ ещё не сказал, насколько нова эта игра. Скажите ему: «Сравни нашу игру с другими».",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Не удалось сохранить игру в нынешнем виде в разделе «Прежние версии». На диске ещё есть место?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

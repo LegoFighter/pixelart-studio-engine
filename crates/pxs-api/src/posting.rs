@@ -455,11 +455,16 @@ const SHORT: Duration = Duration::from_secs(30);
 const POSTING: Duration = Duration::from_secs(180);
 
 impl Client {
-    /// Reads the rules for posted games from the server the app is signed in to. The version is the one the text
-    /// itself names, else the header's; a page that is no plain text or names no version is not taken for the
-    /// rules. (They are public, so the key does not go along; signed out they are not asked for at all.)
+    /// The rules for posted games, for the Share page of somebody who is signed in; signed out it asks for nothing.
     pub fn rules(&self) -> Result<Rules, String> {
         self.signed_in().map_err(|e| e.message)?;
+        self.public_rules()
+    }
+
+    /// Reads the rules for posted games from the server the app speaks to, signed in or not: they are public, and no key
+    /// goes along. The version is the one the text itself names, else the header's; a page that is no plain text or
+    /// names no version is not taken for the rules.
+    pub fn public_rules(&self) -> Result<Rules, String> {
         let url = self.url(RULES_PATH);
         let mut res = self.agent.get(&url).config().timeout_global(Some(SHORT)).build().call().map_err(|e| format!("pixelart.studio cannot be reached: {e}"))?;
         let status = res.status().as_u16();
@@ -676,6 +681,9 @@ mod tests {
             assert_eq!(seen[0].line, "GET /games/rules.txt HTTP/1.1");
             assert_eq!(seen[0].auth, "", "the rules are read without the key on them");
         }
+        // (whoever is not signed in may read them too: a maker's AI asks before there is an account)
+        assert_eq!(Client::new(&base, None).public_rules().unwrap(), r);
+        assert_eq!(seen.lock().unwrap()[1].auth, "");
         // (the header alone names the version of a text that does not)
         let (base, _) = stub(|_| (200, "text/plain", "Some rules without the line.\n".to_string(), vec![("X-Rules-Version", "4".into())]));
         assert_eq!(signed(&base).rules().unwrap().version, 4);

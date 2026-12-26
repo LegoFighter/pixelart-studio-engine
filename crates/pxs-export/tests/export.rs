@@ -49,7 +49,7 @@ fn linux_windows_and_mac_exports_hold_the_player_the_game_and_the_notices() {
     assert!(l.archive.ends_with("tiny-game-1.2.0-linux-x86_64.tar.gz"));
     assert_eq!(
         names(&l.archive),
-        ["tiny-game/LICENSES/lua.txt", "tiny-game/LICENSES/runtime.txt", "tiny-game/data/atlas/dot.json", "tiny-game/data/atlas/dot.png", "tiny-game/data/game.json", "tiny-game/data/scripts/main.lua", "tiny-game/tiny-game"]
+        ["tiny-game/HOW TO START.txt", "tiny-game/LICENSES/lua.txt", "tiny-game/LICENSES/runtime.txt", "tiny-game/data/atlas/dot.json", "tiny-game/data/atlas/dot.png", "tiny-game/data/game.json", "tiny-game/data/scripts/main.lua", "tiny-game/tiny-game"]
     );
     let w = export(&d.join("game"), Target::WindowsX86_64, Some(&player), &out).unwrap();
     assert!(names(&w.archive).contains(&"tiny-game/tiny-game.exe".to_string()));
@@ -231,10 +231,33 @@ fn a_web_export_holds_the_page_the_player_and_the_game() {
     let out = tmp("web-out");
     let e = export(&dir, Target::Web, None, &out).unwrap();
     let files = names(&e.archive);
-    for want in ["index.html", "player.js", "glide.js", "pxs-web.js", "pxs_web.wasm", "data/game.json", "data/manifest.json", "LICENSES/lua.txt"] {
+    for want in ["index.html", "player.js", "glide.js", "pxs-web.js", "pxs_web.wasm", "pxs_web.simd.wasm", "data/game.json", "data/manifest.json", "LICENSES/lua.txt"] {
         assert!(files.iter().any(|f| f.ends_with(want)), "{want} missing: {files:?}");
     }
     assert!(!files.iter().any(|f| f.ends_with(".px")));
+}
+
+/// Two games of one title on one address must not share a save: the page is told the game's own mark, the one the
+/// desktop player keeps its save under. A folder without a mark says none, and the page goes by its address.
+#[test]
+fn a_web_export_names_the_mark_its_save_is_kept_under() {
+    let of = |dir: &Path, out: &str| {
+        let e = export(dir, Target::Web, None, &tmp(out)).unwrap();
+        let mut z = zip::ZipArchive::new(std::fs::File::open(&e.archive).unwrap()).unwrap();
+        let at = z.file_names().find(|n| n.ends_with("data/manifest.json")).unwrap().to_string();
+        let list: serde_json::Value = serde_json::from_reader(z.by_name(&at).unwrap()).unwrap();
+        assert!(list["files"].as_array().unwrap().iter().all(|f| f != "save.id"), "{list}");
+        list["save"].as_str().map(String::from)
+    };
+    let (one, two, none) = (tmp("save-one"), tmp("save-two"), tmp("save-none"));
+    for d in [&one, &two, &none] {
+        game(d);
+    }
+    let (a, b) = (pxs_runtime::saves::id("project 1"), pxs_runtime::saves::id("project 2"));
+    std::fs::write(one.join(pxs_runtime::saves::ID_FILE), &a).unwrap();
+    std::fs::write(two.join(pxs_runtime::saves::ID_FILE), &b).unwrap();
+    assert_ne!(a, b);
+    assert_eq!((of(&one, "save-one-out"), of(&two, "save-two-out"), of(&none, "save-none-out")), (Some(a), Some(b), None));
 }
 
 /// What the game's Lua reads (`data/`, the story) goes into every export; what maker and agent agreed on (`design/`)

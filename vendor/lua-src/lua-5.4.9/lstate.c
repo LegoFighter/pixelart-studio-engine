@@ -52,6 +52,13 @@ typedef struct LG {
 
 
 /*
+** ENGINE: the seed is always the same, so `pairs` goes through a table with
+** the same names in the same order in every run and on every machine: the same
+** keys and the same chance are the same game (a clip, a cover, a trial).
+*/
+#define luai_makeseed(L)	(cast_uint(0x5eed1e))
+
+/*
 ** A macro to create a "random" seed when a state is created;
 ** the seed is used to randomize string hashes.
 */

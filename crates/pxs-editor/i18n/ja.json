@@ -661,5 +661,8 @@
  "Closest games:": "いちばん近いゲーム：",
  "How new your AI finds it": "あなたのAIが見た新しさ",
  "What your game gets from standing on the list": "一覧に載ると、あなたのゲームにいいこと",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "このゲームがどのくらい新しいか、あなたのAIはまだ答えていません。こう伝えてください：「私たちのゲームをほかのゲームと比べて」"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "このゲームがどのくらい新しいか、あなたのAIはまだ答えていません。こう伝えてください：「私たちのゲームをほかのゲームと比べて」",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "今のゲームの状態を「以前のバージョン」に残せませんでした。ディスクに空きはありますか？",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

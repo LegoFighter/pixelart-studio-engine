@@ -486,6 +486,73 @@ fn text_tells_its_width() {
     assert_eq!(rt.ui_at(57, 23).as_deref(), Some("the text \"AB\""));
 }
 
+/// The two fonts of pixel-core draw every letter as they always did: games that stand count on each pixel.
+#[test]
+fn the_old_fonts_stay_as_they_are() {
+    let mut rt = game_of(
+        400,
+        200,
+        r##"
+        local ALL = {
+          " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_|°·×",
+          "abcdefghijklmnopqrstuvwxyzß{}~äöüàâæçéèêëîïôœùûÿñáíóúãõąćęłńśźżčď",
+          "ěňřšťůýžåøğıışțăơưđấềịợủỹ¿¡«»„“”’…–€ÄÖÜÀÇÉÈÊŁŚŻŘŐŰĞİÞĐ漢★♥♦→←↑↓",
+        }
+        function draw()
+          gfx.clear("#000000")
+          for i, t in ipairs(ALL) do
+            gfx.text(2, i * 10, t)
+            gfx.text(2, 30 + i * 10, t, "#ff0000", { font = "tiny", shadow = "#0000ff" })
+            gfx.text(200, 60 + i * 20, t:sub(1, 30), "#ffff00", { size = 2, align = "center" })
+          end
+          gfx.text(398, 150, "Two\nlines, right", "#ffffff", { align = "right", shadow = true })
+          gfx.text(2, 150, "Two\ntiny", "#ffffff", { font = "tiny", size = 3 })
+        end"##,
+    );
+    rt.step(0.0, &Input::default());
+    assert_eq!(rt.error, None);
+    let mut f = Frame::new(400, 200);
+    rt.render(&mut f);
+    let sum = f.px.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, p| (h ^ *p as u64).wrapping_mul(0x100_0000_01b3));
+    assert_eq!(sum, 0xea4e_2002_611d_e13e, "{sum:#x}");
+}
+
+/// The font for reading, `font = "book"`: small letters of its own, each as wide as it is, in every option of a text.
+#[test]
+fn the_font_for_reading() {
+    let mut rt = game(
+        r##"
+        local BOOK = { font = "book" }
+        function draw()
+          assert(gfx.text(1, 4, "Äi", "#ff0000", BOOK) == 7)
+          assert(gfx.text(1, 18, "ag", "#00ff00", { font = "book", shadow = "#0000ff" }) == 9)
+          assert(gfx.text(63, 20, "il", "#ff0000", { font = "book", align = "right" }) == 4)
+          assert(gfx.text(40, 2, "o\nmo", "#ffff00", { font = "book", align = "center" }) == 12)
+          local w, h = gfx.measure("mil\nI", { font = "book", size = 2 })
+          assert(w == 24 and h == 40, w .. " x " .. h)
+
+          local text = "The bell is silent, and nobody asks."
+          for _, o in ipairs({ BOOK, { font = "book", size = 2 }, { font = "tiny" }, 1 }) do
+            local rows = gfx.wrap(text, 60, o)
+            assert(#rows > 1 and table.concat(rows, " ") == text)
+            for _, row in ipairs(rows) do assert(gfx.measure(row, o) <= 60, row) end
+          end
+          assert(#gfx.wrap(text, 1000) == 1 and #gfx.wrap("", 10) == 1 and #gfx.wrap(12345, 11, "") == 3)
+        end
+        "##,
+    );
+    let f = frame(&mut rt, 0.0);
+    let row = |x: u32, y: u32, n: u32, c: u32| (0..n).map(|i| if px(&f, x + i, y) == c { '#' } else { '.' }).collect::<String>();
+    // the dots of Ä lie over its y, and its foot stands with that of the i on row 6
+    assert_eq!([2, 3, 4, 10, 11].map(|y| row(1, y, 7, 0xff0000)), [".#.#...", ".......", ".###..#", "#...#.#", "......."]);
+    // g hangs two rows under the line
+    assert_eq!([20, 24, 26, 27].map(|y| row(1, y, 9, 0x00ff00)), [".##...###", ".###..###", ".....###.", "........."]);
+    assert_eq!(px(&f, 3, 21), 0x0000ff, "the shadow, one pixel down and right");
+    assert_eq!([20, 26].map(|y| row(59, y, 4, 0xff0000)), ["#.#.", "#..#"]);
+    // each line by itself in the middle, the second 11 further down
+    assert_eq!([4, 15].map(|y| row(34, y, 12, 0xffff00)), [".....##.....", "######...##."]);
+}
+
 #[test]
 fn shapes_and_helpers_from_lua() {
     let mut rt = game(
@@ -599,5 +666,31 @@ fn a_larger_frame_shows_what_is_drawn_past_the_edges() {
         for x in 0..64 {
             assert_eq!(at(x, y), own.px[(y * 64 + x) as usize], "{x}, {y}");
         }
+    }
+}
+
+/// The trap everybody falls into once: the background wiped on the top layer, the world drawn under it. The game's log
+/// says so, once, with the line; a clear on its own layer, a see-through one and one that ends a picture say nothing.
+#[test]
+fn a_clear_that_hides_the_scene_is_said() {
+    let said = |draw: &str| {
+        let mut m = pxs_runtime::MemSource::default();
+        m.0.insert("game.json".into(), br##"{"name":"C","width":64,"height":32}"##.to_vec());
+        m.0.insert("scripts/main.lua".into(), format!("function draw()\n{draw}\nend").into_bytes());
+        let mut rt = pxs_runtime::Runtime::load(std::rc::Rc::new(m)).expect("the game loads");
+        (0..3).for_each(|_| rt.step(1.0 / 60.0, &pxs_runtime::Input::default()));
+        assert_eq!(rt.error, None);
+        rt.take_log()
+    };
+    let log = said("gfx.clear('#112233')\ngfx.layer(-10)\ngfx.rect(0, 0, 9, 9, '#ffffff')");
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].contains("main.lua:2: gfx.clear is on the top layer") && log[0].contains("layer -10"), "{log:?}");
+    for fine in [
+        "gfx.layer(-100) gfx.clear('#112233') gfx.layer(-10) gfx.rect(0, 0, 9, 9, '#ffffff')",
+        "gfx.clear('#11223380') gfx.layer(-10) gfx.rect(0, 0, 9, 9, '#ffffff')",
+        "gfx.layer(-10) gfx.rect(0, 0, 9, 9, '#ffffff') gfx.layer() gfx.clear('#112233') gfx.text(1, 1, 'MENU')",
+        "gfx.clear('#112233') gfx.rect(0, 0, 9, 9, '#ffffff')",
+    ] {
+        assert_eq!(said(fine), Vec::<String>::new(), "{fine}");
     }
 }

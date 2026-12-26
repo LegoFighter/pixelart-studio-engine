@@ -383,3 +383,140 @@ fn save_files_are_written_whole_and_named_safely() {
     assert!(!path.exists() && !f.kept());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A disk that is full or gone for a moment loses nothing: what waits is tried again, without the game saving anew.
+#[test]
+fn a_save_the_disk_did_not_take_is_written_later() {
+    let dir = std::env::temp_dir().join(format!("pxs-save-later-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // (a file lies where the folder of the saves belongs)
+    std::fs::write(dir.join("saves"), b"in the way").unwrap();
+    let path = dir.join("saves/t.json");
+    let mut f = SaveFile::new(path.clone());
+    assert!(f.offer(Some("{\"a\":1}".into())).unwrap_err().contains("could not be written"));
+    assert!(f.unsaved() && f.kept());
+    assert!(f.flush().is_err(), "whoever closes the game hears it again");
+    // while it fails the game goes on and saves more; the log has it once
+    std::thread::sleep(std::time::Duration::from_millis(1050));
+    assert_eq!(f.offer(Some("{\"a\":2}".into())), Ok(()));
+    assert!(f.unsaved(), "it was tried and failed again");
+    std::fs::remove_file(dir.join("saves")).unwrap();
+    assert_eq!(f.offer(None), Ok(()));
+    assert!(!path.exists(), "not at every picture: a second lies between two tries");
+    std::thread::sleep(std::time::Duration::from_millis(1050));
+    assert_eq!(f.offer(None), Ok(()));
+    assert_eq!(f.read().as_deref(), Some("{\"a\":2}"), "the newest, and the game did not have to save again");
+    assert!(!f.unsaved());
+    // and at the end at once
+    f.offer(Some("{\"a\":3}".into())).unwrap();
+    f.flush().unwrap();
+    assert_eq!(f.read().as_deref(), Some("{\"a\":3}"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The wheel and what is typed hold for one step, like a press; a picture without a step loses neither.
+#[test]
+fn the_wheel_and_what_is_typed_reach_one_step() {
+    let mut rt = game(r#"
+        name = ""
+        function update(dt)
+          name = name .. input.typed()
+          local w = input.wheel()
+          if w ~= 0 or input.typed() ~= "" then print(name .. " " .. w) end
+        end"#);
+    let mut input = Input::default();
+    rt.frame(1.0 / 60.0, &mut input);
+    assert!(rt.take_log().is_empty() && rt.wheels(), "it asked for the wheel: a page leaves it to the game");
+    input.type_text("Zo");
+    input.type_text("ë\u{8}\r");
+    input.turn(2.0);
+    input.turn(-0.5);
+    assert_eq!(rt.frame(0.001, &mut input), 0);
+    rt.frame(1.0 / 60.0, &mut input);
+    assert_eq!(rt.take_log(), vec!["Zoë 1.5"], "as it was written, and no sign for Backspace or Enter");
+    rt.frame(1.0 / 20.0, &mut input);
+    assert!(rt.take_log().is_empty(), "once");
+    input.turn(f32::NAN);
+    input.type_text(&"x".repeat(1000));
+    assert!(input.wheel == 0.0 && input.typed.len() == 64);
+    input.release_all();
+    assert!(input.typed.is_empty());
+    assert!(!game("function update(dt) end").wheels());
+}
+
+/// A puzzle of the day asks which day it is; the clock behind it stays out of reach. A game of before that kept a
+/// `game.date` of its own still has its own.
+#[test]
+fn a_game_knows_the_day() {
+    let mut rt = game(r#"
+        function init()
+          print(game.date)
+          print(tostring(os))
+          game.date = "the 3rd of May"
+          print(game.date)
+        end"#);
+    rt.frame(1.0 / 60.0, &mut Input::default());
+    let log = rt.take_log();
+    let part: Vec<i32> = log[0].split('-').map(|n| n.parse().unwrap()).collect();
+    assert!(log[0].len() == 10 && part[0] >= 2026 && (1..=12).contains(&part[1]) && (1..=31).contains(&part[2]), "{log:?}");
+    assert_eq!(log[1..], ["nil", "the 3rd of May"]);
+}
+
+/// Two gamepads are two players once the game asks for the second; before, any of them plays any game (the host sends
+/// the keys their buttons stand for).
+#[test]
+fn each_gamepad_is_a_player_of_its_own() {
+    let mut rt = game(r#"
+        function update(dt)
+          for n = 1, input.pads() do
+            local x, y, there = input.stick(n)
+            if x ~= 0 or input.pressed("pad" .. n .. ":a") then print(n .. ": " .. string.format("%.1f %.1f", x, y) .. " " .. tostring(there) .. " " .. tostring(input.pressed("pad" .. n .. ":a"))) end
+          end
+          if gone and not select(3, input.stick(2)) then print("2 is gone, its button too: " .. tostring(not input.down("pad2:a"))) end
+          gone = input.down("pad2:a")
+        end"#);
+    let mut input = Input::default();
+    input.pad(1, Some((0.0, 0.0)));
+    input.pad(2, Some((0.615, 0.0))); // (half of the way between where a stick rests and where it is all the way out)
+    assert!(!rt.pads_apart());
+    input.button("pad1:a", true);
+    input.button("pad2:right", true);
+    let step = |input: &mut Input, rt: &mut Runtime| {
+        rt.frame(1.0 / 60.0, input);
+        rt.take_log()
+    };
+    assert_eq!(step(&mut input, &mut rt), ["1: 0.0 0.0 true true", "2: 0.5 0.0 true false"]);
+    assert!(rt.pads_apart(), "it asked for the second one: the host lets each be itself");
+    input.pad(2, Some((0.0, 0.0)));
+    input.button("pad1:a", false);
+    input.button("pad2:a", true);
+    assert_eq!(step(&mut input, &mut rt), ["2: 1.0 0.0 true true"], "the cross stands for the stick");
+    input.pad(2, None);
+    assert_eq!(step(&mut input, &mut rt), ["2 is gone, its button too: true"]);
+    input.button("pad9:a", true);
+    input.button("pad2:z", true);
+    assert!(input.down.is_empty());
+}
+
+/// A name no key has, and a colour nobody named, stand in the log once; what is right says nothing.
+#[test]
+fn the_log_names_what_does_not_exist() {
+    let mut rt = game(r##"
+        function update(dt)
+          for _, k in ipairs({"left", "action", "start", "key:q", "key:ä", "key:?", "key:f12", "key:space", "mouse:right", "touch:b", "pad4:rt"}) do input.down(k) end
+          input.down("mouse:wheelup") input.pressed("key:Q") input.buffered("jump") input.released("pad5:a")
+        end
+        function draw()
+          gfx.rect(0, 0, 4, 4, "#fff") gfx.rect(0, 0, 4, 4, "duskk") gfx.rect(0, 0, 4, 4, 7)
+        end"##);
+    let mut input = Input::default();
+    for _ in 0..3 {
+        rt.frame(1.0 / 60.0, &mut input);
+    }
+    let log = rt.take_log();
+    assert_eq!(log.len(), 6, "{log:?}");
+    for (l, word) in log.iter().zip(["“mouse:wheelup”", "“key:Q”", "“jump”", "“pad5:a”", "“duskk”", "not a integer"]) {
+        assert!(l.contains(word), "{l}");
+    }
+}

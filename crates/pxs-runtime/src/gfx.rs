@@ -12,6 +12,8 @@ use crate::sheet::{Image, Sheet};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Pixels as 0x00RRGGBB, row by row.
 pub struct Frame {
@@ -238,7 +240,15 @@ pub trait Target {
     /// every pixel this colour (gfx.clear)
     fn fill(&mut self, c: Rgba, blend: Blend);
     /// lays the pixels of a picture's row beside each other from pixel `i` on: the same as one by one
-    fn row(&mut self, i: usize, px: impl Iterator<Item = [u8; 4]>, lay: &Lay);
+    fn row(&mut self, i: usize, px: &[[u8; 4]], lay: &Lay);
+    /// `n` rows, `step` pixels apart, the first from pixel `i` on; `from` gives the pixels of each
+    fn rows<'a>(&mut self, i: usize, step: usize, n: usize, from: impl Fn(usize) -> &'a [[u8; 4]] + Sync, lay: &Lay) {
+        for k in 0..n {
+            self.row(i + k * step, from(k), lay);
+        }
+    }
+    /// the block [x0, x1) × [y0, y1) of a target `w` wide in one colour, `a` of it (0 < a ≤ 1): the same as one by one
+    fn block(&mut self, at: (usize, usize, usize, usize), w: usize, rgb: u32, a: f64, blend: Blend);
 }
 
 /// How the rows of one picture are laid, and what its solid pixels add in "add" (worked out once a picture).
@@ -249,6 +259,8 @@ pub struct Lay {
     light: [u8; 256],
     /// whether `light` may be used: no product lies a hair beside a half, where the sum with what is there decides
     clean: bool,
+    /// `light` as a whole number to multiply with, (c·by + 2¹⁵) >> 16, if there is one that gives all 256 of it
+    by: Option<u32>,
 }
 
 impl Lay {
@@ -262,8 +274,166 @@ impl Lay {
                 clean &= off == 0.0 || off > 1e-9;
             }
         }
-        Lay { alpha, tint, blend, light, clean }
+        let by = (alpha * 65536.0).round() as u32;
+        let by = (clean && alpha <= 1.0).then(|| (by.saturating_sub(1)..=by + 1).find(|by| light.iter().zip(0u32..).all(|(l, c)| (c * by + 32768) >> 16 == *l as u32))).flatten();
+        Lay { alpha, tint, blend, light, clean, by }
     }
+}
+
+// ---- eight pixels at once
+//
+// Nearly every pixel of a game comes from a picture that is laid whole, as a light or as a shade. These take eight of
+// them in whole numbers and without a question for each, which a processor does four or more at a time. They give what
+// the pixel by pixel way gives, to the last bit: c·a/255 and all that is made of it lies at least 1/510 from a half,
+// so whole numbers round it as the fractions do. What they do not cover they leave to it (false).
+
+const LANE: usize = 8;
+
+/// A pixel in one number, three channels of 8 bits and, in an image, its alpha above them.
+type Few = [u32; LANE];
+
+/// All 1 where a pixel is solid, all 0 where it is empty (only for those two).
+#[inline(always)]
+fn mask(p: u32) -> u32 {
+    ((p as i32) >> 31) as u32
+}
+
+/// c·a/255 of each channel.
+#[inline(always)]
+fn share(c: u32, a: u32) -> u32 {
+    product(c & 255, a) | product((c >> 8) & 255, a) << 8 | product((c >> 16) & 255, a) << 16
+}
+
+/// `lerp` with an alpha of a/255.
+#[inline(always)]
+fn between(d: u32, c: u32, a: u32) -> u32 {
+    let ch = |sh: u32| {
+        let x = ((d >> sh) & 255) * (255 - a) + ((c >> sh) & 255) * a + 128;
+        ((x + (x >> 8)) >> 8) << sh
+    };
+    ch(0) | ch(8) | ch(16)
+}
+
+/// How eight pixels are laid, chosen once for a row. `whole`: each of them is solid or empty, none in between.
+trait Way: Copy {
+    /// Lays `p` (its colour in the lower 24 bits as `d` has it, its alpha above) on the solid pixels `d`, given without
+    /// their alpha. False: it cannot.
+    fn few(self, d: &mut Few, p: &Few, whole: bool) -> bool;
+    /// whether solid pixels are simply the new ones, whatever was there
+    const COVERS: bool = false;
+}
+
+const RGB: u32 = 0xff_ffff;
+
+#[derive(Clone, Copy)]
+struct Over;
+#[derive(Clone, Copy)]
+struct Plus;
+#[derive(Clone, Copy)]
+struct PlusBy(u32);
+#[derive(Clone, Copy)]
+struct Times;
+
+impl Way for Over {
+    const COVERS: bool = true;
+    #[inline(always)]
+    fn few(self, d: &mut Few, p: &Few, whole: bool) -> bool {
+        if whole {
+            for (d, p) in d.iter_mut().zip(p) {
+                *d = (*d & !mask(*p)) | (*p & RGB & mask(*p));
+            }
+        } else {
+            for (d, p) in d.iter_mut().zip(p) {
+                *d = between(*d, *p, *p >> 24);
+            }
+        }
+        true
+    }
+}
+
+impl Way for Plus {
+    #[inline(always)]
+    fn few(self, d: &mut Few, p: &Few, whole: bool) -> bool {
+        if whole {
+            for (d, p) in d.iter_mut().zip(p) {
+                *d = plus_solid(*d, *p & RGB & mask(*p));
+            }
+        } else {
+            for (d, p) in d.iter_mut().zip(p) {
+                *d = plus_solid(*d, share(*p, *p >> 24));
+            }
+        }
+        true
+    }
+}
+
+impl Way for PlusBy {
+    #[inline(always)]
+    fn few(self, d: &mut Few, p: &Few, whole: bool) -> bool {
+        if whole {
+            for (d, p) in d.iter_mut().zip(p) {
+                let ch = |sh: u32| ((((*p >> sh) & 255) * self.0 + 32768) >> 16) << sh;
+                *d = plus_solid(*d, (ch(0) | ch(8) | ch(16)) & mask(*p));
+            }
+        }
+        whole
+    }
+}
+
+impl Way for Times {
+    #[inline(always)]
+    fn few(self, d: &mut Few, p: &Few, whole: bool) -> bool {
+        if whole {
+            for (d, p) in d.iter_mut().zip(p) {
+                *d = (*d & !mask(*p)) | (times_solid(*d, *p) & mask(*p));
+            }
+        }
+        whole
+    }
+}
+
+/// Goes over a row in eights, the rest of it filled up with empty pixels, and leaves out where nothing is: `lay` gets
+/// the pixels as numbers too, and is told whether each is solid or empty, and whether all are solid.
+#[inline(always)]
+fn in_eights<D: Copy>(row: &mut [D], px: &[[u8; 4]], none: D, mut lay: impl FnMut(&mut [D; LANE], &[[u8; 4]; LANE], Few, bool, bool)) {
+    let n = row.len().min(px.len());
+    let (to, rest) = row[..n].as_chunks_mut::<LANE>();
+    let (from, last) = px[..n].as_chunks::<LANE>();
+    let mut eight = |d: &mut [D; LANE], p: &[[u8; 4]; LANE]| {
+        let few = p.map(u32::from_le_bytes);
+        let (mut all, mut any, mut mixed) = (!0u32, 0u32, 0u32);
+        for p in few {
+            all &= p;
+            any |= p;
+            mixed |= p.wrapping_add(1 << 24); // (an alpha of 255 becomes 0 and one of 0 becomes 1: more is in between)
+        }
+        if any >> 24 > 0 {
+            lay(d, p, few, mixed >> 25 == 0, all >> 24 == 255);
+        }
+    };
+    for (d, p) in to.iter_mut().zip(from) {
+        eight(d, p);
+    }
+    if !last.is_empty() {
+        let (mut d, mut p) = ([none; LANE], [[0; 4]; LANE]);
+        d[..rest.len()].copy_from_slice(rest);
+        p[..last.len()].copy_from_slice(last);
+        eight(&mut d, &p);
+        rest.copy_from_slice(&d[..rest.len()]);
+    }
+}
+
+/// Runs `$run` with the way the rows of this picture are laid, or `$or` when there is none in eights.
+macro_rules! by_way {
+    ($lay:expr, |$way:ident| $run:expr, $or:expr) => {
+        match ($lay.blend, $lay.by) {
+            (Blend::Normal, _) if $lay.alpha >= 1.0 => { let $way = Over; $run }
+            (Blend::Add, _) if $lay.alpha == 1.0 => { let $way = Plus; $run }
+            (Blend::Add, Some(by)) => { let $way = PlusBy(by); $run }
+            (Blend::Multiply, _) if $lay.alpha >= 1.0 => { let $way = Times; $run }
+            _ => $or,
+        }
+    };
 }
 
 #[inline]
@@ -327,8 +497,85 @@ impl Target for Frame {
         (self.w as i32, self.h as i32)
     }
 
-    fn row(&mut self, i: usize, px: impl Iterator<Item = [u8; 4]>, lay: &Lay) {
+    fn row(&mut self, i: usize, px: &[[u8; 4]], lay: &Lay) {
         let row = &mut self.px[i..];
+        by_way!(lay, |way| Frame::eights(row, px, lay, way), Frame::one_by_one(row, px, lay))
+    }
+
+    fn block(&mut self, (x0, x1, y0, y1): (usize, usize, usize, usize), w: usize, rgb: u32, a: f64, blend: Blend) {
+        let px = &mut self.px;
+        if blend == Blend::Normal && a >= 1.0 {
+            return (y0..y1).for_each(|y| px[y * w + x0..y * w + x1].fill(rgb));
+        }
+        let one = |d: u32| match blend {
+            Blend::Normal => lerp(d, rgb, a),
+            Blend::Add => lighten(d, rgb, a),
+            Blend::Multiply => shade(d, rgb, a),
+        };
+        if (x1 - x0) * (y1 - y0) < BY_TABLE {
+            return each(x0, x1, y0, y1, w, |i| px[i] = one(px[i]));
+        }
+        // (what each of the 256 values becomes, once for the whole block)
+        let table: [[u32; 3]; 256] = std::array::from_fn(|v| {
+            let c = one(v as u32 * 0x01_0101);
+            [c & 0xff, c & 0xff00, c & 0xff_0000]
+        });
+        for y in y0..y1 {
+            for d in &mut px[y * w + x0..y * w + x1] {
+                *d = table[(*d & 255) as usize][0] | table[(*d >> 8 & 255) as usize][1] | table[(*d >> 16 & 255) as usize][2];
+            }
+        }
+    }
+
+    #[inline]
+    fn over(&mut self, i: usize, rgb: u32, a: f64) {
+        let p = &mut self.px[i];
+        *p = if a >= 1.0 { rgb } else { lerp(*p, rgb, a) };
+    }
+
+    #[inline]
+    fn plus(&mut self, i: usize, rgb: u32, k: f64) {
+        let p = &mut self.px[i];
+        *p = lighten(*p, rgb, k);
+    }
+
+    #[inline]
+    fn times(&mut self, i: usize, rgb: u32, a: f64) {
+        let p = &mut self.px[i];
+        *p = shade(*p, rgb, a);
+    }
+
+    fn fill(&mut self, c: Rgba, blend: Blend) {
+        if blend == Blend::Normal && c.a == 255 {
+            return self.px.fill(c.rgb);
+        }
+        let a = c.a as f64 / 255.0;
+        if !(a > 0.0) {
+            return;
+        }
+        self.block((0, self.px.len(), 0, 1), 0, c.rgb, a, blend);
+    }
+}
+
+impl Frame {
+    fn eights<W: Way>(row: &mut [u32], px: &[[u8; 4]], lay: &Lay, way: W) {
+        in_eights(row, px, 0, |d, px, p, whole, solid| {
+            // (a picture has red first, the frame blue)
+            let p = match lay.tint {
+                Some(t) => p.map(|p| (p & !RGB) | (t & RGB)),
+                None => p.map(|p| (p & 0xff00_ff00) | (p & 255) << 16 | (p >> 16) & 255),
+            };
+            if solid && W::COVERS {
+                *d = p.map(|p| p & RGB);
+            } else if !way.few(d, &p, whole) {
+                Frame::one_by_one(d, px, lay);
+            }
+        });
+    }
+
+    /// Each pixel for itself, in fractions: what the rules of the blends say.
+    fn one_by_one(row: &mut [u32], px: &[[u8; 4]], lay: &Lay) {
+        let px = px.iter().copied();
         let rgb = |p: [u8; 4]| lay.tint.unwrap_or((p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32);
         match lay.blend {
             Blend::Normal if lay.alpha >= 1.0 => {
@@ -383,44 +630,45 @@ impl Target for Frame {
             }
         }
     }
-
-    #[inline]
-    fn over(&mut self, i: usize, rgb: u32, a: f64) {
-        let p = &mut self.px[i];
-        *p = if a >= 1.0 { rgb } else { lerp(*p, rgb, a) };
-    }
-
-    #[inline]
-    fn plus(&mut self, i: usize, rgb: u32, k: f64) {
-        let p = &mut self.px[i];
-        *p = lighten(*p, rgb, k);
-    }
-
-    #[inline]
-    fn times(&mut self, i: usize, rgb: u32, a: f64) {
-        let p = &mut self.px[i];
-        *p = shade(*p, rgb, a);
-    }
-
-    fn fill(&mut self, c: Rgba, blend: Blend) {
-        if blend == Blend::Normal && c.a == 255 {
-            return self.px.fill(c.rgb);
-        }
-        let a = c.a as f64 / 255.0;
-        if !(a > 0.0) {
-            return;
-        }
-        for i in 0..self.px.len() {
-            match blend {
-                Blend::Normal => self.over(i, c.rgb, a),
-                Blend::Add => self.plus(i, c.rgb, a),
-                Blend::Multiply => self.times(i, c.rgb, a),
-            }
-        }
-    }
 }
 
+/// From how many pixels on a block is laid by a table of what each value becomes.
+const BY_TABLE: usize = 1200;
+
 impl Image {
+    fn lay_row(row: &mut [[u8; 4]], px: &[[u8; 4]], lay: &Lay) {
+        by_way!(lay, |way| Image::eights(row, px, lay, way), Image::one_by_one(row, px, lay))
+    }
+
+    fn eights<W: Way>(row: &mut [[u8; 4]], px: &[[u8; 4]], lay: &Lay, way: W) {
+        in_eights(row, px, [0, 0, 0, 255], |d, px, mut p, whole, solid| {
+            if let Some(t) = lay.tint {
+                let t = (t & 255) << 16 | t & 0xff00 | (t >> 16) & 255;
+                p = p.map(|p| p & !RGB | t);
+            }
+            if solid && W::COVERS {
+                *d = p.map(u32::to_le_bytes);
+                return;
+            }
+            let mut to = d.map(u32::from_le_bytes);
+            // (a solid pixel stays one, whatever is laid on it)
+            if to.iter().fold(!RGB, |a, d| a & d) == !RGB {
+                to = to.map(|d| d & RGB);
+                if way.few(&mut to, &p, whole) {
+                    *d = to.map(|d| (d | !RGB).to_le_bytes());
+                    return;
+                }
+            } else if whole && W::COVERS {
+                for (d, p) in to.iter_mut().zip(p) {
+                    *d = (*d & !mask(p)) | (p & mask(p));
+                }
+                *d = to.map(u32::to_le_bytes);
+                return;
+            }
+            Image::one_by_one(d, px, lay);
+        });
+    }
+
     fn over_at(p: &mut [u8], rgb: u32, a: f64) {
         let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
         if a >= 1.0 {
@@ -458,37 +706,10 @@ impl Image {
         }
     }
 
-    fn times_at(p: &mut [u8], rgb: u32, a: f64) {
-        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
-        if p[3] == 255 {
-            for (d, s) in p.iter_mut().zip(src) {
-                *d = round(shaded(*d as f64, s, a)).min(255.0) as u8;
-            }
-        } else {
-            let da = p[3] as f64 / 255.0;
-            let oa = a + da * (1.0 - a);
-            if oa <= 0.0 {
-                return;
-            }
-            for (d, s) in p.iter_mut().zip(src) {
-                let m = (1.0 - da) * s + da * (*d as f64 * s / 255.0);
-                *d = round((m * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
-            }
-            p[3] = round(oa * 255.0).min(255.0) as u8;
-        }
-    }
-}
-
-// An image's own alpha: over a solid pixel the frame's rule exactly; over a see-through one, Porter-Duff "over"
-// (and "plus" for light), so a colour laid into an empty canvas keeps its colour and takes the alpha.
-impl Target for Image {
-    fn size(&self) -> (i32, i32) {
-        (self.w as i32, self.h as i32)
-    }
-
-    fn row(&mut self, i: usize, px: impl Iterator<Item = [u8; 4]>, lay: &Lay) {
+    /// Each pixel for itself, in fractions: what the rules of the blends say.
+    fn one_by_one(to: &mut [[u8; 4]], px: &[[u8; 4]], lay: &Lay) {
+        let px = px.iter().copied();
         if lay.tint.is_none() && lay.alpha == 1.0 {
-            let (to, _) = self.rgba[i * 4..].as_chunks_mut::<4>();
             match lay.blend {
                 Blend::Normal => {
                     for (d, p) in to.iter_mut().zip(px) {
@@ -524,12 +745,11 @@ impl Target for Image {
             }
             return;
         }
-        for (i, p) in (i..).zip(px) {
+        for (d, p) in to.iter_mut().zip(px) {
             if p[3] == 0 {
                 continue;
             }
             let c = lay.tint.map_or([p[0], p[1], p[2]], |t| [(t >> 16) as u8, (t >> 8) as u8, t as u8]);
-            let d = &mut self.rgba[i * 4..i * 4 + 4];
             match lay.blend {
                 Blend::Normal if lay.alpha >= 1.0 && p[3] == 255 => d.copy_from_slice(&[c[0], c[1], c[2], 255]),
                 Blend::Add if lay.clean && p[3] == 255 && d[3] == 255 => {
@@ -546,10 +766,98 @@ impl Target for Image {
                 _ => {
                     let (rgb, a) = ((c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32, lay.alpha * (p[3] as f64 / 255.0));
                     match lay.blend {
-                        Blend::Normal => self.over(i, rgb, a),
-                        Blend::Add => self.plus(i, rgb, a),
-                        Blend::Multiply => self.times(i, rgb, a),
+                        Blend::Normal => Image::over_at(d, rgb, a),
+                        Blend::Add => Image::plus_at(d, rgb, a),
+                        Blend::Multiply => Image::times_at(d, rgb, a),
                     }
+                }
+            }
+        }
+    }
+
+
+    fn times_at(p: &mut [u8], rgb: u32, a: f64) {
+        let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
+        if p[3] == 255 {
+            for (d, s) in p.iter_mut().zip(src) {
+                *d = round(shaded(*d as f64, s, a)).min(255.0) as u8;
+            }
+        } else {
+            let da = p[3] as f64 / 255.0;
+            let oa = a + da * (1.0 - a);
+            if oa <= 0.0 {
+                return;
+            }
+            for (d, s) in p.iter_mut().zip(src) {
+                let m = (1.0 - da) * s + da * (*d as f64 * s / 255.0);
+                *d = round((m * a + *d as f64 * da * (1.0 - a)) / oa).min(255.0) as u8;
+            }
+            p[3] = round(oa * 255.0).min(255.0) as u8;
+        }
+    }
+}
+
+// An image's own alpha: over a solid pixel the frame's rule exactly; over a see-through one, Porter-Duff "over"
+// (and "plus" for light), so a colour laid into an empty canvas keeps its colour and takes the alpha.
+impl Target for Image {
+    fn size(&self) -> (i32, i32) {
+        (self.w as i32, self.h as i32)
+    }
+
+    fn row(&mut self, i: usize, px: &[[u8; 4]], lay: &Lay) {
+        let (row, _) = self.rgba[i * 4..].as_chunks_mut::<4>();
+        Image::lay_row(row, px, lay);
+    }
+
+    // (a picture as large as the screen takes a good part of a step: several processors share it)
+    fn rows<'a>(&mut self, i: usize, step: usize, n: usize, from: impl Fn(usize) -> &'a [[u8; 4]] + Sync, lay: &Lay) {
+        const MANY: usize = 40_000;
+        const BAND: usize = 24;
+        let (px, _) = self.rgba[i * 4..].as_chunks_mut::<4>();
+        let hands = crate::hands::hands();
+        if n == 0 || hands <= 1 || n * from(0).len() < MANY {
+            return px.chunks_mut(step).take(n).enumerate().for_each(|(k, row)| Image::lay_row(row, from(k), lay));
+        }
+        let bands: Vec<Mutex<&mut [[u8; 4]]>> = px.chunks_mut(step * BAND).take(n.div_ceil(BAND)).map(Mutex::new).collect();
+        let next = AtomicUsize::new(0);
+        crate::hands::together(hands.min(bands.len()), &|| {
+            loop {
+                let b = next.fetch_add(1, Ordering::Relaxed);
+                let Some(band) = bands.get(b) else { return };
+                for (k, row) in (b * BAND..n).zip(band.lock().unwrap().chunks_mut(step)) {
+                    Image::lay_row(row, from(k), lay);
+                }
+            }
+        });
+    }
+
+    fn block(&mut self, (x0, x1, y0, y1): (usize, usize, usize, usize), w: usize, rgb: u32, a: f64, blend: Blend) {
+        let (px, _) = self.rgba.as_chunks_mut::<4>();
+        let one = |d: &mut [u8; 4]| match blend {
+            Blend::Normal => Image::over_at(d, rgb, a),
+            Blend::Add => Image::plus_at(d, rgb, a),
+            Blend::Multiply => Image::times_at(d, rgb, a),
+        };
+        if blend == Blend::Normal && a >= 1.0 {
+            let mut c = [0; 4];
+            one(&mut c);
+            return (y0..y1).for_each(|y| px[y * w + x0..y * w + x1].fill(c));
+        }
+        if (x1 - x0) * (y1 - y0) < BY_TABLE {
+            return each(x0, x1, y0, y1, w, |i| one(&mut px[i]));
+        }
+        // (what each of the 256 values of a solid pixel becomes, once for the whole block)
+        let table: [[u8; 4]; 256] = std::array::from_fn(|v| {
+            let mut c = [v as u8, v as u8, v as u8, 255];
+            one(&mut c);
+            c
+        });
+        for y in y0..y1 {
+            for d in &mut px[y * w + x0..y * w + x1] {
+                if d[3] == 255 {
+                    *d = [table[d[0] as usize][0], table[d[1] as usize][1], table[d[2] as usize][2], 255];
+                } else {
+                    one(d);
                 }
             }
         }
@@ -599,21 +907,30 @@ pub struct Pen<'a, T: Target> {
     /// how many pixels of the target one row is, and which of them the draw's part of it begins with (`Pen::part`)
     row: usize,
     base: usize,
+    /// the target is a band of a picture (`hands.rs`): how many of the picture's rows lie above it, and how many the
+    /// picture has. A long line is cut at the picture's edge, never at a band's, or it would run a pixel beside itself
+    band: (i32, i32),
 }
 
 impl<'a> Pen<'a, Frame> {
+    /// The pen on a band of a picture `high` rows high, with `above` of them above it.
+    pub fn on_band(mut self, above: u32, high: u32) -> Self {
+        self.band = (above as i32, high as i32);
+        self
+    }
+
     /// A pen for a part of the frame, w by h pixels from (x, y) on: for this pen it is the whole frame.
     pub fn part(t: &'a mut Frame, (x, y, w, h): (u32, u32, u32, u32), ox: i32, oy: i32, blend: Blend) -> Self {
         assert!(x + w <= t.w && y + h <= t.h);
         let row = t.w as usize;
-        Pen { t, ox, oy, blend, plain: blend == Blend::Normal, w: w as i32, h: h as i32, row, base: y as usize * row + x as usize }
+        Pen { t, ox, oy, blend, plain: blend == Blend::Normal, w: w as i32, h: h as i32, row, base: y as usize * row + x as usize, band: (0, h as i32) }
     }
 }
 
 impl<'a, T: Target> Pen<'a, T> {
     pub fn new(t: &'a mut T, ox: i32, oy: i32, blend: Blend) -> Self {
         let (w, h) = t.size();
-        Pen { t, ox, oy, blend, plain: blend == Blend::Normal, w, h, row: w as usize, base: 0 }
+        Pen { t, ox, oy, blend, plain: blend == Blend::Normal, w, h, row: w as usize, base: 0, band: (0, h) }
     }
 
     /// The target's index of a pixel of the draw, if it is on the target.
@@ -676,15 +993,7 @@ impl<'a, T: Target> Pen<'a, T> {
         if x1 <= x0 || y1 <= y0 {
             return;
         }
-        let (a, rgb, t) = (c.a as f64 / 255.0, c.rgb, &mut *self.t);
-        let (x0, x1, y0, y1, w) = (self.base + x0 as usize, self.base + x1 as usize, y0 as usize, y1 as usize, self.row);
-        // (the blend is chosen once for the rect, not for each of its pixels: each loop is one plain operation a
-        // pixel, as it was when there were two blends)
-        match self.blend {
-            Blend::Normal => each(x0, x1, y0, y1, w, |i| t.over(i, rgb, a)),
-            Blend::Add => each(x0, x1, y0, y1, w, |i| t.plus(i, rgb, a)),
-            Blend::Multiply => each(x0, x1, y0, y1, w, |i| t.times(i, rgb, a)),
-        }
+        self.t.block((self.base + x0 as usize, self.base + x1 as usize, y0 as usize, y1 as usize), self.row, c.rgb, c.a as f64 / 255.0, self.blend);
     }
 
     /// pixel-core's frame: a 1 px outline of four rects (its corners laid twice, as there).
@@ -714,7 +1023,8 @@ impl<'a, T: Target> Pen<'a, T> {
     /// A segment cut to the target (and `m` pixels round it), so a line far off it costs nothing; None when none of
     /// it comes near. A segment that stays near is kept as it is, so it draws pixel for pixel as pixel-core's.
     fn clip(&self, x0: i32, y0: i32, x1: i32, y1: i32, m: i32) -> Option<(i32, i32, i32, i32)> {
-        let (vx0, vy0, vx1, vy1) = self.view();
+        let (vx0, vy0, vx1, _) = self.view();
+        let (vy0, vy1) = (vy0.saturating_sub(self.band.0), vy0.saturating_sub(self.band.0).saturating_add(self.band.1 - 1));
         let (lx, ly) = (vx0 as f64 - m as f64, vy0 as f64 - m as f64);
         let (hx, hy) = (vx1 as f64 + m as f64, vy1 as f64 + m as f64);
         let near = |x: i32, y: i32| (x as f64) >= lx && (x as f64) <= hx && (y as f64) >= ly && (y as f64) <= hy;
@@ -991,12 +1301,12 @@ impl<'a, T: Target> Pen<'a, T> {
         }
     }
 
-    /// pixel-core's drawText (FONT5X7) and drawTiny (FONT3X5): each line placed by the alignment (pixel-core's
+    /// pixel-core's drawText (FONT5X7) and drawTiny (FONT3X5), and the font for reading: each line placed by the alignment (pixel-core's
     /// `x - floor(width / 2)` centred, `x - width` right), every dot `size` pixels square, the shadow first, one size
     /// down and right. Returns the width of the widest line.
     pub fn text(&mut self, x: i32, y: i32, s: &str, c: Rgba, st: &TextStyle) -> i32 {
         let k = st.size.max(1);
-        let (adv, step) = (st.font.advance() * k, st.font.line() * k);
+        let step = st.font.line() * k;
         let pass = |pen: &mut Self, ox: i32, oy: i32, col: Rgba| {
             for (n, l) in s.split('\n').enumerate() {
                 let w = font::line_width(st.font, l) * k;
@@ -1006,8 +1316,8 @@ impl<'a, T: Target> Pen<'a, T> {
                     Align::Right => x - w,
                 } + ox;
                 let ly = y + n as i32 * step + oy;
-                for (i, ch) in font::chars_of(l).enumerate() {
-                    let cx = lx + i as i32 * adv;
+                let mut cx = lx;
+                for ch in font::letters_of(st.font, l) {
                     font::glyph_dots(st.font, ch, |gx, gy| {
                         if k == 1 {
                             pen.px(cx + gx, ly + gy, col, 1.0);
@@ -1015,6 +1325,7 @@ impl<'a, T: Target> Pen<'a, T> {
                             pen.rect(cx + gx * k, ly + gy * k, k, k, col);
                         }
                     });
+                    cx = cx.saturating_add(st.font.advance(ch) * k);
                 }
             }
         };
@@ -1111,16 +1422,23 @@ impl<'a, T: Target> Pen<'a, T> {
         }
         let n = (x1 - x0) as usize;
         let from = if flip { w - x1 } else { x0 } as usize + src.x0 as usize;
-        for y in y0..y1 {
-            let sy = if flipy { h - 1 - y } else { y } as usize + src.y0 as usize;
-            let i = sy * src.img.w as usize + from;
-            let at = self.base + (top + y) as usize * self.row + (left + x0) as usize;
-            let (px, _) = src.img.rgba[i * 4..(i + n) * 4].as_chunks::<4>();
-            if flip {
-                self.t.row(at, px.iter().rev().copied(), lay);
-            } else {
-                self.t.row(at, px.iter().copied(), lay);
-            }
+        let rgba = &src.img.rgba;
+        let (wide, high, low) = (src.img.w as usize, src.h as i64, src.y0 as usize);
+        let line = |k: usize| {
+            let y = y0 + k as i64;
+            let i = (if flipy { high - 1 - y } else { y } as usize + low) * wide + from;
+            rgba[i * 4..(i + n) * 4].as_chunks::<4>().0
+        };
+        let at = self.base + (top + y0) as usize * self.row + (left + x0) as usize;
+        let many = (y1 - y0) as usize;
+        if !flip {
+            return self.t.rows(at, self.row, many, line, lay);
+        }
+        let mut turned: Vec<[u8; 4]> = Vec::with_capacity(n);
+        for k in 0..many {
+            turned.clear();
+            turned.extend(line(k).iter().rev());
+            self.t.row(at + k * self.row, &turned, lay);
         }
     }
 
@@ -1187,6 +1505,7 @@ impl<'a, T: Target> Pen<'a, T> {
         }
         let cols: Vec<usize> = (first..=last).map_while(column).collect();
         let (h, high) = (src.h as i64, src.img.h as i64 - src.y0 as i64);
+        let mut line: Vec<[u8; 4]> = vec![];
         for ty in y0..=y1 {
             let iy = (src.pivot.1 + (ty as f64 + 0.5 - cy) / ky).floor() as i64;
             let at = if look.flipy { h - 1 - iy } else { iy };
@@ -1196,7 +1515,9 @@ impl<'a, T: Target> Pen<'a, T> {
             let from = (at as usize + src.y0 as usize) * src.img.w as usize * 4;
             let (row, _) = src.img.rgba[from..from + src.img.w as usize * 4].as_chunks::<4>();
             if let Some(at) = self.at(first, ty) {
-                self.t.row(at, cols.iter().map(|&c| row[c]), &lay);
+                line.clear();
+                line.extend(cols.iter().map(|&c| row[c]));
+                self.t.row(at, &line, &lay);
             }
         }
     }

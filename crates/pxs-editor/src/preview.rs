@@ -259,7 +259,7 @@ impl Editor {
 
     /// A number for the files of the game as they lie in memory, for a look in every frame: it reads a few bytes of
     /// each. Another number says that something may have changed, `state` whether it did.
-    fn glance(&self) -> u64 {
+    pub fn glance(&self) -> u64 {
         let mut h = DefaultHasher::new();
         let mut one = |name: &str, data: &[u8]| {
             let n = data.len();
@@ -321,9 +321,9 @@ fn runs(name: &str) -> bool {
 
 /// The number of a state of the game: two states of one number have the same clip. Of game.json only what a run reads
 /// counts, so a new sentence on the idea card makes no new clip.
-pub fn state(files: &BTreeMap<String, Vec<u8>>) -> String {
+pub fn state<D: AsRef<[u8]>>(files: &BTreeMap<String, D>) -> String {
     let mut all = String::from("clip 1\n");
-    for (name, data) in files.iter().filter(|(k, _)| runs(k)) {
+    for (name, data) in files.iter().filter(|(k, _)| runs(k)).map(|(k, d)| (k, d.as_ref())) {
         let hash = match serde_json::from_slice::<serde_json::Value>(data) {
             Ok(serde_json::Value::Object(mut o)) if name == "game.json" => {
                 let card = o.remove("card");

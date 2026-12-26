@@ -1,0 +1,10 @@
+[package]
+name = "pxs-pad"
+description = "Reads the computer's gamepads for the player and the editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+pxs-runtime = { path = "../pxs-runtime" }

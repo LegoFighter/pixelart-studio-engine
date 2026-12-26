@@ -12,19 +12,12 @@
 // allow-pointer-lock">), where touching localStorage throws. Every use of the storage is in try/catch; the save and
 // the mute then live in memory for as long as the page is open.
 import pxsPlayer from "./pxs-web.js";
-import { fitted, glider } from "./glide.js";
+import { ears, fitted, gamepad, glider, heldPiece, holder, keyboard, runtimeFile, turned, writes } from "./glide.js";
 
-const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", " ": "space", Enter: "enter", Escape: "escape", Backspace: "backspace" };
-const STOP = new Set(["left", "right", "up", "down", "space", "backspace"]); // keys the page must not scroll with
+const STOP = new Set(["left", "right", "up", "down", "space", "backspace", "f1"]); // keys the page must not scroll with, and the one that opens the window for the keys
 const DIRS = ["left", "right", "up", "down"];
 // keys that never start or wake the game: moving the focus, and what alt-tab and its kind leave behind
 const ASIDE = new Set(["Tab", "Shift", "Control", "Alt", "AltGraph", "Meta", "OS", "CapsLock"]);
-
-function keyName(e) {
-  if (KEYS[e.key]) return KEYS[e.key];
-  if (/^F\d+$/.test(e.key)) return e.key.toLowerCase();
-  return e.key.length === 1 ? e.key.toLowerCase() : "";
-}
 
 // the browser's storage where the page may use it, else memory
 const memory = new Map();
@@ -41,8 +34,10 @@ function store(key, value) {
   memory.set(key, value);
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
     // (no storage, or it is full: memory keeps it while the page is open)
+    return false;
   }
 }
 
@@ -68,7 +63,7 @@ export async function start(root) {
   const list = await (await fetch(new URL("manifest.json", base))).json();
   const files = await Promise.all(list.files.map(async (p) => [p, new Uint8Array(await (await fetch(new URL(p, base))).arrayBuffer())]));
   const def = JSON.parse(new TextDecoder().decode(files.find(([p]) => p === "game.json")[1]));
-  const M = await pxsPlayer({ locateFile: (f) => new URL(f, import.meta.url).href });
+  const M = await pxsPlayer({ locateFile: (f) => new URL(runtimeFile(f), import.meta.url).href });
   const put = (bytes) => {
     const p = M._pxs_alloc(bytes.length);
     M.HEAPU8.set(bytes, p);
@@ -92,9 +87,11 @@ export async function start(root) {
     return n ? JSON.parse(new TextDecoder().decode(M.HEAPU8.slice(p, p + n))) : {};
   };
 
-  // what the game saved in this browser before (pxs.save.<name>), given before it starts
-  const saveKey = `pxs.save.${def.name}`;
-  const kept = stored(saveKey);
+  // what the game saved in this browser before, given before it starts. It is kept under the game's mark, or under the
+  // address it lies at, so two games of one name have a save each. Players of before kept it under the name alone:
+  // where a game has no save of its own yet that one is read, and it is never written over
+  const saveKey = `pxs.save.${list.save || new URL(".", document.baseURI).pathname}`;
+  const kept = stored(saveKey) ?? stored(`pxs.save.${def.name}`);
   if (kept) give((p, n) => M._pxs_load_save(p, n), kept);
   // (a page around the player may say the language itself: window.PXS_LANGUAGE)
   if (M._pxs_language) give((p, n) => M._pxs_language(p, n), String(window.PXS_LANGUAGE || navigator.language || "en"));
@@ -108,6 +105,12 @@ export async function start(root) {
   const g = canvas.getContext("2d", { alpha: false });
   const img = g.createImageData(w, h);
   const gliding = glider(M, w, h);
+  // The graphics card draws on a canvas of its own (glide.js), which lies over this one and lets every touch through: a
+  // canvas has one kind of drawing for good, and this one is there for when the card is not.
+  const card = gliding.canvas;
+  card.className = "card";
+  card.hidden = true;
+  canvas.after(card);
   let fill = false, soft = false, glides = false;
   let drawn = [w, h]; // how large a gliding picture, or a soft one, is drawn, in the screen's pixels
   const flat = document.createElement("canvas"), f = flat.getContext("2d", { alpha: false }); // the plain picture, drawn larger
@@ -120,13 +123,22 @@ export async function start(root) {
     g.imageSmoothingEnabled = false;
     g.drawImage(flat, 0, 0, W, H);
   };
+  // the picture the card took last; false: it has none
+  const byCard = () => {
+    const done = gliding.draw(...(glides || soft ? drawn : [w, h]));
+    if (card.hidden === done) card.hidden = !done;
+    return done;
+  };
   const picture = (ptr) => {
     if (!ptr) return;
     glides = false;
     if (M._pxs_glide()) {
-      if ((glides = gliding.take())) return gliding.show(g, ...drawn);
+      if ((glides = gliding.take()) && byCard()) return;
+      glides = false;
       ptr = M._pxs_frame();
     }
+    if (gliding.plain(ptr) && byCard()) return;
+    card.hidden = true;
     img.data.set(M.HEAPU8.subarray(ptr, ptr + w * h * 4));
     plain();
   };
@@ -136,11 +148,12 @@ export async function start(root) {
     const dpr = window.devicePixelRatio || 1, was = String([soft, drawn]);
     const at = fitted(w, h, stage.clientWidth * dpr, stage.clientHeight * dpr, fill);
     ({ soft, drawn } = at);
-    canvas.style.width = `${at.large[0] / dpr}px`;
-    canvas.style.height = `${at.large[1] / dpr}px`;
-    canvas.style.imageRendering = soft ? "auto" : "";
-    if (glides) gliding.show(g, ...drawn);
-    else if (was !== String([soft, drawn])) plain();
+    for (const c of [canvas, card]) {
+      c.style.width = `${at.large[0] / dpr}px`;
+      c.style.height = `${at.large[1] / dpr}px`;
+      c.style.imageRendering = soft ? "auto" : "";
+    }
+    if (was !== String([soft, drawn]) && (card.hidden || !byCard())) plain();
     root.style.setProperty("--foot", `${foot.offsetHeight}px`);
     // (is there room for the touch controls under the picture?)
     root.toggleAttribute("data-room", stage.clientHeight - at.large[1] / dpr >= 150);
@@ -153,9 +166,8 @@ export async function start(root) {
   let waiting = null, savedAt = -Infinity;
   const keepSave = () => {
     if (waiting === null) return;
-    store(saveKey, waiting);
-    waiting = null;
     savedAt = performance.now();
+    if (store(saveKey, waiting)) waiting = null;
   };
   const offerSave = (s) => {
     if (typeof s === "string") waiting = s;
@@ -207,17 +219,7 @@ export async function start(root) {
     const gain = audio.createGain();
     gain.gain.value = s.volume ?? 1;
     src.connect(gain);
-    if (s.left === undefined) return void gain.connect(mix);
-    gain.channelCount = 1;
-    gain.channelCountMode = "explicit";
-    const ears = audio.createChannelMerger(2);
-    for (const [i, loud] of [s.left, s.right].entries()) {
-      const ear = audio.createGain();
-      ear.gain.value = loud;
-      gain.connect(ear);
-      ear.connect(ears, 0, i);
-    }
-    ears.connect(mix);
+    ears(audio, gain, s, mix);
   }
   // the music made in code: the runtime makes its samples when they are asked for; each piece starts on the sample
   // the one before ends on, and enough of them wait that a picture that takes long tears no hole into the music
@@ -244,83 +246,19 @@ export async function start(root) {
     }
     M._pxs_music(0, left()); // (none: only how much waits, so music.now() says what is heard)
   }
-  // the sounds a game holds (sound.hold): pieces as with the music, but fewer of them wait, so what the game does to a
-  // sound is heard soon. What was given falls to silence at its end, and with each new piece that fall moves on; so when
-  // a picture takes longer than what waited, there is a gap and no click, and from then on more waits.
-  const BIT = 1024, FALL = 0.01, LATE = 0.02;
-  let holding = false, lasting = null;
-  const loudness = () => (muted || paused ? 0 : level);
-  function hold() {
-    if (!holding || !audio) return;
-    const now = audio.currentTime;
-    if (!lasting) {
-      lasting = { edge: audio.createGain(), loud: audio.createGain(), pieces: new Set(), upto: 0, fall: 0, lead: 0.1, fed: false };
-      lasting.edge.gain.value = 0;
-      lasting.loud.gain.value = loudness();
-      lasting.edge.connect(lasting.loud);
-      lasting.loud.connect(audio.destination);
-    }
-    const h = lasting, late = h.fall - LATE < now;
-    if (late && h.fed) h.lead = Math.min(0.3, h.lead * 1.5);
-    const from = late ? Math.max(h.upto, Math.ceil((now + LATE) * TUNE)) : h.upto;
-    let upto = from;
-    while (upto < (now + h.lead) * TUNE) {
-      const p = M._pxs_held(BIT);
-      if (!p) {
-        holding = false;
-        break;
-      }
-      const both = new Float32Array(M.HEAPU8.buffer, p, 2 * BIT);
-      const b = audio.createBuffer(2, BIT, TUNE);
-      b.getChannelData(0).set(both.subarray(0, BIT));
-      b.getChannelData(1).set(both.subarray(BIT));
-      const src = audio.createBufferSource();
-      src.buffer = b;
-      src.connect(h.edge);
-      src.start(upto / TUNE);
-      src.onended = () => h.pieces.delete(src);
-      h.pieces.add(src);
-      upto += BIT;
-    }
-    h.fed = holding;
-    if (upto === from) return;
-    const g = h.edge.gain;
-    if (late) {
-      g.setValueAtTime(0, from / TUNE);
-      g.linearRampToValueAtTime(1, from / TUNE + FALL);
-    } else {
-      g.cancelScheduledValues(h.fall);
-    }
-    h.upto = upto;
-    h.fall = upto / TUNE - FALL;
-    g.setValueAtTime(1, h.fall);
-    g.linearRampToValueAtTime(0, upto / TUNE);
-  }
-  // how loud they are, within a moment and without a click
-  function turn(to) {
-    if (!lasting) return;
-    const g = lasting.loud.gain, now = audio.currentTime;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(to, now + 0.025);
-  }
-  const hush = () => {
-    turn(0);
-    if (lasting) for (const p of lasting.pieces) p.stop(audio.currentTime + 0.03);
-    lasting = null;
-    holding = false;
-  };
+  // the sounds a game holds (sound.hold)
+  const lasting = holder({ audio: () => audio, take: (n) => heldPiece(M, n), loud: () => (muted || paused ? 0 : level) });
   // (what a game asks for before the first click, in init and its first step, waits for the sound to begin)
   const early = [];
   async function sound(s) {
     if (s.level !== undefined) {
       level = s.level;
       if (mix) mix.gain.value = level;
-      turn(loudness());
+      lasting.turn();
       return;
     }
     if (s.hold !== undefined) {
-      holding = true;
+      lasting.ask();
       return;
     }
     if (s.music !== undefined) {
@@ -369,12 +307,12 @@ export async function start(root) {
     pieces.clear();
     tune = false;
     upto = 0;
-    hush();
+    lasting.hush();
   };
   const syncMute = () => {
     muteBtn.setAttribute("aria-pressed", String(muted));
     if (master) master.gain.value = muted ? 0 : 1;
-    turn(loudness());
+    lasting.turn();
   };
 
   const send = (name, down) => give((p, n) => M._pxs_key(p, n, down ? 1 : 0), name);
@@ -387,8 +325,8 @@ export async function start(root) {
   // the sound stands still; what is held falls to silence first
   const still = () => {
     const rest = () => paused && audio.suspend().catch(() => {});
-    if (!lasting || audio.state !== "running") return rest();
-    turn(0);
+    if (!lasting.sounds() || audio.state !== "running") return rest();
+    lasting.turn(0);
     const wait = audio.createBufferSource();
     wait.buffer = audio.createBuffer(1, Math.ceil(TUNE * 0.03), TUNE);
     wait.connect(mix);
@@ -410,7 +348,7 @@ export async function start(root) {
     paused = false;
     M._pxs_pause(0);
     audio?.resume().catch(() => {});
-    turn(loudness());
+    lasting.turn();
     resume.hidden = true;
     last = performance.now();
     canvas.focus({ preventScroll: true });
@@ -439,18 +377,29 @@ export async function start(root) {
     if (paused) M._pxs_pause(1);
     window.parent.postMessage({ t: "seen", text, w, h, pixels }, "*", [pixels]);
   };
+  // A gliding camera takes up to four pictures for one. Where that is too much for the computer (half of the last 90
+  // took longer than 14 ms), the camera goes from pixel to pixel, and everything moves more smoothly for it.
+  let took = [];
+  const enough = (ms) => {
+    if (took.push(ms) < 90) return;
+    if (took.sort((a, b) => a - b)[45] > 14 && M._pxs_glide_at(0) > w) M._pxs_glides(0);
+    took = [];
+  };
   const tick = (now) => {
     if (stopped) return;
     raf = requestAnimationFrame(tick);
     if (paused) return;
+    const begun = performance.now();
+    pads.read();
     picture(M._pxs_run(Math.max(0, (now - last) / 1000)));
     last = now;
+    if (glides) enough(performance.now() - begun);
     const { quit } = handle();
     music();
-    hold();
+    lasting.feed();
     if (quit) {
       stopped = true;
-      hush();
+      lasting.hush();
       cancelAnimationFrame(raf);
       keepSave();
     }
@@ -467,6 +416,7 @@ export async function start(root) {
     root.toggleAttribute("data-thumbs", def.touch === "thumbs");
     touch.hidden = !pads || !running;
     root.toggleAttribute("data-touch", pads);
+    M._pxs_touch(pads ? 1 : 0);
     fit();
   };
   const play = () => {
@@ -495,6 +445,7 @@ export async function start(root) {
   };
 
   // keys (the whole page is the game's); while paused the first key only lets it go on; a key hides the touch controls
+  const keys = keyboard();
   const key = (down) => (e) => {
     // (shift starts and wakes nothing, but a game that runs may use it as a key)
     if (e.key === "Shift" && running && !paused) return e.repeat || send("shift", down);
@@ -514,14 +465,22 @@ export async function start(root) {
       }
       return;
     }
-    const n = keyName(e);
+    if (down && writes(e)) give((p, n) => M._pxs_typed(p, n), e.key);
+    if (down && e.repeat) return STOP.has(keys.name(e, true)) && e.preventDefault();
+    const n = keys.name(e, down);
     if (!n) return;
     if (STOP.has(n)) e.preventDefault();
-    if (down && e.repeat) return;
     send(n, down);
   };
   window.addEventListener("keydown", key(true));
   window.addEventListener("keyup", key(false));
+  const pads = gamepad({
+    button(name, down) {
+      if (down) showTouch(false);
+      button(name, down);
+    },
+    pad: (n, x, y, there) => M._pxs_pad(n, x, y, there),
+  });
 
   // the mouse, in the game's own pixels
   let held = 0;
@@ -529,6 +488,11 @@ export async function start(root) {
     const r = canvas.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) M._pxs_mouse(((e.clientX - r.left) / r.width) * w, ((e.clientY - r.top) / r.height) * h, down);
   };
+  // the wheel is the game's once it has asked for it (input.wheel), else the page's
+  stage.addEventListener("wheel", (e) => {
+    if (running && !paused && M._pxs_wheel(turned(e))) e.preventDefault();
+  }, { passive: false });
+
   // every finger on the picture by itself (the game's input.touches()); the first of them is the mouse as well, and
   // another one neither moves the mouse nor lets go of it
   const fingers = new Map();
@@ -593,6 +557,14 @@ export async function start(root) {
     syncMute();
     if (running) canvas.focus({ preventScroll: true });
   });
+  // the window in which one assigns the keys (the runtime draws it, F1 opens it too)
+  const assign = () => {
+    if (!running) play();
+    goOn();
+    M._pxs_controls();
+    canvas.focus({ preventScroll: true });
+  };
+  root.querySelector(".assign")?.addEventListener("click", assign);
   restartBtn.addEventListener("click", () => {
     stopSounds();
     // (a game started again numbers its cues anew, and says its own volume again if it is not full)
@@ -630,6 +602,7 @@ export async function start(root) {
       } else if (e.data.t === "again") restartBtn.click();
       else if (e.data.t === "mute" && muted !== !!e.data.on) muteBtn.click();
       else if (e.data.t === "on") goOn();
+      else if (e.data.t === "controls") assign();
       else if (e.data.t === "look") seen(null);
     });
     window.parent.postMessage({ t: "here", muted }, "*");
@@ -652,10 +625,10 @@ export async function start(root) {
     for (const d of DIRS) {
       if (dirs.has(d) && !padOn.has(d)) {
         padOn.add(d);
-        send(d, true);
+        button("touch:" + d, true);
       } else if (!dirs.has(d) && padOn.has(d)) {
         padOn.delete(d);
-        send(d, false);
+        button("touch:" + d, false);
       }
     }
     pad.dataset.dirs = [...padOn].join(" ");
@@ -708,21 +681,19 @@ export async function start(root) {
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) pad.addEventListener(t, padEnd);
   const buttons = [...root.querySelectorAll(".round[data-key]")];
   for (const b of buttons) {
-    // (a button is its key, and an input of its own name: a game may want the button and not the key)
+    // (a button is its key too, A the space bar and B Escape, whatever the player made of the keyboard: the runtime says so)
     const name = b.classList.contains("act") ? "touch:a" : "touch:b";
     const down = (e) => {
       e.preventDefault();
       if (!running || b.dataset.down) return;
       b.setPointerCapture?.(e.pointerId);
       b.dataset.down = "1";
-      send(b.dataset.key, true);
       button(name, true);
     };
     const up = (e) => {
       e.preventDefault();
       if (!b.dataset.down) return;
       delete b.dataset.down;
-      send(b.dataset.key, false);
       button(name, false);
     };
     b.addEventListener("pointerdown", down);
@@ -740,6 +711,7 @@ export async function start(root) {
   for (const t of ["selectstart", "contextmenu"]) root.addEventListener(t, (e) => e.target.closest?.(".touch, .stage") && e.preventDefault());
   // (a pause lets go of everything in the runtime; the controls forget what they held, without sending it)
   function resetTouch() {
+    keys.clear();
     padId = null;
     padOn.clear();
     pad.dataset.dirs = "";

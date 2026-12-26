@@ -1,0 +1,39 @@
+# Runs with every pull request and every change of main: the tests, what may depend on what, and the web player built
+# again from the source that lies here.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: scripts/check-deps.sh
+      - run: cargo test --workspace --locked
+  web:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: what the pages and the runtime that lies here agree on
+        run: for c in crates/pxs-web/check-*.mjs; do node "$c" || exit 1; done
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-emscripten && rustup default stable
+      - name: emsdk
+        run: |
+          git clone -q --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install 7.0.5 && ~/emsdk/emsdk activate 7.0.5
+      - run: crates/pxs-web/build-web.sh
+      - name: the same again with the player just built
+        run: for c in crates/pxs-web/check-*.mjs; do node "$c" || exit 1; done

@@ -471,7 +471,7 @@ impl Editor {
                 self.save_prefs();
                 self.export();
             }
-            ui.label(muted(format!("into {}", crate::savefile::place(&crate::app::data_dir().join("exports")))));
+            ui.label(muted(format!("into {}", crate::savefile::place(&crate::savefile::exports_dir()))));
         });
         if self.waits_for_play() {
             ui.label(RichText::new(tr(crate::savefile::WAITS)).color(theme::GOLD));

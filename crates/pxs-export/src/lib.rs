@@ -205,8 +205,12 @@ fn info_plist(name: &str, id: &str, version: &str) -> String {
     )
 }
 
+/// The text beside the game that says how it is started.
+const START: &str = "HOW TO START.txt";
+
 /// Exports the game in `game_dir` for `target` into `out_dir`, with the player binary `player`. The desktop player keeps
-/// a game's save under its title and the mark in the folder's `save.id` (`pxs_runtime::saves::id`), which goes along.
+/// a game's save under its title and the mark in the folder's `save.id` (`pxs_runtime::saves::id`), which goes along; so
+/// does the web player.
 pub fn export(game_dir: &Path, target: Target, player: Option<&Path>, out_dir: &Path) -> Result<Exported, String> {
     let def: pxs_runtime::GameDef =
         serde_json::from_slice(&std::fs::read(game_dir.join("game.json")).map_err(|e| e.to_string())?).map_err(|e| format!("game.json: {e}"))?;
@@ -231,6 +235,9 @@ pub fn export(game_dir: &Path, target: Target, player: Option<&Path>, out_dir: &
             (root.clone(), format!("{root}data"), bin)
         }
     };
+    if target != Target::MacOS {
+        entries.push(Entry { path: format!("{root}{START}"), data: how_to_start(target, &def.name, bin.trim_start_matches(&root)).into_bytes(), exec: false });
+    }
     entries.push(Entry { path: bin, data: std::fs::read(player).map_err(|e| format!("{}: {e}", player.display()))?, exec: true });
     for (rel, path) in game_files(game_dir)? {
         entries.push(Entry { path: format!("{data}/{rel}"), data: std::fs::read(&path).map_err(|e| e.to_string())?, exec: false });
@@ -249,14 +256,45 @@ pub fn export(game_dir: &Path, target: Target, player: Option<&Path>, out_dir: &
 
 /// The web player, built from crates/pxs-web (`crates/pxs-web/build-web.sh`): the runtime as WebAssembly, the page and
 /// the script that runs it.
-const WEB_PLAYER: [(&str, &[u8]); 6] = [
+const WEB_PLAYER: [(&str, &[u8]); 7] = [
     ("player.js", include_bytes!("../web/player.js")),
     ("glide.js", include_bytes!("../web/glide.js")),
     ("player.css", include_bytes!("../web/player.css")),
     ("pxs-web.js", include_bytes!("../web/pxs-web.js")),
     ("pxs_web.wasm", include_bytes!("../web/pxs_web.wasm")),
+    ("pxs_web.simd.wasm", include_bytes!("../web/pxs_web.simd.wasm")),
     ("index.html", include_bytes!("../web/index.html")),
 ];
+
+/// The line under the picture of a web export: what game.json says the keys do, else what they are in most games.
+fn keys_line(def: &pxs_runtime::GameDef) -> String {
+    let said = |n: &str| def.controls.get(n).map(|s| s.plain()).filter(|s| !s.is_empty());
+    let mut out: Vec<String> = vec![];
+    if ["left", "right", "up", "down"].iter().any(|n| said(n).is_some()) {
+        out.push("Arrows or WASD move".into());
+    }
+    for (name, key) in [("action", "Space"), ("back", "Esc"), ("start", "Enter")] {
+        out.extend(said(name).map(|s| format!("{key}: {s}")));
+    }
+    let own = def.controls.keys().filter_map(|n| Some((n.strip_prefix("key:")?, said(n)?)));
+    out.extend(own.map(|(k, s)| format!("{}{}: {s}", k.chars().take(1).flat_map(char::to_uppercase).collect::<String>(), k.chars().skip(1).collect::<String>())));
+    out.truncate(8);
+    let line = match def.touch.as_deref() {
+        _ if !out.is_empty() => out.join(" · "),
+        Some("tap") => "Played with the mouse or a finger".into(),
+        _ => "Arrows or WASD move · Space or Z acts · Esc goes back".into(),
+    };
+    line.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// What stands beside the game in its archive for whoever gets it.
+fn how_to_start(target: Target, title: &str, bin: &str) -> String {
+    match target {
+        Target::Web => format!("{title}\n\nThis is a web page. It plays from a web address, not by a double click on index.html.\n\n- On itch.io: make a new project, choose HTML as its kind, pack what is in this folder as a ZIP (index.html at the\n  top), upload it, and tick \"This file will be played in the browser\".\n- On a website of your own: put the whole folder there and open its index.html.\n- Or press Share in the pixelart.studio Engine: then the game gets its address by itself.\n"),
+        Target::WindowsX86_64 => format!("{title}\n\nUnpack the whole folder first, then start {bin} with a double click. It needs nothing else, and no installation.\n\nWindows may say that it does not know the program: \"More info\", then \"Run anyway\".\n"),
+        _ => format!("{title}\n\nUnpack the folder, then start \"{bin}\" in it with a double click, or in a terminal with ./{bin}. It needs nothing\nelse, and no installation.\n"),
+    }
+}
 
 /// A web export: a folder to put on any web server (or a page of one) as it is; open index.html.
 fn web_entries(game_dir: &Path, def: &pxs_runtime::GameDef, name: &str) -> Result<Vec<Entry>, String> {
@@ -265,18 +303,24 @@ fn web_entries(game_dir: &Path, def: &pxs_runtime::GameDef, name: &str) -> Resul
     for (file, data) in WEB_PLAYER {
         let data = if file == "index.html" {
             let title = def.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
-            String::from_utf8_lossy(data).replace("{{TITLE}}", &title).into_bytes()
+            String::from_utf8_lossy(data).replace("{{TITLE}}", &title).replace("{{KEYS}}", &keys_line(def)).into_bytes()
         } else {
             data.to_vec()
         };
         entries.push(Entry { path: format!("{root}{file}"), data, exec: false });
     }
+    entries.push(Entry { path: format!("{root}{START}"), data: how_to_start(Target::Web, &def.name, "").into_bytes(), exec: false });
     let mut listed = vec![];
     for (rel, path) in game_files(game_dir)? {
         entries.push(Entry { path: format!("{root}data/{rel}"), data: std::fs::read(&path).map_err(|e| e.to_string())?, exec: false });
         listed.push(rel);
     }
-    entries.push(Entry { path: format!("{root}data/manifest.json"), data: serde_json::to_vec(&serde_json::json!({ "files": listed })).unwrap(), exec: false });
+    let mut manifest = serde_json::json!({ "files": listed });
+    // (the mark the page keeps the game's save under: two games of one title on one address have a save each)
+    if let Some(id) = std::fs::read(game_dir.join(ID_FILE)).ok().and_then(|b| read_id(&b)) {
+        manifest["save"] = id.into();
+    }
+    entries.push(Entry { path: format!("{root}data/manifest.json"), data: serde_json::to_vec(&manifest).unwrap(), exec: false });
     entries.push(Entry { path: format!("{root}LICENSES/lua.txt"), data: LUA_LICENSE.into(), exec: false });
     entries.push(Entry { path: format!("{root}LICENSES/runtime.txt"), data: RUNTIME_NOTICE.into(), exec: false });
     for e in &entries {

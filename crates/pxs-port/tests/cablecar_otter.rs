@@ -149,7 +149,7 @@ fn with_entry(lua: &str) -> Runtime {
 
 #[test]
 fn the_rules_keep_their_promises() {
-    let mut rt = with_entry(include_str!("cablecar-otter/promises.lua"));
+    let rt = with_entry(include_str!("cablecar-otter/promises.lua"));
     assert_eq!(rt.error, None);
     let kept: Vec<String> = rt.take_log().into_iter().filter(|l| l.starts_with("kept: ")).collect();
     assert_eq!(kept.len(), 7, "{kept:?}");
@@ -173,7 +173,7 @@ fn the_games_own_sine_is_its_twins() {
           print(string.format("%016x", h))
         end
     "#;
-    let mut rt = with_entry(lua);
+    let rt = with_entry(lua);
     assert_eq!(rt.error, None);
     let twin = read_json(&tool().join("traces/exact.json")).unwrap();
     assert_eq!(twin["answers"], 320000);

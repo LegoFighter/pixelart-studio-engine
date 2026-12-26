@@ -1363,7 +1363,8 @@ lua_Unsigned lua_whereabouts (lua_State *L, int levels) {
 
 /* ENGINE: many numbers of a list at once (see 'lua.h') */
 size_t lua_listnumbers (const void *list, lua_Integer from, size_t n,
-                        lua_Number *out) {
+                        lua_Number *out, int *kinds,
+                        unsigned char *whole) {
   Table *t = (Table *)list;
   size_t i;
   /* (what lies in the table's row of places is read there) */
@@ -1372,9 +1373,11 @@ size_t lua_listnumbers (const void *list, lua_Integer from, size_t n,
                      ? &t->array[from - 1] : NULL;
   for (i = 0; i < n; i++) {
     const TValue *v = at ? at + i : luaH_getint(t, from + (lua_Integer)i);
-    if (ttisfloat(v)) out[i] = fltvalue(v);
-    else if (ttisinteger(v)) out[i] = cast_num(ivalue(v));
+    int w = ttisinteger(v);
+    if (ttisfloat(v)) { out[i] = fltvalue(v); *kinds |= 2; }
+    else if (w) { out[i] = cast_num(ivalue(v)); *kinds |= 1; }
     else break;
+    if (whole) whole[i] = (unsigned char)w;
   }
   return i;
 }

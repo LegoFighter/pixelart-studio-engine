@@ -42,7 +42,9 @@ impl Doing {
             "shot" | "look" => Doing::Looks,
             "listen" => Doing::Listens,
             "write" => {
-                let stem = text("path").rsplit('/').next().unwrap_or("").split('.').next().unwrap_or("").replace(['_', '-'], " ");
+                // (of several files at once the first one says it)
+                let first = args.get("files").and_then(|f| f.get(0)?.get("path")?.as_str()).unwrap_or("");
+                let stem = if text("path").is_empty() { first } else { text("path") }.rsplit('/').next().unwrap_or("").split('.').next().unwrap_or("").replace(['_', '-'], " ");
                 let own = !matches!(stem.as_str(), "" | "main" | "game" | "init" | "util" | "utils" | "config");
                 Doing::Writes(if own { stem } else { String::new() })
             }
@@ -91,11 +93,30 @@ impl Editor {
         known(&self.prefs.ai).map_or_else(|| tr("your AI"), String::from)
     }
 
+    /// While the page that connects one is there, an AI may come in, whatever was pressed on it: its program was told of
+    /// the Engine before, or by hand. Whoever leaves the page and nobody came has let nobody in.
+    fn open_for_one(&mut self) {
+        if self.view == View::Connect {
+            if !self.mcp.on() && self.mcp.error.is_none() {
+                self.start_mcp();
+                self.connect.open = true;
+            }
+        } else if std::mem::take(&mut self.connect.open) && !self.prefs.mcp {
+            self.mcp.stop();
+        }
+    }
+
     /// Every frame: an AI has spoken for the first time, or another one than before: its name is kept, and the page
     /// that waited for it goes on.
     pub fn meet_the_ai(&mut self) {
+        self.open_for_one();
         let h = self.mcp.heard();
         let (Some(at), client) = (h.met, if h.client.is_empty() { "ai" } else { h.client.as_str() }) else { return };
+        // (the first one came while the page was open: from now on an AI is let in, also after the next start)
+        if self.connect.open && !self.prefs.mcp {
+            self.prefs.mcp = true;
+            self.save_prefs();
+        }
         if self.prefs.ai != client && (h.client != "" || self.prefs.ai.is_empty()) {
             self.prefs.ai = client.to_string();
             self.save_prefs();
@@ -340,6 +361,8 @@ pub struct Connect {
     way: usize,
     /// since when it waits for one
     pub since: Option<Instant>,
+    /// it let the AI's programs in by itself, and takes that back when it closes
+    open: bool,
     /// the Claude app was asked for: what to do where there is none is said from then on
     no_claude: bool,
 }
@@ -392,6 +415,7 @@ mod tests {
             (lamp(), 5, false, Some("Claude is working on this: lamp")),
             (Doing::of("write", serde_json::json!({ "path": "scripts/main.lua" }).as_object().unwrap()), 5, false, Some("Claude is working on your game.")),
             (lamp(), 90, false, Some("Claude changed this: lamp")),
+            (Doing::of("write", serde_json::json!({ "files": [{ "path": "scripts/tide_mill.lua", "text": "" }, { "path": "game.json", "text": "{}" }] }).as_object().unwrap()), 5, false, Some("Claude is working on this: tide mill")),
             (Doing::Looks, 5, false, Some("Claude is looking at your game.")),
             (Doing::Looks, 90, false, None),
             (Doing::Designs("art".into()), 5, false, Some("Claude wrote on Art Direction.")),

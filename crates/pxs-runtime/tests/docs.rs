@@ -119,3 +119,26 @@ fn the_reference_shows_every_recipe() {
         assert!(md.contains(&format!("{shown}(")) || md.contains(&format!("{shown}{{")), "docs/lua.md does not show {shown}(…)");
     }
 }
+
+/// game.json is described once, in the reference: the parts it lists are the ones the runtime reads (the server holds its
+/// own copy of the reference against what it takes along with a posted game), and any other part is kept and named.
+#[test]
+fn the_reference_lists_the_parts_of_game_json() {
+    let md = reference();
+    let list = md.split("Its parts are: ").nth(1).and_then(|r| r.split(". The Engine keeps").next()).expect("the list of parts");
+    let told: BTreeSet<&str> = list.split('`').skip(1).step_by(2).collect();
+    let raw = r##"{"name":"A","palette":{"a":"#000000"},"controls":{"action":"Jump"},"card":{},"idea":{},"touch":"thumbs","glow":3}"##;
+    let def: pxs_runtime::GameDef = serde_json::from_str(raw).unwrap();
+    let back = serde_json::to_value(&def).unwrap();
+    let read: BTreeSet<&str> = back.as_object().unwrap().keys().map(String::as_str).filter(|k| *k != "glow").collect();
+    assert_eq!(told, read);
+    assert_eq!((back["glow"].as_i64(), back["touch"].as_str()), (Some(3), Some("thumbs")));
+
+    let mut m = MemSource::default();
+    m.0.insert("game.json".into(), raw.as_bytes().to_vec());
+    m.0.insert("scripts/main.lua".into(), b"function update() gfx.hologram(1) end".to_vec());
+    let mut rt = Runtime::load(Rc::new(m)).expect("loads");
+    rt.step(1.0 / 60.0, &Input::default());
+    let log = rt.take_log().join("\n");
+    assert!(rt.error.is_some() && log.contains("does not read \"glow\"") && log.contains("its part Changes"), "{log}");
+}

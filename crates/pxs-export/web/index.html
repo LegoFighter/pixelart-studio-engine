@@ -11,6 +11,7 @@
 <main class="pxs" data-pxs-game>
   <div class="stage">
     <canvas aria-label="{{TITLE}}"></canvas>
+    <p class="lies" hidden>This game plays from a web address, not from a file. Put its folder on itch.io or on a website of yours: how is in “HOW TO START.txt” beside it.</p>
     <button class="gate" type="button" hidden>Click to play</button>
     <button class="resume" type="button" aria-label="Go on" title="Go on" hidden><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M2 1h2v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-2z"/></svg></button>
   </div>
@@ -24,12 +25,14 @@
   <div class="foot">
     <div class="bar" role="toolbar" aria-label="Game">
       <button type="button" class="mute" aria-pressed="false" aria-label="No sound" title="No sound"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M4 1h1v7h-1v-1h-1v-1h-2v-3h2v-1h1z"/><path class="waves" d="M6 3h1v3h-1zM7 2h1v1h-1zM8 3h1v3h-1zM7 6h1v1h-1z"/></svg></button>
+      <button type="button" class="assign" aria-label="Keys and buttons" title="Keys and buttons (F1)"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M0 2h9v5h-9zM1 3v1h1v-1zM3 3v1h1v-1zM5 3v1h1v-1zM7 3v1h1v-1zM2 5v1h5v-1z" fill-rule="evenodd"/></svg></button>
       <button type="button" class="restart" aria-label="From the start" title="From the start"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M3 1h4v1h1v4h-1v1h-4v1h-1v-1h-1v-1h1v-1h1v1h3v-3h-3v1h-1v-1h-1v-1h1v-1h1z"/></svg></button>
     </div>
     <p class="said" role="status"></p>
-    <p class="keys">Arrows or WASD move · Space or Z acts · Esc goes back</p>
+    <p class="keys">{{KEYS}}</p>
     <p class="made">Made with the <a href="https://pixelart.studio/engine" target="_blank" rel="noopener">pixelart.studio Engine</a></p>
   </div>
 </main>
+<script>if (location.protocol === "file:") document.querySelector(".lies").hidden = false;</script>
 </body>
 </html>

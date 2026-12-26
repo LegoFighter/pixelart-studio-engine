@@ -35,6 +35,8 @@ pub const NOTES: usize = 8192;
 pub const SONG_SECS: f64 = 600.0;
 /// The most voices of music that sound at once, over all songs that sound; a note that would pass it is left out.
 pub const AT_ONCE: usize = 64;
+/// How much slower and faster than written music goes (`music.speed`).
+pub const SPEED: (f64, f64) = (0.25, 4.0);
 /// The slowest and the fastest tempo, in beats a minute.
 pub const TEMPO: (f64, f64) = (30.0, 300.0);
 
@@ -490,8 +492,10 @@ impl Sounding {
 struct Deck {
     name: String,
     song: Arc<Song>,
-    /// samples since its start
-    pos: u64,
+    /// the step it is in, counted from its start; how many samples of it are over, and how many it has
+    step: u64,
+    into: u32,
+    len: u32,
     gain: Ramp,
     levels: Vec<Ramp>,
     voices: Vec<Sounding>,
@@ -503,7 +507,7 @@ struct Deck {
 
 impl Deck {
     fn new(name: &str, song: &Arc<Song>) -> Deck {
-        Deck { name: name.into(), song: song.clone(), pos: 0, gain: Ramp::still(1.0), levels: vec![Ramp::still(1.0); song.instruments.len()], voices: vec![], leaving: false, ended: false }
+        Deck { name: name.into(), song: song.clone(), step: 0, into: 0, len: song.step_len, gain: Ramp::still(1.0), levels: vec![Ramp::still(1.0); song.instruments.len()], voices: vec![], leaving: false, ended: false }
     }
 
     fn leave(&mut self, fade: f64) {
@@ -520,20 +524,29 @@ impl Deck {
 
     /// Whether it stands on one of its bar lines.
     fn on_bar(&self) -> bool {
-        self.pos % (self.song.step_len as u64 * self.song.bar() as u64) == 0
+        self.into == 0 && self.step % self.song.bar() as u64 == 0
     }
 
     /// Samples until its next step.
     fn to_step(&self) -> usize {
-        self.song.step_len as usize - (self.pos % self.song.step_len as u64) as usize
+        (self.len - self.into) as usize
     }
 
-    /// Starts the notes of the step it stands on, up to `room` voices. False: some were left out.
-    fn strike(&mut self, mut room: usize) -> bool {
-        if self.ended || self.pos % self.song.step_len as u64 != 0 {
+    /// Samples since its start, at the song's own speed.
+    fn pos(&self) -> u64 {
+        self.step * self.song.step_len as u64 + self.into as u64 * self.song.step_len as u64 / self.len as u64
+    }
+
+    /// Starts the notes of the step it stands on, up to `room` voices, played at `speed`. False: some were left out.
+    fn strike(&mut self, mut room: usize, speed: f64) -> bool {
+        if self.into != 0 {
             return true;
         }
-        let Some(step) = self.song.wrapped(self.pos / self.song.step_len as u64) else {
+        self.len = ((self.song.step_len as f64 / speed + 0.5) as u32).max(1);
+        if self.ended {
+            return true;
+        }
+        let Some(step) = self.song.wrapped(self.step) else {
             self.ended = true;
             return true;
         };
@@ -549,7 +562,7 @@ impl Deck {
                 room -= 1;
                 // (noise of its own for every step, channel and voice, the same in each round)
                 let seed = step.wrapping_mul(0x9e37_79b9) ^ ((note.chan * VOICES + i) as u32).wrapping_mul(0x85eb_ca6b);
-                self.voices.push(Sounding::new(note.chan, tone, note.freq, note.len * self.song.step_len, seed));
+                self.voices.push(Sounding::new(note.chan, tone, note.freq, note.len * self.len, seed));
             }
         }
         all
@@ -576,7 +589,11 @@ impl Deck {
             level.advance(n as u32);
         }
         self.gain.advance(n as u32);
-        self.pos += n as u64;
+        // (never beyond the step: `to_step` is the most that is asked for)
+        self.into += n as u32;
+        if self.into >= self.len {
+            (self.step, self.into) = (self.step + 1, 0);
+        }
     }
 }
 
@@ -610,6 +627,8 @@ pub struct Player {
     decks: Vec<Deck>,
     next: Option<Next>,
     volume: Ramp,
+    /// how fast all of it goes: 1 as it is written
+    speed: f64,
     /// a host plays it (it has asked for samples); how many of those it has are still to be heard
     heard: bool,
     ahead: u32,
@@ -623,7 +642,7 @@ pub struct Player {
 
 impl Default for Player {
     fn default() -> Player {
-        Player { decks: vec![], next: None, volume: Ramp::still(1.0), heard: false, ahead: 0, waiting: 0, alone: false, left_out: false, mix: vec![0.0; BLOCK], bufs: vec![0.0; BLOCK * CHANNELS] }
+        Player { decks: vec![], next: None, volume: Ramp::still(1.0), speed: 1.0, heard: false, ahead: 0, waiting: 0, alone: false, left_out: false, mix: vec![0.0; BLOCK], bufs: vec![0.0; BLOCK * CHANNELS] }
     }
 }
 
@@ -690,7 +709,7 @@ impl Player {
         let level = &mut deck.levels[c];
         let was = level.to;
         if let Some((v, fade)) = to {
-            if deck.pos == 0 {
+            if deck.step == 0 && deck.into == 0 {
                 *level = Ramp::still(v);
             } else {
                 level.go(v, fade);
@@ -715,6 +734,13 @@ impl Player {
         }
     }
 
+    /// How fast the music goes from its next step on, `SPEED`; the notes keep their pitch. Returns what it was.
+    pub fn set_speed(&mut self, to: Option<f64>) -> f64 {
+        let was = self.speed;
+        self.speed = to.map_or(was, |v| v.clamp(SPEED.0, SPEED.1));
+        was
+    }
+
     /// What is heard now: samples a host has and has not played yet are taken off, game time nobody played is added.
     pub fn now(&self) -> Option<Place> {
         let main = self.main();
@@ -722,9 +748,9 @@ impl Player {
         let deck = coming.map(|n| &n.deck).or(main)?;
         let song = &deck.song;
         let pos = match (self.heard, coming) {
-            (true, _) => deck.pos.saturating_sub(self.ahead as u64),
+            (true, _) => deck.pos().saturating_sub((self.ahead as f64 * self.speed) as u64),
             (false, Some(n)) if n.fresh => 0,
-            (false, _) => deck.pos + self.waiting as u64,
+            (false, _) => deck.pos() + (self.waiting as f64 * self.speed) as u64,
         };
         let (place, step) = song.place(song.wrapped(pos / song.step_len as u64)?);
         Some(Place {
@@ -773,7 +799,7 @@ impl Player {
             for i in 0..self.decks.len() {
                 let sounding: usize = self.decks.iter().map(|d| d.voices.len()).sum();
                 let d = &mut self.decks[i];
-                self.left_out |= !d.strike(AT_ONCE.saturating_sub(sounding));
+                self.left_out |= !d.strike(AT_ONCE.saturating_sub(sounding), self.speed);
                 n = n.min(d.to_step());
             }
             let mix = &mut self.mix[..n];

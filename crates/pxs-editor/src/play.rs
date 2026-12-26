@@ -109,14 +109,14 @@ pub struct Pin {
 impl Pin {
     /// What stands at a pixel of the game's picture.
     fn at(rt: &Runtime, x: i32, y: i32, files: &BTreeMap<String, Vec<u8>>) -> Pin {
-        let (w, h, _) = rt.size();
         let (mut pin, hit) = match rt.ui_at(x, y) {
             Some(what) => (Pin { x: x as f32, y: y as f32, what: Some(what), ui: true, ..Default::default() }, None),
             None => {
+                // (order, camera and the pixels of a sheet are the picture's own: what the maker sees there is what is meant)
                 let st = rt.state.borrow();
-                let (wx, wy) = (x as f32 + (st.camera.x - w as f32 / 2.0).round(), y as f32 + (st.camera.y - h as f32 / 2.0).round());
-                let hit = under(&st, wx, wy);
-                (Pin { x: wx, y: wy, what: hit.as_ref().map(|h| h.1.clone()), ui: false, ..Default::default() }, hit.map(|h| h.0))
+                let ((wx, wy), hit) = (st.pixel_at(x, y), st.sprite_at(x, y));
+                let what = hit.and_then(|i| st.sprites[i].as_ref()).map(|s| s.name.clone().unwrap_or_else(|| s.asset.clone()));
+                (Pin { x: wx as f32, y: wy as f32, what, ui: false, ..Default::default() }, hit)
             }
         };
         pin.systems(rt, hit, files);
@@ -187,25 +187,9 @@ impl Pin {
     }
 }
 
-/// The topmost sprite at a world point: its slot and what to call it.
-fn under(st: &pxs_runtime::runtime::State, x: f32, y: f32) -> Option<(usize, String)> {
-    let mut best: Option<(i32, usize, String)> = None;
-    for i in 0..st.sprites.len() {
-        let Some(sp) = &st.sprites[i] else { continue };
-        if !sp.visible {
-            continue;
-        }
-        let Some((bx, by, bw, bh)) = st.bounds(st.id_of(i)) else { continue };
-        if x >= bx && x < bx + bw && y >= by && y < by + bh && best.as_ref().is_none_or(|(l, _, _)| sp.layer >= *l) {
-            best = Some((sp.layer, i, sp.name.clone().unwrap_or_else(|| sp.asset.clone())));
-        }
-    }
-    best.map(|(_, i, n)| (i, n))
-}
-
 /// A short name for a state of the game: of everything a run depends on.
-pub fn state_of(src: &MemSource) -> String {
-    crate::preview::state(&src.0)[..12].to_string()
+pub fn state_of<D: AsRef<[u8]>>(files: &BTreeMap<String, D>) -> String {
+    crate::preview::state(files)[..12].to_string()
 }
 
 // --- words (for the AI)
@@ -268,7 +252,7 @@ impl Editor {
         }
         self.newest.since = None;
         let src = self.game_source();
-        let state = state_of(&src);
+        let state = state_of(&src.0);
         let here = self.play.as_ref().is_some_and(|p| p.state == state && p.rt.error.is_none());
         self.newest.tried = state;
         if here {
@@ -313,7 +297,7 @@ impl Editor {
         self.save_script_text();
         self.newest.since = None;
         let src = self.game_source();
-        self.newest.tried = state_of(&src);
+        self.newest.tried = state_of(&src.0);
         self.start_from(src);
         if self.play.is_some() {
             self.keep_version();
@@ -330,7 +314,7 @@ impl Editor {
         // (the session before writes its last save first: the new one starts from it)
         self.play = None;
         self.console_foreign |= self.file.as_ref().is_some_and(|f| f.opened);
-        let state = state_of(&src);
+        let state = state_of(&src.0);
         let src = Rc::new(src);
         let save = pxs_runtime::saves::SaveFile::new(crate::app::save_path(&self.work.project));
         let saved = save.read();
@@ -344,7 +328,7 @@ impl Editor {
                 if let Some(text) = &saved {
                     rt.load_save(text);
                 }
-                self.play = Some(crate::app::PlaySession { rt, src, state, frame: pxs_runtime::Frame::new(w, h), glide: pxs_runtime::Glide::new(w, h), fine: 1, tex: None, input: Default::default(), sound, save, focused: None, veiled: false, left: false, at: Rect::NOTHING });
+                self.play = Some(crate::app::PlaySession { rt, src, state, frame: pxs_runtime::Frame::new(w, h), glide: pxs_runtime::Glide::new(w, h), fine: 1, tex: None, input: Default::default(), keys: Default::default(), sound, save, focused: None, veiled: false, left: false, at: Rect::NOTHING });
                 self.played();
             }
             Err(e) => {
@@ -357,7 +341,7 @@ impl Editor {
     /// The game that runs stopped with an error: the state that ran before it goes on, where there is one.
     fn stopped(&mut self) {
         let Some(e) = self.play.as_ref().and_then(|p| p.rt.error.clone()) else { return };
-        let Some(good) = self.newest.good.take().filter(|g| self.play.as_ref().is_some_and(|p| state_of(g) != p.state)) else { return };
+        let Some(good) = self.newest.good.take().filter(|g| self.play.as_ref().is_some_and(|p| state_of(&g.0) != p.state)) else { return };
         self.play = None;
         self.start_from((*good).clone());
         self.newest.behind = Some(e);
@@ -472,20 +456,45 @@ impl Editor {
             }
         }
         ps.focused = Some(window);
-        if ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_none()) && !held {
+        let listens = ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_none()) && !held;
+        if listens {
             ctx.input(|i| {
                 for e in &i.events {
-                    if let egui::Event::Key { key, pressed, repeat: false, modifiers, .. } = e {
+                    if let egui::Event::Text(text) = e {
+                        if !ps.rt.paused() && ps.rt.error.is_none() {
+                            ps.input.type_text(text);
+                        }
+                    } else if let egui::Event::Key { key, physical_key, pressed, repeat: false, modifiers } = e {
                         // (a paused game goes on with a key, and that key is not the game's)
                         if ps.rt.paused() {
                             go_on |= *pressed;
                         } else if !modifiers.command || !*pressed {
-                            let name = key_name(*key);
-                            if *pressed { ps.input.key_down(&name) } else { ps.input.key_up(&name) }
+                            // (a key comes up under the name it went down with: “?” is “/” once Shift came up first)
+                            let at = physical_key.unwrap_or(*key);
+                            if *pressed {
+                                let name = key_name(*key);
+                                ps.input.key_down(&name);
+                                ps.keys.insert(at, name);
+                            } else {
+                                let name = ps.keys.remove(&at).unwrap_or_else(|| key_name(*key));
+                                ps.input.key_up(&name);
+                            }
                         }
                     }
                 }
             });
+        }
+        // (the gamepads are the game's as the keys are; they do not know which window has the focus)
+        let mut asks = false;
+        if let Some(pads) = &mut self.pads {
+            if !listens || !window {
+                pads.let_go(&mut ps.input);
+            } else if ps.rt.paused() {
+                go_on |= pads.woken(&mut ps.input);
+                asks = pads.any();
+            } else {
+                pads.read(&mut ps.input);
+            }
         }
         if std::mem::take(&mut go_on) {
             let _ = ps.pause(false);
@@ -533,13 +542,15 @@ impl Editor {
         }
         ps.at = at;
         let one = at.width() / w as f32;
-        let r = ui.interact(at.intersect(place), ui.scope_id().with("game"), Sense::click());
+        let r = ui.interact(at.intersect(place), ui.scope_id().with("game"), Sense::click_and_drag());
         ui.painter().with_clip_rect(place).image(ps.tex.as_ref().map(|t| t.id()).unwrap_or_default(), at, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         if r.gained_focus() {
             r.surrender_focus(); // (the keyboard is the game's: nothing on the picture takes it)
         }
         let pixel = |pos: Pos2| ((pos.x - at.min.x) / one, (pos.y - at.min.y) / one);
-        if let Some(pos) = r.hover_pos().filter(|_| !held) {
+        // (a button that is held keeps the pointer: a thing is dragged over the picture, and past its edge. To egui a press
+        // that moves is no click any more, so the picture asks for both)
+        if let Some(pos) = r.hover_pos().or_else(|| r.interact_pointer_pos().filter(|_| r.is_pointer_button_down_on())).filter(|_| !held) {
             ps.input.mouse = pixel(pos);
         }
         let mut marked = None;
@@ -557,12 +568,25 @@ impl Editor {
             }
         } else {
             // (the button held on the picture is the game's left button: `input.mouse()` and "mouse:left")
-            ps.input.button("mouse:left", r.is_pointer_button_down_on());
+            ps.input.button("mouse:left", r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.primary_down()));
+            for (name, b) in [("mouse:right", egui::PointerButton::Secondary), ("mouse:middle", egui::PointerButton::Middle)] {
+                let down = ctx.input(|i| i.pointer.button_down(b));
+                ps.input.button(name, down && (r.contains_pointer() || ps.input.down.contains(name)));
+            }
+            if r.contains_pointer() {
+                ps.input.turn(ctx.input(|i| i.events.iter().map(|e| match e {
+                    egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, .. } => delta.y / 100.0,
+                    egui::Event::MouseWheel { delta, .. } => delta.y,
+                    _ => 0.0,
+                }).sum()));
+            }
         }
         let broke = ps.rt.error.is_some();
-        // (a running game needs every frame; a paused one waits for the maker)
+        // (a running game needs every frame; a paused one waits for the maker, and asks the gamepads there are)
         if !ps.rt.paused() && !held && !broke {
             ctx.request_repaint();
+        } else if asks {
+            ctx.request_repaint_after(pxs_pad::PAUSED);
         }
         if let Some((x, y, pin)) = marked {
             self.mark_place(x, y, pin);
@@ -682,8 +706,15 @@ impl Editor {
                 let r = if self.wants_cover { theme::gold(ui, "Take the picture") } else { theme::gold(ui, "Show it").on_hover_text(tr("Hold the game and point at what you mean: your AI sees it.")) };
                 if r.clicked() {
                     if self.wants_cover { self.take_cover() } else { self.begin_showing() }
-            }
+                }
                 done.push(r);
+                if self.wants_cover {
+                    let r = theme::link(ui, "Not now");
+                    if r.clicked() {
+                        (self.wants_cover, self.view) = (false, View::Share);
+                    }
+                    done.push(r);
+                }
             }
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.add_space(12.0);
@@ -766,9 +797,13 @@ impl Editor {
         }
         let ran = self.play.as_ref().filter(|p| p.rt.error.is_none());
         let error = self.newest.behind.as_ref().or(self.newest.broke.as_ref()).cloned().or_else(|| self.play.as_ref().and_then(|p| p.rt.error.clone()));
-        let saved = state_of(&self.game_source());
+        let saved = state_of(&self.game_files());
+        // (what was written while they are on another page, or while the game is held for them, was not tried yet)
+        let fresh = self.newest.tried == saved;
         let next = match (&error, ran) {
             _ if self.empty_game() => "There is no game yet. Talk with your person first, then write scripts/main.lua.",
+            (Some(_), _) | (_, Some(_)) if !fresh && self.showing.is_some() => "Your newest version has not run yet: the game is held while your person shows you something in it. listen, then look again.",
+            (Some(_), _) | (_, Some(_)) if !fresh => "Your newest version has not run yet: your person is on another page, or it was written this very moment. run opens the game and starts it; then look again.",
             (Some(_), _) => "The newest state does not run. Your person sees the last good picture, or that something broke. Mend it and look again.",
             (None, Some(_)) => "It runs. Look at the picture with your person's eyes; then go on, or listen with wait 50.",
             _ => "It does not run just now: your person sees its title page. run starts it.",
@@ -778,7 +813,7 @@ impl Editor {
             "page": self.view.name(),
             "open": true,
             "saved_state": saved,
-            "runs": error.is_none() && ran.is_some(),
+            "runs": fresh && error.is_none() && ran.is_some(),
             "tried_state": self.newest.tried,
             "screen_state": ran.map(|p| p.state.clone()),
             "log": self.console[self.console.len().saturating_sub(30)..],
@@ -885,7 +920,7 @@ impl Editor {
             let (c, id, png) = (self.client.clone(), project.clone(), png.clone());
             self.jobs.spawn(move || crate::app::Msg::Wall(crate::wall::Read::Shared(id.clone(), c.set_cover(&id, true, &png).ok())));
         }
-        self.cover = Some(Cover { project, png: Some(png), tex: None, chosen: true, busy: false, blank: false });
+        self.cover = Some(Cover { project, png: Some(png), tex: None, chosen: true, busy: false, blank: false, of: 0 });
         self.wants_cover = false;
         self.view = View::Share;
     }
@@ -1044,6 +1079,144 @@ mod tests {
         assert_eq!(pin.files, vec!["scripts/main.lua".to_string(), "logic/game.machine.json".to_string()]);
         let hud = Pin::at(&rt, 2, 2, &files);
         assert!(hud.ui && hud.words().contains("drawn at scripts/main.lua:3 in draw"), "{}", hud.words());
+    }
+
+    // Of two that overlap the one that is seen is named: the one further down, also where it was made first; and through
+    // an empty place of its sheet the one behind it. A camera that shakes moves the picture and the place alike.
+    #[test]
+    fn a_pin_names_the_sprite_that_is_seen() {
+        let asset = |n: &str| json!({ "name": n, "anims": [{ "name": "default", "image": format!("{n}.png"), "meta": "a.json" }] });
+        // 6 × 6, solid; the ring has a hole in the middle
+        let sheet = |c: [u8; 3], hole: bool| {
+            let rgba = (0..36).flat_map(|i| [c[0], c[1], c[2], if hole && (2..4).contains(&(i % 6)) && (2..4).contains(&(i / 6)) { 0 } else { 255 }]).collect();
+            Image { w: 6, h: 6, rgba }.to_png()
+        };
+        for shake in ["", "camera.shake(5, 9)"] {
+            let mut m = MemSource::default();
+            m.0.insert("game.json".into(), json!({ "name": "T", "width": 64, "height": 32, "background": "#000000", "assets": [asset("ring"), asset("wall")] }).to_string().into_bytes());
+            m.0.insert("ring.png".into(), sheet([200, 0, 0], true));
+            m.0.insert("wall.png".into(), sheet([0, 200, 0], false));
+            m.0.insert("a.json".into(), br#"{"cell":[6,6],"anchor":[0,0],"frames":1}"#.to_vec());
+            m.0.insert("scripts/main.lua".into(), format!("function init() sprite.new('ring', 30, 12) sprite.new('wall', 31, 10) {shake} end").into_bytes());
+            let mut rt = Runtime::load(Rc::new(m)).unwrap();
+            rt.step(1.0 / 60.0, &Input::default());
+            assert_eq!(rt.error, None);
+            let mut f = pxs_runtime::Frame::new(64, 32);
+            rt.render(&mut f);
+            let (left, top) = rt.state.borrow().view();
+            assert_eq!((left, top) == (0, 0), shake.is_empty());
+            let at = |x: i32, y: i32| (Pin::at(&rt, x - left, y - top, &BTreeMap::new()), f.px[((y - top) * 64 + x - left) as usize]);
+            for (x, y, what, colour) in [(33, 13, Some("ring"), 0xc80000), (33, 15, Some("wall"), 0x00c800), (32, 11, Some("wall"), 0x00c800), (30, 11, None, 0)] {
+                let (pin, seen) = at(x, y);
+                assert_eq!((pin.what.as_deref(), seen, pin.x, pin.y), (what, colour, x as f32, y as f32), "{shake} {x} {y}");
+            }
+        }
+    }
+
+    // A gamepad is the game's on the Play page as the keys are: not while places are marked, not while another window has
+    // the focus (what it holds comes up), and a paused game goes on with a button, which the game does not hear. F1, or
+    // Select and Start, open the window for the player's own keys, and Escape closes it.
+    #[test]
+    fn a_gamepad_plays_the_game_on_the_page() {
+        let f = crate::builds::tests::world();
+        let mut h = crate::builds::tests::app(&f);
+        let holds = Rc::new(std::cell::Cell::new(None::<u16>));
+        let now = holds.clone();
+        h.state_mut().pads = Some(pxs_pad::Pads::from(move || now.get().map(|down| (7, pxs_pad::Pad { down, stick: (0.0, 0.0) })).into_iter().collect()));
+        let main = "function init() end function update() for _, b in ipairs{'pad1:a', 'pad1:b', 'action'} do if input.pressed(b) then print(b) end end end";
+        h.state_mut().work.files.insert("scripts/main.lua".into(), main.into());
+        h.state_mut().script_text = main.into();
+        h.state_mut().view = View::Play;
+        h.state_mut().start_play();
+        h.run_steps(2);
+        let mut said = 0;
+        let mut step = |h: &mut crate::builds::tests::Harness, down: Option<u16>| {
+            holds.set(down);
+            h.run_steps(2);
+            let new: Vec<String> = h.state().console[said..].iter().filter(|l| l.contains("pad1:") || l.contains("action")).map(|l| l.trim().to_string()).collect();
+            said = h.state().console.len();
+            new
+        };
+        let (none, a, b) = (Some(0), Some(1), Some(2));
+        let paused = |h: &crate::builds::tests::Harness| h.state().play.as_ref().unwrap().rt.paused();
+        assert!(step(&mut h, None).is_empty());
+        let all = step(&mut h, a);
+        assert!(all.iter().any(|l| l.ends_with("pad1:a")) && all.iter().any(|l| l.ends_with("action")), "{all:?}");
+        assert!(step(&mut h, a).is_empty(), "held is no press");
+        step(&mut h, none);
+        // the window loses the focus: the game pauses, and the gamepad plays something else
+        h.input_mut().focused = false;
+        assert!(step(&mut h, none).is_empty() && paused(&h));
+        assert!(step(&mut h, a).is_empty() && paused(&h));
+        // it is back: what is held already does not count, a button that goes down does, and is not the game's
+        h.input_mut().focused = true;
+        assert!(step(&mut h, a).is_empty() && paused(&h));
+        assert!(step(&mut h, none).is_empty() && paused(&h));
+        assert!(step(&mut h, b).is_empty() && !paused(&h));
+        assert!(step(&mut h, none).is_empty());
+        assert_eq!(step(&mut h, b).len(), 1);
+        // the game is held for marking a place: what is held comes up, and counts again once it is pressed anew
+        h.state_mut().begin_showing();
+        assert!(step(&mut h, b).is_empty() && h.state().play.as_ref().unwrap().input.down.is_empty());
+        h.state_mut().end_showing();
+        assert!(step(&mut h, b).is_empty());
+        assert!(!step(&mut h, a).is_empty());
+        // started again it is there from the first; and one that is gone holds nothing
+        h.state_mut().start_play();
+        assert!(step(&mut h, a).is_empty() && h.state().play.as_ref().unwrap().input.pads[0].is_some());
+        assert_eq!(step(&mut h, b).len(), 1);
+        step(&mut h, None);
+        assert!(h.state().play.as_ref().unwrap().input.down.is_empty());
+
+        let open = |h: &crate::builds::tests::Harness| h.state().play.as_ref().unwrap().rt.controls_open();
+        step(&mut h, Some(1 << 8 | 1 << 9));
+        assert!(open(&h), "Select and Start");
+        step(&mut h, none);
+        h.key_press(egui::Key::Escape);
+        h.run_steps(3);
+        assert!(!open(&h) && !paused(&h) && h.state().view == View::Play);
+        h.key_press(egui::Key::F1);
+        h.run_steps(3);
+        assert!(open(&h));
+        h.key_press(egui::Key::Escape);
+        h.run_steps(3);
+        assert!(!open(&h) && h.state().play.is_some());
+    }
+
+    // A thing is dragged over the picture as in the player on the desktop: the pointer's place goes along while a button is
+    // held, also past the picture's edge; the other two buttons are the game's too.
+    #[test]
+    fn the_mouse_drags_on_the_page() {
+        let f = crate::builds::tests::world();
+        let mut h = crate::builds::tests::app(&f);
+        let main = "function update() local x, y, down = input.mouse() at = math.floor(x) .. ' ' .. tostring(down) .. ' ' .. tostring(input.down('mouse:right')) end";
+        h.state_mut().work.files.insert("scripts/main.lua".into(), main.into());
+        h.state_mut().script_text = main.into();
+        h.state_mut().view = View::Play;
+        h.state_mut().start_play();
+        h.run_steps(3);
+        let r = h.state().stage_rect().unwrap();
+        let one = r.width() / h.state().play.as_ref().unwrap().glide.w as f32;
+        let place = |x: f32| pos2(r.min.x + (x + 0.5) * one, r.center().y);
+        let says = |h: &crate::builds::tests::Harness| h.state().play.as_ref().unwrap().rt.lua().load("return at").eval::<String>().unwrap();
+        let button = |h: &mut crate::builds::tests::Harness, x: f32, b, pressed| h.input_mut().events.push(egui::Event::PointerButton { pos: place(x), button: b, pressed, modifiers: Default::default() });
+        h.input_mut().events.push(egui::Event::PointerMoved(place(10.0)));
+        h.run_steps(3);
+        assert_eq!(says(&h), "10 false false");
+        button(&mut h, 10.0, egui::PointerButton::Primary, true);
+        h.run_steps(3);
+        for x in [20.0, 31.0, -4.0, 40.0] {
+            h.input_mut().events.push(egui::Event::PointerMoved(place(x)));
+            h.run_steps(3);
+            assert_eq!(says(&h), format!("{x} true false"));
+        }
+        button(&mut h, 40.0, egui::PointerButton::Primary, false);
+        button(&mut h, 40.0, egui::PointerButton::Secondary, true);
+        h.run_steps(3);
+        assert_eq!(says(&h), "40 false true");
+        button(&mut h, 40.0, egui::PointerButton::Secondary, false);
+        h.run_steps(3);
+        assert_eq!(says(&h), "40 false false");
     }
 
     // The picture the AI gets has the frame round the very place, and nothing of the game is under it.

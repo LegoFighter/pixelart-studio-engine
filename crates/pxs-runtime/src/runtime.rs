@@ -1,11 +1,14 @@
 //! The running game: its sprites, camera and input, and the Lua that moves them.
 
+use crate::hands::{self, Ground, Job};
 use crate::game::{GameDef, Source};
 use crate::gfx::{self, Blend, Frame, Look, Op, Pen, Picture, Rgba, Src};
 use crate::glide::{self, Glide};
 use crate::guard;
+use crate::controls::Window;
 use crate::input::Input;
 use crate::lua_api;
+use crate::zoom::Lens;
 use crate::sheet::{Pictures, Sheet, ANIMS_MOST, PIXELS_MOST};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -110,7 +113,7 @@ impl Default for Sprite {
     }
 }
 
-#[derive(Default, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub struct Camera {
     pub x: f32,
     pub y: f32,
@@ -119,6 +122,14 @@ pub struct Camera {
     pub shake_left: f32,
     /// the world is shown where the camera is to a part of a pixel, not on the nearest whole one (glide.rs)
     pub glide: bool,
+    /// how large the world is shown (zoom.rs): 1 as it is drawn
+    pub zoom: f32,
+}
+
+impl Default for Camera {
+    fn default() -> Camera {
+        Camera { x: 0.0, y: 0.0, follow: None, shake: 0.0, shake_left: 0.0, glide: false, zoom: 1.0 }
+    }
 }
 
 /// A place in the game's scripts: the file, the line, and the functions that led there (outermost first, up to
@@ -164,7 +175,7 @@ impl Draw {
 
 /// One of the things a picture is made of.
 #[derive(Clone, Copy)]
-enum Item<'a> {
+pub(crate) enum Item<'a> {
     Sprite(&'a Sprite),
     Draw(&'a Draw),
 }
@@ -197,6 +208,8 @@ pub(crate) struct Draws {
     pub now: DrawState,
     /// what the list holds, in bytes (`DRAWS_MOST`)
     held: usize,
+    /// the draw that wiped the top layer (`gfx.clear` without a layer): whatever goes to a lower one after it is not seen
+    pub wiped: Option<usize>,
 }
 
 impl Draws {
@@ -204,6 +217,7 @@ impl Draws {
         self.list.clear();
         self.now = DrawState::default();
         self.held = 0;
+        self.wiped = None;
     }
 
     pub fn push(&mut self, d: Draw) {
@@ -263,6 +277,19 @@ pub struct State {
     pub quit: bool,
     /// what the last finished round came to, in the player's words, until the host asks (game.share); empty: taken back
     pub share: Option<String>,
+    /// the game reads the wheel: a page leaves it to the game (`Runtime::wheels`)
+    pub wheel_asked: bool,
+    /// the game asks for the second gamepad: each one is a player's own (`Runtime::pads_apart`)
+    pub pads_apart: bool,
+    /// the names the game asks the input for, and those its scripts have written in them (controls.rs)
+    pub(crate) asked: std::collections::HashSet<String>,
+    pub(crate) written: std::collections::HashSet<String>,
+    /// what the player made of the keys and the gamepad's buttons, kept with the save
+    pub(crate) binds: crate::input::Binds,
+    /// the game asked for the window that assigns them (`input.controls()`)
+    pub(crate) assign: bool,
+    /// what the log has been told and is not told again (`once`)
+    said: std::collections::HashSet<String>,
     /// the game's rules as a state machine, and how the running game holds to them (rules.rs)
     pub rules: crate::rules::Rules,
     pub(crate) draws: Draws,
@@ -300,13 +327,66 @@ impl State {
             let t = self.time as f32 * 60.0;
             shake = ((t * 12.9898).sin() * self.camera.shake, (t * 78.233).cos() * self.camera.shake);
         }
-        (self.camera.x - self.def.width as f32 / 2.0 + shake.0, self.camera.y - self.def.height as f32 / 2.0 + shake.1)
+        let z = self.camera.zoom;
+        (self.camera.x - self.def.width as f32 / 2.0 / z + shake.0 / z, self.camera.y - self.def.height as f32 / 2.0 / z + shake.1 / z)
+    }
+
+    /// The place in the world that is shown at this place of the screen.
+    pub fn world_at(&self, x: f32, y: f32) -> (f32, f32) {
+        let ((left, top), z) = (self.corner(), self.camera.zoom);
+        if z == 1.0 { (left.round() + x, top.round() + y) } else { (left + x / z, top + y / z) }
+    }
+
+    /// The pixel of the world a pixel of the picture shows.
+    pub fn pixel_at(&self, x: i32, y: i32) -> (i32, i32) {
+        if self.camera.zoom == 1.0 {
+            let (left, top) = self.view();
+            return (left.saturating_add(x), top.saturating_add(y));
+        }
+        let (x, y) = self.world_at(x as f32 + 0.5, y as f32 + 0.5);
+        (x.floor() as i32, y.floor() as i32)
+    }
+
+    /// The place on the screen where this place in the world is shown.
+    pub fn screen_at(&self, x: f32, y: f32) -> (f32, f32) {
+        let ((left, top), z) = (self.corner(), self.camera.zoom);
+        if z == 1.0 { (x - left.round(), y - top.round()) } else { ((x - left) * z, (y - top) * z) }
+    }
+
+    /// The pixel of the world at the top left of the picture `render` draws: the camera on whole pixels. (Of a camera that
+    /// zooms ask `world_at`.)
+    pub fn view(&self) -> (i32, i32) {
+        let (left, top) = self.corner();
+        (left.round() as i32, top.round() as i32)
+    }
+
+    /// The sprites that show, the lowest first: by layer, and in a layer by y (the same y: by slot).
+    fn in_order(&self) -> Vec<&Sprite> {
+        let mut sprites: Vec<&Sprite> = self.sprites.iter().flatten().filter(|s| s.visible).collect();
+        sprites.sort_by(|a, b| a.layer.cmp(&b.layer).then(a.y.total_cmp(&b.y)));
+        sprites
+    }
+
+    /// The slot of the sprite one sees at a pixel of the picture: the highest that leaves something there. Where its
+    /// sheet is empty, one sees what lies under it.
+    pub fn sprite_at(&self, x: i32, y: i32) -> Option<usize> {
+        let (x, y) = self.pixel_at(x, y);
+        let mut one = Frame::new(1, 1);
+        // (that one pixel is drawn as `render` draws it, on black and on white: what is empty changes neither)
+        let mut shows = |s: &Sprite| {
+            [0x000000, 0xffffff].into_iter().any(|ground| {
+                one.clear(ground);
+                self.lay(Item::Sprite(s), &mut one, (x, y), (0, 0));
+                one.px[0] != ground
+            })
+        };
+        let hit = self.in_order().into_iter().rev().find(|s| shows(s))?;
+        self.sprites.iter().position(|s| s.as_ref().is_some_and(|s| std::ptr::eq(s, hit)))
     }
 
     /// Everything the picture is made of, the lowest first.
     fn items(&self) -> Vec<Item<'_>> {
-        let mut sprites: Vec<&Sprite> = self.sprites.iter().flatten().filter(|s| s.visible).collect();
-        sprites.sort_by(|a, b| a.layer.cmp(&b.layer).then(a.y.total_cmp(&b.y)));
+        let sprites = self.in_order();
         let mut draws: Vec<&Draw> = self.draws.iter().collect();
         draws.sort_by_key(|d| d.depth()); // (stable: the order asked for stays within a layer)
         let mut items = Vec::with_capacity(sprites.len() + draws.len());
@@ -330,21 +410,48 @@ impl State {
         self.lay_in(item, frame, all, camera, screen);
     }
 
+    /// The same on a band of a picture `high` rows high, `above` of them above it: camera and screen are the picture's.
+    pub(crate) fn lay_band(&self, item: Item<'_>, band: &mut Frame, (above, high): (u32, u32), camera: (i32, i32), screen: (i32, i32)) {
+        let all = (0, 0, band.w, band.h);
+        self.lay_on(item, band, all, (above, high), (camera.0, camera.1 + above as i32), (screen.0, screen.1 - above as i32));
+    }
+
     /// The same, where the picture is only this part (x, y, w, h) of the frame.
-    fn lay_in(&self, item: Item<'_>, frame: &mut Frame, part: (u32, u32, u32, u32), (cx, cy): (i32, i32), screen: (i32, i32)) {
+    fn lay_in(&self, item: Item<'_>, frame: &mut Frame, part: (u32, u32, u32, u32), camera: (i32, i32), screen: (i32, i32)) {
+        self.lay_on(item, frame, part, (0, part.3), camera, screen);
+    }
+
+    fn lay_on(&self, item: Item<'_>, frame: &mut Frame, part: (u32, u32, u32, u32), (above, high): (u32, u32), (cx, cy): (i32, i32), screen: (i32, i32)) {
         match item {
             Item::Sprite(s) => {
                 if let Some(sh) = self.sheet_of(s) {
                     let src = Src::cell(sh, side_of(s, sh.sides), sh.frame_at(s.t, s.fps));
                     let look = Look { scale: s.scale.max(1) as f32, sx: s.sx, sy: s.sy, spin: s.spin, flip: s.flip, flipy: s.flipy, tint: s.tint, outline: s.outline, alpha: s.alpha as f64 };
                     // (floored, as gfx's shapes are, so a glow or a shape drawn at a sprite's place meets it exactly)
-                    Pen::part(frame, part, -cx, -cy, Blend::Normal).image(&src, s.x.floor() as i32, s.y.floor() as i32, &look);
+                    Pen::part(frame, part, -cx, -cy, Blend::Normal).on_band(above, high).image(&src, s.x.floor() as i32, s.y.floor() as i32, &look);
                 }
             }
             Item::Draw(d) => {
                 let (ox, oy) = if d.world { (-cx, -cy) } else { screen };
-                d.op.run(&mut Pen::part(frame, part, ox, oy, d.blend));
+                d.op.run(&mut Pen::part(frame, part, ox, oy, d.blend).on_band(above, high));
             }
+        }
+    }
+
+    /// A colour as a script writes it (`Palette::color`). One that cannot be read is magenta, and the log says which.
+    pub(crate) fn colour(&mut self, s: &str) -> Rgba {
+        self.palette.get(s).or_else(|| gfx::parse_hex(s)).unwrap_or_else(|| {
+            let mut name = s.to_string();
+            cut(&mut name, 60);
+            self.once(format!("the colour “{name}” is neither in the palette of game.json nor a \"#rrggbb\": drawn magenta"));
+            Rgba::MAGENTA
+        })
+    }
+
+    /// A line for the game's log that is said once, however often it is true.
+    pub(crate) fn once(&mut self, line: String) {
+        if self.said.len() < 100 && self.said.insert(line.clone()) {
+            self.note(line);
         }
     }
 
@@ -483,6 +590,12 @@ pub struct Runtime {
     /// a picture was drawn: the very first `frame` draws even when no step is due yet
     drawn: bool,
     paused: bool,
+    /// how many processors draw a picture (`set_hands`)
+    hands: usize,
+    /// what a camera that zooms draws in (zoom.rs): the world, and what was there before it
+    lens: RefCell<(Frame, Frame)>,
+    /// the window that assigns the keys is open: the game stands still
+    window: RefCell<Option<Window>>,
 }
 
 /// The turns of loops and calls of functions one call into a game's Lua may take before it is stopped (a loop that
@@ -538,14 +651,15 @@ impl Runtime {
     }
 
     fn load_as(src: Rc<dyn Source>, budget: u64, seed: Option<i64>) -> Result<Runtime, String> {
-        let def: GameDef = serde_json::from_slice(&src.read("game.json")?).map_err(|e| format!("game.json: {e}"))?;
+        let raw = src.read("game.json")?;
+        let def: GameDef = serde_json::from_slice(&raw).map_err(|e| format!("game.json: {e}"))?;
         let screen = 1..=crate::game::SCREEN_MOST;
         if !screen.contains(&def.width) || !screen.contains(&def.height) {
             return Err(format!("the game's screen is {} × {} pixels in game.json, and each side is 1 to {} at most", def.width, def.height, screen.end()));
         }
         let mut assets = HashMap::new();
         let mut models = crate::models::Models::new(&def.light, &def.palette).map_err(|e| format!("game.json: {e}"))?;
-        let mut notes = vec![];
+        let mut notes: Vec<String> = def.unread().into_iter().chain(crate::game::misread(&raw)).collect();
         let anims: usize = def.assets.iter().map(|a| 1 + a.anims.len()).sum();
         if anims > ANIMS_MOST {
             return Err(format!("the game has {anims} assets and animations, and {ANIMS_MOST} are the most the Engine takes"));
@@ -597,6 +711,13 @@ impl Runtime {
             log: vec![],
             quit: false,
             share: None,
+            wheel_asked: false,
+            pads_apart: false,
+            asked: Default::default(),
+            written: Default::default(),
+            binds: crate::input::Binds::default().of(crate::controls::named(&def)),
+            assign: false,
+            said: Default::default(),
             rules: src.read(crate::rules::FILE).map(|b| crate::rules::Rules::read(&b)).unwrap_or_default(),
             draws: Draws::default(),
             draw_at: vec![],
@@ -637,7 +758,7 @@ impl Runtime {
         ran_through(&state, ran)?;
         // (the scripts have loaded: from here on the save is the host's to fill, and the game's to read from init on)
         state.borrow_mut().save.open = true;
-        Ok(Runtime { state, lua, started: false, error: None, acc: 0.0, drawn: false, paused: false })
+        Ok(Runtime { state, lua, started: false, hands: 1, error: None, acc: 0.0, drawn: false, paused: false, lens: RefCell::new((Frame::new(0, 0), Frame::new(0, 0))), window: RefCell::new(None) })
     }
 
     /// The game's Lua itself, for tools that measure a game or hold a port to its original (a game's own
@@ -672,7 +793,13 @@ impl Runtime {
                 let mut st = self.state.borrow_mut();
                 st.busiest = st.busiest.max(used);
             }
-            ran_through(&self.state, ran)?;
+            if let Err(e) = ran_through(&self.state, ran) {
+                // (a function that is not there: misspelt, or of another Engine than this one)
+                if e.contains("attempt to call a nil value") {
+                    self.state.borrow_mut().note("A function was called that is not there. If it is one of the Engine's: the reference has them all, and its part Changes says what became of older ones.".into());
+                }
+                return Err(e);
+            }
         }
         Ok(())
     }
@@ -693,6 +820,19 @@ impl Runtime {
         }
         let step = STEP as f64;
         let mut steps = 0;
+        if self.assigning(input) {
+            while self.acc + 1e-6 >= step {
+                self.acc -= step;
+                steps += 1;
+            }
+            if steps > 0 {
+                let closed = self.window.get_mut().as_mut().is_some_and(|w| w.step(&mut self.state.borrow_mut(), input));
+                if closed {
+                    *self.window.get_mut() = None;
+                }
+            }
+            return steps;
+        }
         // (a microsecond of slack: 0.1 s in f32 is a hair over six steps, 1/60 in f32 a hair over one)
         // (a screen of about 60 pictures a second gets one step a picture, though its clock says 16 ms now and 17 then,
         // or a picture came a little late: with a step now and none then, whatever moves would stutter. What the clock
@@ -715,6 +855,33 @@ impl Runtime {
             self.draw_step();
         }
         steps
+    }
+
+    /// Whether the window that assigns keys and buttons is open (controls.rs); it opens when somebody asked for it. What the
+    /// player chose, and whether the gamepads are apart, is told to the input here.
+    fn assigning(&mut self, input: &mut Input) -> bool {
+        let mut st = self.state.borrow_mut();
+        let window = self.window.get_mut();
+        if input.binds != st.binds {
+            input.binds = st.binds.clone();
+        }
+        input.own.apart = st.pads_apart;
+        input.pads_now();
+        let asked = input.asks_for_window(!st.asked.contains("key:f1") && !st.written.contains("key:f1"));
+        if (std::mem::take(&mut st.assign) || asked) && window.is_none() && self.started && self.error.is_none() {
+            *window = Some(Window::open(&st, input));
+        }
+        window.is_some()
+    }
+
+    /// Opens the window in which the player assigns the keys and the gamepad's buttons (a page's button for it).
+    pub fn open_controls(&mut self) {
+        self.state.borrow_mut().assign = true;
+    }
+
+    /// Whether that window is open: the game stands still, and Escape is the window's.
+    pub fn controls_open(&self) -> bool {
+        self.window.borrow().is_some()
     }
 
     /// `init()` and the picture it leaves, before any step: for a tool that holds a game against another one whose first
@@ -749,6 +916,12 @@ impl Runtime {
         (STEP as f64 - self.acc).max(0.0) as f32
     }
 
+    /// How many processors draw a picture (`hands.rs`): 1 until the host says that it has more to give.
+    pub fn set_hands(&mut self, n: usize) {
+        self.hands = n.max(1);
+        hands::set(n);
+    }
+
     /// Holds the game (the window lost the focus, the player paused it): while paused `frame` runs nothing and
     /// `render` lays a dim veil with "PAUSED" over the picture. The host releases what is held
     /// (`Input::release_all`), holds its sounds and, going on, starts its clock afresh.
@@ -767,6 +940,9 @@ impl Runtime {
         let now = st.time;
         for k in &input.pressed {
             st.presses.insert(k.clone(), now);
+        }
+        if !input.pressed.is_empty() {
+            st.presses.insert("any".into(), now);
         }
         st.input = input.clone();
         st.draws.clear();
@@ -850,11 +1026,23 @@ impl Runtime {
     /// beyond the screen's edges shows round it (the Engine's slides).
     pub fn render_at(&self, frame: &mut Frame, x: i32, y: i32) {
         let st = self.state.borrow();
-        frame.clear(st.palette.color(&st.def.background).rgb);
-        let (left, top) = st.corner();
-        let world = (left.round() as i32 - x, top.round() as i32 - y);
-        for item in st.items() {
-            st.lay(item, frame, world, (x, y));
+        if self.hands <= 1 {
+            frame.clear(st.palette.color(&st.def.background).rgb);
+        }
+        let (left, top) = st.view();
+        let world = (left - x, top - y);
+        if st.camera.zoom != 1.0 {
+            self.render_zoomed(&st, frame, (x, y));
+        } else if self.hands > 1 {
+            let job = Job { at: (0, 0), size: (frame.w, frame.h), camera: world, screen: (x, y), from: (0, 0) };
+            hands::paint(&st, &st.items(), &[job], &Ground::Colour(st.palette.color(&st.def.background).rgb), frame, self.hands);
+        } else {
+            for item in st.items() {
+                st.lay(item, frame, world, (x, y));
+            }
+        }
+        if let Some(w) = self.window.borrow_mut().as_mut() {
+            w.draw(&st.binds, frame);
         }
         if self.paused {
             veil(frame);
@@ -866,10 +1054,56 @@ impl Runtime {
         }
     }
 
+    /// The picture of a camera that zooms: the world through the lens (zoom.rs), everything else as ever.
+    fn render_zoomed(&self, st: &State, frame: &mut Frame, screen: (i32, i32)) {
+        let ground = st.palette.color(&st.def.background).rgb;
+        let ((left, top), z) = (st.corner(), st.camera.zoom as f64);
+        let lens = Lens::new((frame.w, frame.h), (left as f64 - screen.0 as f64 / z, top as f64 - screen.1 as f64 / z), z);
+        let (new, was) = &mut *self.lens.borrow_mut();
+        let items = st.items();
+        if self.hands > 1 {
+            frame.clear(ground);
+        }
+        let mut bare = true; // (nothing lies on the ground yet: all of the lens is the picture)
+        for some in items.chunk_by(|a, b| a.world() == b.world()) {
+            if !some[0].world() {
+                some.iter().for_each(|i| st.lay(*i, frame, (0, 0), screen));
+                bare = false;
+                continue;
+            }
+            if !bare {
+                lens.look(frame, was);
+            }
+            new.size_to(lens.size.0, lens.size.1);
+            let under = if bare { Ground::Colour(ground) } else { Ground::Picture(was) };
+            if self.hands > 1 {
+                hands::paint(st, some, &[Job { at: (0, 0), size: lens.size, camera: lens.at, screen: (0, 0), from: (0, 0) }], &under, new, self.hands);
+            } else {
+                match under {
+                    Ground::Colour(c) => new.clear(c),
+                    Ground::Picture(p) => new.px.copy_from_slice(&p.px),
+                }
+                some.iter().for_each(|i| st.lay(*i, new, lens.at, (0, 0)));
+            }
+            lens.lay(new, (!bare).then_some(was), frame);
+            bare = false;
+        }
+    }
+
     /// Whether the game's camera glides (`camera.glide`): a host that can show parts of a pixel then takes its
     /// pictures from `render_glide`.
     pub fn glides(&self) -> bool {
         self.state.borrow().camera.glide
+    }
+
+    /// Whether the game reads the wheel (`input.wheel`): a page then does not scroll with it.
+    pub fn wheels(&self) -> bool {
+        self.state.borrow().wheel_asked
+    }
+
+    /// Whether the game tells the gamepads apart (`input.stick(2)`, "pad2:a"): only the first one's buttons are then keys too.
+    pub fn pads_apart(&self) -> bool {
+        self.state.borrow().pads_apart
     }
 
     /// The picture for a host whose screen has several pixels for each of the game's: as `render`, but with the world
@@ -881,7 +1115,7 @@ impl Runtime {
         let (left, top) = st.corner();
         (g.w, g.h) = (w, h);
         g.part = (left - left.floor(), top - top.floor());
-        if !st.camera.glide || self.paused || self.error.is_some() || g.part == (0.0, 0.0) {
+        if !st.camera.glide || st.camera.zoom != 1.0 || self.paused || self.window.borrow().is_some() || self.error.is_some() || g.part == (0.0, 0.0) {
             (g.part, g.step) = ((0.0, 0.0), (0, 0));
             g.frame.size_to(w, h);
             return self.render(&mut g.frame);
@@ -893,9 +1127,15 @@ impl Runtime {
         let alone = under == items.len();
         let wide = if alone { &mut g.frame } else { &mut g.world };
         wide.size_to(w + 1, h + 1);
-        wide.clear(st.palette.color(&st.def.background).rgb);
-        for item in &items[..under] {
-            st.lay(*item, wide, (cx, cy), (0, 0));
+        let ground = st.palette.color(&st.def.background).rgb;
+        if self.hands > 1 {
+            let job = Job { at: (0, 0), size: (w + 1, h + 1), camera: (cx, cy), screen: (0, 0), from: (0, 0) };
+            hands::paint(&st, &items[..under], &[job], &Ground::Colour(ground), wide, self.hands);
+        } else {
+            wide.clear(ground);
+            for item in &items[..under] {
+                st.lay(*item, wide, (cx, cy), (0, 0));
+            }
         }
         if alone {
             g.step = (1, 1);
@@ -904,10 +1144,13 @@ impl Runtime {
         // the rest once for each of the four
         g.step = (w, h);
         g.frame.size_to(2 * w, 2 * h);
-        for (a, b) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-            if (a == 1 && g.part.0 == 0.0) || (b == 1 && g.part.1 == 0.0) {
-                continue; // (never picked)
-            }
+        // (one that is never picked is left out)
+        let four = [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().filter(|(a, b)| !((*a == 1 && g.part.0 == 0.0) || (*b == 1 && g.part.1 == 0.0)));
+        if self.hands > 1 {
+            let jobs: Vec<Job> = four.map(|(a, b)| Job { at: (a * w, b * h), size: (w, h), camera: (cx + a as i32, cy + b as i32), screen: (0, 0), from: (a, b) }).collect();
+            return hands::paint(&st, &items[under..], &jobs, &Ground::Picture(&g.world), &mut g.frame, self.hands);
+        }
+        for (a, b) in four {
             glide::copy(&g.world, (a, b), &mut g.frame, (a * w, b * h), (w, h));
             for item in &items[under..] {
                 st.lay_in(*item, &mut g.frame, (a * w, b * h, w, h), (cx + a as i32, cy + b as i32), (0, 0));
@@ -972,8 +1215,9 @@ impl Runtime {
                 let what = if words.is_empty() { format!("a panel at {rx},{ry} ({rw}x{rh})") } else { format!("the panel with \"{}\"", words.join(" / ").trim()) };
                 return Some((what, hit));
             }
+            // (a game that draws its whole picture itself begins with a clear: that names nothing that stands there)
             if d.ui() && matches!(d.op, Op::Clear(_)) {
-                return Some(("the whole screen the game draws over the world".into(), vec![i]));
+                return None;
             }
         }
         None

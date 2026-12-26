@@ -25,7 +25,7 @@ function init()
 end
 
 -- every key a keyboard has a name for, but the four that belong to the card and the page (H, ?, M, R, Escape)
-local ANY_KEY = { "left", "right", "up", "down", "space", "enter", "shift", "ctrl", "alt", "tab", "backspace" }
+local ANY_KEY = { "left", "right", "up", "down", "space", "enter", "shift", "ctrl", "tab", "backspace" }
 for c in ("abcdefgijklnopqstuvwxyz0123456789"):gmatch(".") do ANY_KEY[#ANY_KEY + 1] = c end
 
 local function any_key()

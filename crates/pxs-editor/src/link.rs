@@ -86,6 +86,11 @@ pub fn alone(dir: &Path) -> Option<File> {
     Some(f)
 }
 
+/// Whether the app runs just now. (The file is held for no longer than it takes to see that nobody else holds it.)
+pub fn runs(dir: &Path) -> bool {
+    File::open(dir.join("running.lock")).is_ok_and(|f| matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)))
+}
+
 /// Leaves what is wanted for the app that runs: a project's number as it is, a file as `file:` and its path.
 pub fn hand_over(dir: &Path, what: &Wanted) -> bool {
     let request = match what {

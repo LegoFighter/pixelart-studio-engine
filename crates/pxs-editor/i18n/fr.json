@@ -661,5 +661,8 @@
  "Closest games:": "Les jeux les plus proches :",
  "How new your AI finds it": "À quel point votre IA le trouve nouveau",
  "What your game gets from standing on the list": "Ce que votre jeu gagne à être dans la liste",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Votre IA n’a pas encore dit à quel point ce jeu est nouveau. Dites-lui : « Compare notre jeu avec les autres. »"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Votre IA n’a pas encore dit à quel point ce jeu est nouveau. Dites-lui : « Compare notre jeu avec les autres. »",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Votre jeu, tel qu’il est maintenant, n’a pas pu être conservé dans « Versions précédentes ». Reste-t-il de la place sur votre disque ?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

@@ -3,14 +3,15 @@
 //! file is read as one from a stranger (`pxs_pxge::read`) and played from memory, nothing of it is unpacked to disk.
 //!
 //! The game runs at its fixed step (`Runtime::frame`, 60 a second), drawn at the largest whole scale that fits the
-//! window, in its middle. When the window loses the focus the game pauses until a key or a click. What the game saves
-//! is kept in the system's data folder (`pixelart-studio/saves/<game>-<mark>.json`, `pxs_runtime::saves::of_game`).
+//! window, in its middle. When the window loses the focus the game pauses until a key, a click or a gamepad's button. What
+//! the game saves is kept in the system's data folder (`pixelart-studio/saves/<game>-<mark>.json`, `pxs_runtime::saves::of_game`).
 //!
 //! `pxs-player [dir] --shot out.png [--frames 60] [--keys right,action]` runs the game without a window, one step a
 //! frame and without its save, and writes the last frame as a PNG (tests, store screenshots).
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+use pxs_pad::Pads;
 use pxs_runtime::runtime::STEP;
 use pxs_runtime::saves::{self, SaveFile};
 use pxs_runtime::{DirSource, Frame, Glide, Input, Runtime};
@@ -21,7 +22,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
-use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
@@ -104,6 +105,7 @@ struct Player {
     glide: Glide,
     input: Input,
     typed: Typed,
+    pads: Pads,
     window: Option<Rc<Window>>,
     surface: Option<softbuffer::Surface<Rc<Window>, Rc<Window>>>,
     last: Instant,
@@ -144,6 +146,12 @@ impl ApplicationHandler for Player {
                     self.pause();
                 }
             }
+            // (F11 fills the screen, in every game, and gives it back)
+            WindowEvent::KeyboardInput { event, .. } if event.physical_key == PhysicalKey::Code(KeyCode::F11) => {
+                if let Some(w) = self.window.as_ref().filter(|_| event.state == ElementState::Pressed && !event.repeat) {
+                    w.set_fullscreen(if w.fullscreen().is_some() { None } else { Some(winit::window::Fullscreen::Borderless(None)) });
+                }
+            }
             WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
                 let name = match event.physical_key {
                     PhysicalKey::Code(code) => {
@@ -156,7 +164,7 @@ impl ApplicationHandler for Player {
                     _ => None,
                 };
                 match event.state {
-                    ElementState::Pressed if event.repeat => {}
+                    ElementState::Pressed if event.repeat => self.input.type_text(event.text.as_deref().unwrap_or_default()),
                     // (a paused game goes on with the first key, which is not the game's; the keys winit reports as
                     // held when the focus comes back, alt of alt-tab, do not count)
                     ElementState::Pressed if self.rt.paused() => {
@@ -165,6 +173,7 @@ impl ApplicationHandler for Player {
                         }
                     }
                     ElementState::Pressed => {
+                        self.input.type_text(event.text.as_deref().unwrap_or_default());
                         if let Some(n) = name {
                             self.input.key_down(&n);
                         }
@@ -180,6 +189,10 @@ impl ApplicationHandler for Player {
                 let (_, _, s, ox, oy) = self.view;
                 self.input.mouse = (((x as i32 - ox) / s.max(1) as i32) as f32, ((y as i32 - oy) / s.max(1) as i32) as f32);
             }
+            WindowEvent::MouseWheel { delta, .. } => self.input.turn(match delta {
+                MouseScrollDelta::LineDelta(_, y) => y,
+                MouseScrollDelta::PixelDelta(p) => p.y as f32 / 100.0,
+            }),
             WindowEvent::MouseInput { state, button, .. } => {
                 let name = match button {
                     MouseButton::Left => "mouse:left",
@@ -209,10 +222,17 @@ impl ApplicationHandler for Player {
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         let Some(window) = self.window.clone() else { return };
         if self.rt.paused() {
-            // (nothing moves: the loop sleeps until something happens to the window)
-            el.set_control_flow(ControlFlow::Wait);
-            return;
+            if self.focused && self.pads.woken(&mut self.input) {
+                self.go_on();
+            } else {
+                // (nothing moves: the loop sleeps until something happens to the window, or until the gamepads there are
+                // are asked again whether one of them lets the game go on)
+                let asks = self.focused && self.pads.any();
+                el.set_control_flow(if asks { ControlFlow::WaitUntil(Instant::now() + pxs_pad::PAUSED) } else { ControlFlow::Wait });
+                return;
+            }
         }
+        self.pads.read(&mut self.input);
         let now = Instant::now();
         let steps = self.rt.frame((now - self.last).as_secs_f32(), &mut self.input);
         self.last = now;
@@ -221,8 +241,13 @@ impl ApplicationHandler for Player {
             println!("{line}");
         }
         if let Some(f) = &mut self.save {
+            let was = f.unsaved();
             if let Err(e) = f.offer(self.rt.take_save()) {
                 eprintln!("{e}");
+            }
+            // (said where the player sees it: progress is not kept just now)
+            if was != f.unsaved() {
+                window.set_title(&if f.unsaved() { format!("{} (progress is not saved: no room on the disk?)", self.title) } else { self.title.clone() });
             }
         }
         if self.rt.quit() {
@@ -248,6 +273,7 @@ impl Player {
             return;
         }
         self.rt.set_paused(true);
+        self.pads.let_go(&mut self.input);
         self.input.release_all();
         self.sound.pause(true);
         self.keep_save();
@@ -334,8 +360,25 @@ fn shot(rt: &mut Runtime, out: &str, frames: u32, keys: &[String]) -> Result<(),
     Ok(())
 }
 
+const HELP: &str = "\
+Plays a game of the pixelart.studio Engine.
+
+  pxs-player                    the game in the folder data beside this program
+  pxs-player <folder>           the game in a folder with a game.json
+  pxs-player <file.pxge>        a game in one file
+  pxs-player <game> --shot <picture.png> [--frames <n>] [--keys <right,space>]
+                                no window: plays n pictures (60) with these keys held, prints what the game prints and
+                                saves the last picture
+  pxs-player --version
+
+F1 opens the window for keys and gamepad buttons, F11 fills the screen.";
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("{HELP}");
+        return;
+    }
     if args.iter().any(|a| a == "--version") {
         println!("pixelart.studio Engine player {} (Alpha)", pxs_runtime::VERSION);
         return;
@@ -366,6 +409,7 @@ fn main() {
         }
     };
     let mut rt = rt;
+    rt.set_hands(std::thread::available_parallelism().map_or(1, |n| n.get()).min(4));
     if let Some(out) = flag("--shot") {
         let frames = flag("--frames").and_then(|f| f.parse().ok()).unwrap_or(60);
         let keys: Vec<String> = flag("--keys").map(|k| k.split(',').map(String::from).collect()).unwrap_or_default();
@@ -381,7 +425,7 @@ fn main() {
     if let Some(text) = start.flatten() {
         rt.load_save(&text);
     }
-    let mut player = Player { rt, sound: pxs_sound::Sound::new(src), save, glide: Glide::new(w, h), input: Input::default(), typed: Typed::default(), window: None, surface: None, last: Instant::now(), view: (0, 0, 1, 0, 0), title, focused: false, fresh: true };
+    let mut player = Player { rt, sound: pxs_sound::Sound::new(src), save, glide: Glide::new(w, h), input: Input::default(), typed: Typed::default(), pads: Pads::open(), window: None, surface: None, last: Instant::now(), view: (0, 0, 1, 0, 0), title, focused: false, fresh: true };
     let el = EventLoop::new().expect("an event loop");
     el.set_control_flow(ControlFlow::Poll);
     el.run_app(&mut player).expect("the game ran");
@@ -421,6 +465,8 @@ mod tests {
         // a key with a name keeps it, whatever it types
         assert_eq!(t.name(KeyCode::KeyH, key_name(KeyCode::KeyH), "H", true), Some("h".into()));
         assert_eq!(key_name(KeyCode::Slash), None);
+        // (F1 opens the window for the player's own keys)
+        assert_eq!(key_name(KeyCode::F1), Some("f1".into()));
         // shift and the key beside it type "?": the key is "?" until it comes up, though shift came up first
         assert_eq!(t.name(KeyCode::Slash, None, "?", true), Some("?".into()));
         assert_eq!(t.name(KeyCode::Slash, None, "/", false), Some("?".into()));

@@ -109,6 +109,16 @@ pub unsafe extern "C" fn pxs_language(ptr: *const u8, len: usize) {
     pxs_runtime::tongue::set(&unsafe { text(ptr, len) });
 }
 
+/// Which day it is for the game, "2026-12-27" or "2026-12-27 07:30", for somebody who tries another than today
+/// (`day::pretend`).
+///
+/// # Safety
+/// The range is valid memory.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pxs_day(ptr: *const u8, len: usize) {
+    pxs_runtime::day::pretend(&unsafe { text(ptr, len) });
+}
+
 /// Loads the game from the files given, with its save. 0: it runs; 1: it could not start, the reason in `pxs_events`.
 fn load(w: &mut Web) -> i32 {
     let files = MemSource(w.files.0.clone());
@@ -121,7 +131,10 @@ fn load(w: &mut Web) -> i32 {
             w.frame = Frame::new(fw, fh);
             w.rgba = vec![0; (fw * fh * 4) as usize];
             w.rt = Some(rt);
+            // (the page's touch screen is the same after a start as before it)
+            let touch = w.input.touches_shown();
             w.input = Input::default();
+            w.input.touch(touch);
             w.fresh = true;
             0
         }
@@ -207,6 +220,50 @@ pub extern "C" fn pxs_stick(x: f32, y: f32) {
     WEB.with(|w| w.borrow_mut().input.stick(x, y));
 }
 
+/// The wheel was turned this many notches, away from the hand (up) more (`Input::turn`). 1: the game reads it
+/// (`input.wheel`), so the page does not scroll.
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_wheel(by: f32) -> i32 {
+    WEB.with(|w| {
+        let w = &mut *w.borrow_mut();
+        w.input.turn(by);
+        w.rt.as_ref().is_some_and(|rt| rt.wheels()) as i32
+    })
+}
+
+/// The gamepad `n` (from 1) is there and its left stick is this far out, as the device says it, or it is gone (there 0)
+/// (`Input::pad`). Its buttons come through `pxs_button`, "pad1:a".
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_pad(n: usize, x: f32, y: f32, there: i32) {
+    WEB.with(|w| w.borrow_mut().input.pad(n, (there != 0).then_some((x, y))));
+}
+
+/// Whether the page shows the two round buttons of a touch screen now (`Input::touch`).
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_touch(shown: i32) {
+    WEB.with(|w| w.borrow_mut().input.touch(shown != 0));
+}
+
+/// Opens the window in which the player assigns the keys and the gamepad's buttons (`Runtime::open_controls`).
+#[unsafe(no_mangle)]
+pub extern "C" fn pxs_controls() {
+    WEB.with(|w| {
+        if let Some(rt) = &mut w.borrow_mut().rt {
+            rt.open_controls();
+        }
+    });
+}
+
+/// Somebody typed this: the sign as it is written, large or small (`Input::type_text`).
+///
+/// # Safety
+/// `text` points at `len` bytes of UTF-8 that the page allocated with `pxs_alloc`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pxs_typed(signs: *const u8, len: usize) {
+    let signs = unsafe { text(signs, len) };
+    WEB.with(|w| w.borrow_mut().input.type_text(&signs));
+}
+
 /// A finger is on the picture, in the game's own pixels, or left it (down 0): the game's `input.touches()`
 /// (`Input::finger`). The page sends the first finger as the mouse too.
 #[unsafe(no_mangle)]
@@ -215,7 +272,7 @@ pub extern "C" fn pxs_finger(id: i32, x: f32, y: f32, down: i32) {
 }
 
 /// A button that is no key went down or up, by its name: "mouse:left", "mouse:right", "mouse:middle", "touch:a",
-/// "touch:b" (`Input::button`).
+/// "touch:b", and a touch screen's pad, "touch:left" … "touch:down" (`Input::button`).
 ///
 /// # Safety
 /// `name` points at `len` bytes of UTF-8 that the page allocated with `pxs_alloc`.

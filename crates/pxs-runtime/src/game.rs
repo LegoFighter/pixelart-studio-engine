@@ -40,6 +40,10 @@ pub struct GameDef {
     /// another name of the palette
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub palette: BTreeMap<String, String>,
+    /// what a key or a button does, by the name the game asks for it: `"action": "Jump"`. The window in which the player
+    /// assigns them says it so (controls.rs). What is no such words is left out: a game does not stop for it (`misread`)
+    #[serde(default, deserialize_with = "controls", skip_serializing_if = "BTreeMap::is_empty")]
+    pub controls: BTreeMap<String, Said>,
     /// what the game is called by where it is posted, and how its cover is taken (written by whoever writes the game);
     /// the runtime only keeps it
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -48,6 +52,14 @@ pub struct GameDef {
     /// since a posted game says what in its rules is its own; the runtime only keeps it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub idea: Option<serde_json::Value>,
+    /// what a touch screen shows beside the picture: "tap" nothing, "stick" a round stick, "thumbs" a stick for a game
+    /// that draws its own buttons; without it a pad and two buttons (the web players read it)
+    #[serde(default, deserialize_with = "touch", skip_serializing_if = "Option::is_none")]
+    pub touch: Option<String>,
+    /// what else stands in the file: a part of a newer Engine, or a slip of the pen. It is kept as it is, and `unread`
+    /// names it
+    #[serde(flatten)]
+    pub rest: BTreeMap<String, serde_json::Value>,
 }
 
 /// A game's idea card (`idea` of game.json): what a player wants to reach (`goal`), the thing they keep doing
@@ -123,7 +135,81 @@ pub struct ShotKey {
     pub to: u32,
 }
 
+/// Words of the maker's that a player reads: once, or for each language ({ "en": "Jump", "de": "Springen" }). Beside
+/// the languages a key's may name the gamepad's button that is it from the start ("pad": "x").
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum Said {
+    Once(String),
+    Each(BTreeMap<String, String>),
+}
+
+impl Said {
+    /// In the language of whoever plays, else in English, else in the first there is.
+    pub fn now(&self) -> &str {
+        match self {
+            Said::Once(s) => s,
+            Said::Each(m) => m.get(&crate::tongue::now()).or_else(|| m.get("en")).or_else(|| Said::first(m)).map_or("", String::as_str),
+        }
+        .trim()
+    }
+
+    /// The same for everybody, whatever language they play in: in English, else in the first there is.
+    pub fn plain(&self) -> &str {
+        match self {
+            Said::Once(s) => s,
+            Said::Each(m) => m.get("en").or_else(|| Said::first(m)).map_or("", String::as_str),
+        }
+        .trim()
+    }
+
+    fn first(m: &BTreeMap<String, String>) -> Option<&String> {
+        m.iter().find(|(l, _)| *l != "pad").map(|(_, w)| w)
+    }
+
+    /// The gamepad's button that is this key from the start, where the maker names one there is.
+    pub fn pad(&self) -> Option<&str> {
+        let Said::Each(m) = self else { return None };
+        m.get("pad").map(String::as_str).filter(|b| crate::input::PAD.contains(b))
+    }
+}
+
+/// `controls` as far as it holds: the names whose words are a text, or a text for each language.
+fn controls<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMap<String, Said>, D::Error> {
+    let serde_json::Value::Object(all) = serde_json::Value::deserialize(d)? else { return Ok(BTreeMap::new()) };
+    Ok(all.into_iter().filter_map(|(k, v)| serde_json::from_value(v).ok().map(|s| (k, s))).collect())
+}
+
+fn touch<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(serde_json::Value::deserialize(d)?.as_str().map(str::to_string))
+}
+
+/// What the game's log says about `controls` and `touch` of a game.json that are of another shape; none when they hold.
+pub fn misread(raw: &[u8]) -> Option<String> {
+    let all: serde_json::Value = serde_json::from_slice(raw).ok()?;
+    let no = |v: &serde_json::Value| serde_json::from_value::<Said>(v.clone()).is_err();
+    match all.get("controls") {
+        None => {}
+        Some(serde_json::Value::Object(o)) => {
+            if let Some((name, b)) = o.iter().find_map(|(n, v)| Some((n, v.get("pad")?)).filter(|(_, b)| !b.as_str().is_some_and(|b| crate::input::PAD.contains(&b)))) {
+                return Some(format!("game.json: controls: \"{name}\": there is no button {b} on a gamepad: \"pad\" is one of {}", crate::input::PAD.join(", ")));
+            }
+            if let Some((name, _)) = o.iter().find(|(_, v)| no(v)) {
+                return Some(format!("game.json: controls: \"{name}\" is not read: it is what the key does, \"Jump\", or that in each language, {{ \"en\": \"Jump\", \"de\": \"Springen\" }}"));
+            }
+        }
+        Some(_) => return Some("game.json: \"controls\" is not read: it is an object, { \"action\": \"Jump\", \"key:e\": \"Open\" }".into()),
+    }
+    all.get("touch").filter(|t| !["tap", "stick", "thumbs"].map(Some).contains(&t.as_str())).map(|_| "game.json: \"touch\" is not read: it is \"tap\", \"stick\" or \"thumbs\", or left out for a pad and two buttons".into())
+}
+
 impl GameDef {
+    /// What the game's log says about parts of game.json this Engine does not know; none when there are none.
+    pub fn unread(&self) -> Option<String> {
+        let names: Vec<String> = self.rest.keys().map(|k| format!("\"{k}\"")).collect();
+        (!names.is_empty()).then(|| format!("game.json: this Engine does not read {} (its parts are in the reference, under game.json; what was renamed, under Changes)", names.join(", ")))
+    }
+
     /// The card's way to the cover, when it has one that ends within half a minute.
     pub fn shot(&self) -> Option<Shot> {
         let s: Shot = serde_json::from_value(self.card.as_ref()?.get("shot")?.clone()).ok()?;
@@ -246,6 +332,25 @@ impl Source for MemSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A game does not stop because the words for its keys are of another shape: what holds is read, and the log says the rest.
+    #[test]
+    fn words_of_another_shape_do_not_stop_a_game() {
+        for (raw, reads, says) in [
+            (r#"{"name":"T","controls":{"action":"Jump","key:e":{"en":"Open"}},"touch":"tap"}"#, 2, ""),
+            (r#"{"name":"T","controls":{"action":"Jump","key:e":["Open"]}}"#, 1, "\"key:e\" is not read"),
+            (r#"{"name":"T","controls":{"key:j":{"en":"Strike","pad":"x"}}}"#, 1, ""),
+            (r#"{"name":"T","controls":{"key:j":{"en":"Strike","pad":"square"}}}"#, 1, "no button \"square\""),
+            (r#"{"name":"T","controls":["Jump"]}"#, 0, "it is an object"),
+            (r#"{"name":"T","controls":"Jump"}"#, 0, "it is an object"),
+            (r#"{"name":"T","touch":true}"#, 0, "\"touch\" is not read"),
+        ] {
+            let def: GameDef = serde_json::from_str(raw).unwrap();
+            assert_eq!(def.controls.len(), reads, "{raw}");
+            let said = misread(raw.as_bytes()).unwrap_or_default();
+            assert!(if says.is_empty() { said.is_empty() } else { said.contains(says) }, "{raw}: {said}");
+        }
+    }
 
     // The idea card is kept through a read and a write of game.json, and read by the rules an upload is checked with.
     #[test]

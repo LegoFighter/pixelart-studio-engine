@@ -331,11 +331,15 @@ impl Editor {
             let has = |t: pxs_export::Target| pxs_export::player_for(&players, t).is_some();
             for t in pxs_export::Target::ALL {
                 use pxs_export::Target::{LinuxAarch64, LinuxX86_64, Web};
-                if t != Web && !has(t) || t == LinuxAarch64 && has(LinuxX86_64) {
+                // (a computer with an ARM chip gets both by name: most others have a PC)
+                let arm = pxs_export::Target::host() == Some(LinuxAarch64);
+                if t != Web && !has(t) || t == LinuxAarch64 && has(LinuxX86_64) && !arm {
                     continue;
                 }
                 let name = match t {
                     Web => tr("your own website"),
+                    LinuxAarch64 if arm => "Linux (ARM)".to_string(),
+                    LinuxX86_64 if arm => "Linux (PC)".to_string(),
                     LinuxAarch64 | LinuxX86_64 => "Linux".to_string(),
                     _ => t.label().to_string(),
                 };
@@ -358,7 +362,7 @@ impl Editor {
             return;
         }
         self.save_script_text();
-        let (src, game, out) = (self.game_source(), self.game_id(), crate::app::data_dir().join("exports"));
+        let (src, game, out) = (self.game_source(), self.game_id(), crate::savefile::exports_dir());
         self.taking = Some(name);
         self.jobs.spawn(move || Msg::Taken(crate::exporting::one(&src, &game, target, &out)));
     }
@@ -439,8 +443,9 @@ impl Editor {
             (f.local, f.head.project, f.wanted) = (false, id.clone(), true);
         }
         self.ai_knows = self.ai_knows.take().map(|_| id.clone());
+        self.agent.moved(&from, &id);
         self.preview.moved(&from, &id);
-        crate::versions::moved(&game, &id);
+        self.versions_moved(&game, &id);
         self.played();
         self.fetch_projects();
         self.publish();
@@ -585,4 +590,37 @@ fn answer(a: &str) -> String {
 fn quote(ui: &mut Ui, name: &str, text: &str) {
     ui.label(RichText::new(name).color(theme::SECOND).size(13.0));
     ui.add(egui::Label::new(RichText::new(format!("“{text}”")).size(19.0)).wrap());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::builds::tests::{app, until, world};
+
+    /// The picture the Engine takes by itself is one of the game as it is: another game, another picture. The one the
+    /// maker took stays whatever they change.
+    #[test]
+    fn the_picture_is_of_the_newest_game() {
+        let f = world();
+        let mut h = app(&f);
+        let paint = |h: &mut crate::builds::tests::Harness, colour: &str| h.state_mut().set_file("scripts/main.lua", format!("function draw() gfx.clear('#102030') gfx.rect(4, 4, 20, 20, '{colour}') end").into_bytes());
+        let shows = |e: &Editor, want: [u8; 3]| {
+            let c = e.cover.as_ref().filter(|c| !c.busy)?;
+            let img = pxs_runtime::sheet::Image::from_png(c.png.as_ref()?).ok()?;
+            img.rgba.chunks(4).any(|p| p[..3] == want).then_some(c.chosen)
+        };
+        paint(&mut h, "#ff0000");
+        h.state_mut().view = View::Share;
+        until(&mut h, "a picture is there", |e| shows(e, [255, 0, 0]) == Some(false));
+        paint(&mut h, "#0000ff");
+        until(&mut h, "the newest is there", |e| shows(e, [0, 0, 255]) == Some(false));
+        h.state_mut().cover.as_mut().unwrap().chosen = true;
+        paint(&mut h, "#00ff00");
+        h.run_steps(5);
+        assert_eq!(shows(h.state(), [0, 0, 255]), Some(true));
+        // "Another picture" is let go of with the page
+        h.state_mut().wants_cover = true;
+        h.run_steps(2);
+        assert!(!h.state().wants_cover);
+    }
 }

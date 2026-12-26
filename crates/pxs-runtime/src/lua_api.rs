@@ -8,7 +8,7 @@ use mlua::chunk::ChunkMode;
 use mlua::state::{GcIncParams, GcMode};
 use mlua::{Lua, LuaOptions, MetaMethod, StdLib, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
@@ -192,7 +192,7 @@ impl UserData for SpriteRef {
         fields.add_field_method_set("tint", |lua, this, v: Option<String>| {
             let st = state(lua);
             let mut st = st.borrow_mut();
-            let c = v.map(|c| st.palette.color(&c).rgb);
+            let c = v.map(|c| st.colour(&c).rgb);
             st.sprite_mut(this.0).map(|s| s.tint = c).ok_or_else(gone)
         });
         fields.add_field_method_get("scale", |lua, this| state(lua).borrow().sprite(this.0).map(|s| s.scale).ok_or_else(gone));
@@ -234,7 +234,7 @@ impl UserData for SpriteRef {
             let mut st = st.borrow_mut();
             let c = match &v {
                 Value::Nil | Value::Boolean(false) => None,
-                Value::String(s) => Some(st.palette.color(&s.to_str()?)),
+                Value::String(s) => Some(st.colour(&s.to_str()?)),
                 _ => Some(crate::gfx::Rgba::MAGENTA),
             };
             st.sprite_mut(this.0).map(|s| s.outline = c).ok_or_else(gone)
@@ -307,6 +307,24 @@ pub fn says(e: mlua::Error) -> String {
     }
 }
 
+/// A game asks for a button by its name: one that no key, mouse, finger or gamepad ever sends is named in the log, once.
+fn known(st: &RefCell<State>, name: &str) {
+    if st.borrow().asked.contains(name) {
+        return;
+    }
+    // (only what is a name is remembered: a script can make up any number of others)
+    if !crate::input::is_name(name) {
+        let mut shown = name.to_string();
+        crate::runtime::cut(&mut shown, 60);
+        let name = shown;
+        st.borrow_mut().once(format!("input: no key or button is called “{name}”, so it is never down (names: \"left\", \"action\", \"key:q\", \"mouse:right\", \"pad2:a\"; see “Input” in the reference)"));
+        return;
+    }
+    let mut st = st.borrow_mut();
+    st.asked.insert(name.to_string());
+    st.pads_apart |= name.strip_prefix("pad").is_some_and(|pad| !pad.starts_with('1'));
+}
+
 /// A table whose fields `get` reads and `set` writes through the runtime state, of any type (camera.x, game.light).
 /// A field `set` does not take (false) becomes the table's own; an error from `set` is the script's.
 fn live_fields(
@@ -355,8 +373,16 @@ pub(crate) fn bare_lua() -> mlua::Result<Lua> {
 
 /// A script of the game, ready to run: read as source text only, never as a compiled chunk.
 pub(crate) fn script<'a>(lua: &Lua, code: &'a [u8], path: &str) -> mlua::chunk::Chunk<'a> {
-    state(lua).borrow_mut().places.forget();
+    let st = state(lua);
+    st.borrow_mut().places.forget();
+    st.borrow_mut().written.extend(crate::controls::asks(&String::from_utf8_lossy(code)));
     lua.load(code).set_mode(ChunkMode::Text).set_name(format!("@{path}"))
+}
+
+/// Whether Lua can read a text as a script, without running any of it: else its words, with the line.
+pub fn parses(path: &str, code: &str) -> Result<(), String> {
+    let lua = bare_lua().map_err(says)?;
+    lua.load(code).set_mode(ChunkMode::Text).set_name(format!("@{path}")).into_function().map(|_| ()).map_err(says)
 }
 
 pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
@@ -474,15 +500,24 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
 
     // input
     let input = lua.create_table()?;
-    input.set("down", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.down.contains(&k)))?)?;
-    input.set("pressed", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.pressed.contains(&k)))?)?;
-    input.set("released", lua.create_function(|lua, k: String| Ok(state(lua).borrow().input.released.contains(&k)))?)?;
+    for (name, of) in [("down", (|i| &i.down) as fn(&crate::Input) -> &HashSet<String>), ("pressed", |i| &i.pressed), ("released", |i| &i.released)] {
+        input.set(
+            name,
+            lua.create_function(move |lua, k: String| {
+                let st = state(lua);
+                known(&st, &k);
+                let st = st.borrow();
+                Ok(of(&st.input).contains(&k) || k == "any" && !of(&st.input).is_empty())
+            })?,
+        )?;
+    }
     // a press of the last `secs` seconds of game time (0.12 by default) that no earlier call took, once: a jump
     // pressed during a hit-stop, or a few frames before landing, still happens (Glass Parry buffers its parry so)
     input.set(
         "buffered",
         lua.create_function(|lua, (k, secs): (String, Option<f64>)| {
             let st = state(lua);
+            known(&st, &k);
             let mut st = st.borrow_mut();
             let within = secs.unwrap_or(0.12).max(0.0);
             let now = st.time;
@@ -503,7 +538,43 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             Ok((st.input.mouse.0, st.input.mouse.1, st.input.mouse_down))
         })?,
     )?;
-    input.set("stick", lua.create_function(|lua, ()| Ok(state(lua).borrow().input.lean()))?)?;
+    input.set("wheel", lua.create_function(|lua, ()| {
+        let st = state(lua);
+        let mut st = st.borrow_mut();
+        st.wheel_asked = true;
+        Ok((st.input.wheel as f64 * 1000.0).round() / 1000.0) // (1.2, and not 1.2000000477)
+    })?)?;
+    input.set("typed", lua.create_function(|lua, ()| lua.create_string(&state(lua).borrow().input.typed))?)?;
+    // (of one gamepad when it is named, else of whatever there is)
+    input.set("stick", lua.create_function(|lua, pad: Value| {
+        let st = state(lua);
+        let n = match pad {
+            Value::Nil => return Ok(st.borrow().input.lean()),
+            Value::Integer(n) => usize::try_from(n).ok(),
+            Value::Number(n) if n.fract() == 0.0 => Some(n as usize),
+            _ => None,
+        };
+        let mut st = st.borrow_mut();
+        let Some(n) = n.filter(|n| (1..=crate::input::PADS).contains(n)) else {
+            st.once(format!("input.stick: a gamepad is a number from 1 to {}; anything else is left out", crate::input::PADS));
+            return Ok(st.input.lean());
+        };
+        st.pads_apart |= n > 1;
+        Ok(st.input.pad_lean(n))
+    })?)?;
+    // the window in which the player assigns keys and buttons, for a game that has it in its own menu; and what the player
+    // presses for a name, as it is assigned now: "Space", or "A" on a gamepad
+    input.set("controls", lua.create_function(|lua, ()| {
+        state(lua).borrow_mut().assign = true;
+        Ok(())
+    })?)?;
+    input.set("name", lua.create_function(|lua, k: String| {
+        let st = state(lua);
+        known(&st, &k);
+        let st = st.borrow();
+        Ok(crate::controls::name_of(&st, &k))
+    })?)?;
+    input.set("pads", lua.create_function(|lua, ()| Ok(state(lua).borrow().input.pads.iter().filter(|p| p.is_some()).count()))?)?;
     input.set(
         "touches",
         lua.create_function(|lua, ()| {
@@ -540,6 +611,8 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             Ok(())
         })?,
     )?;
+    camera.set("to_world", lua.create_function(|lua, (x, y): (f32, f32)| Ok(state(lua).borrow().world_at(x, y)))?)?;
+    camera.set("to_screen", lua.create_function(|lua, (x, y): (f32, f32)| Ok(state(lua).borrow().screen_at(x, y)))?)?;
     live_fields(
         &lua,
         &camera,
@@ -548,6 +621,7 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
                 "x" => Value::Number(st.camera.x as f64),
                 "y" => Value::Number(st.camera.y as f64),
                 "glide" => Value::Boolean(st.camera.glide),
+                "zoom" => Value::Number(st.camera.zoom as f64),
                 _ => Value::Nil,
             })
         },
@@ -560,6 +634,10 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
             match (k, n) {
                 ("x", Some(n)) => (st.camera.x, st.camera.follow) = (n, None),
                 ("y", Some(n)) => (st.camera.y, st.camera.follow) = (n, None),
+                ("zoom", Some(n)) if n > 0.0 => st.camera.zoom = n.clamp(crate::zoom::LEAST, crate::zoom::MOST),
+                ("zoom", None) if v.is_nil() => st.camera.zoom = 1.0,
+                // (a game of before may keep something of its own there: it goes on, and the log says what the name is now)
+                ("zoom", _) => st.once("camera.zoom is a number above 0 (1 as it is drawn, 2 twice as large, 0.5 half as large): what was set is left out".into()),
                 ("glide", _) => st.camera.glide = !matches!(v, Value::Nil | Value::Boolean(false)),
                 _ => return Ok(false),
             }
@@ -666,6 +744,8 @@ pub fn new_lua(st: Shared, src: Rc<dyn Source>) -> mlua::Result<Lua> {
         |lua, st, k| match k {
             "time" => Ok(Value::Number(st.time)),
             "language" => Ok(Value::String(lua.create_string(crate::tongue::now())?)),
+            "date" => Ok(Value::String(lua.create_string(crate::day::today())?)),
+            "hour" => Ok(Value::Number(crate::day::hour())),
             // the light the models are drawn in (models.rs): "day", "dusk", "night"
             "light" => Ok(Value::String(lua.create_string(st.models.light())?)),
             _ => Ok(Value::Nil),

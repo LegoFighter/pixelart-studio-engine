@@ -661,5 +661,8 @@
  "Closest games:": "Game terdekat:",
  "How new your AI finds it": "Seberapa baru menurut AI-mu",
  "What your game gets from standing on the list": "Apa yang didapat game-mu dengan masuk daftar",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "AI-mu belum bilang seberapa baru game ini. Katakan padanya: “Bandingkan game kita dengan yang lain.”"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "AI-mu belum bilang seberapa baru game ini. Katakan padanya: “Bandingkan game kita dengan yang lain.”",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Game-mu yang sekarang tidak bisa disimpan di “Versi sebelumnya”. Apakah masih ada ruang di disk?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

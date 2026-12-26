@@ -341,6 +341,9 @@ const TALKS: usize = 12;
 pub struct Facts {
     pub art: facts::Art,
     pub mechanic: Mechanic,
+    /// what game.json says the keys do, for a slide's file that says nothing of them: in the player's language, and in
+    /// one that is the same for everybody (a slide's stamp may not hang on who looks)
+    named: (Vec<facts::Control>, Vec<facts::Control>),
     pub card: Card,
     pub story: Story,
     pub deck: Deck,
@@ -385,6 +388,7 @@ impl Facts {
         let called = palette.iter().map(|(n, _)| called(&art, n)).collect();
         Facts {
             mechanic: facts::mechanic(files).0,
+            named: def.as_ref().map(|d| (facts::named(d, false), facts::named(d, true))).unwrap_or_default(),
             card: def.as_ref().map(facts::card).unwrap_or_default(),
             story: facts::story(files).0,
             fits: Fits::read(files),
@@ -456,8 +460,9 @@ impl Facts {
                 if !m.steps.is_empty() {
                     add("loop", "Over and over", "", "", "top", Show::Loop(m.steps.clone()));
                 }
-                if !m.controls.is_empty() {
-                    add("controls", "", &tr("How it is played"), "", "top", Show::Controls(m.controls.iter().map(|c| Line::of(c, tr)).collect()));
+                let keys = if m.controls.is_empty() { &self.named.0 } else { &m.controls };
+                if !keys.is_empty() {
+                    add("controls", "", &tr("How it is played"), "", "top", Show::Controls(keys.iter().map(|c| Line::of(c, tr)).collect()));
                 }
                 if has(&c.resistance) {
                     add("resistance", "What stands in the way", &c.resistance, "", "top", Show::Against);
@@ -557,7 +562,7 @@ impl Facts {
             Show::References(r) => r.iter().flat_map(|r| [r.from.as_str(), &r.id]).collect(),
             Show::Goal => vec![&c.goal, &c.action],
             Show::Loop(steps) => steps.iter().map(String::as_str).collect(),
-            Show::Controls(_) => m.controls.iter().flat_map(|k| [k.key.as_str(), &k.does]).collect(),
+            Show::Controls(_) => if m.controls.is_empty() { &self.named.1 } else { &m.controls }.iter().flat_map(|k| [k.key.as_str(), &k.does]).collect(),
             Show::Against => vec![&c.resistance],
             Show::Twist => vec![&c.twist, &c.differs],
             Show::End(..) => vec![&m.win, &m.lose],
@@ -669,7 +674,7 @@ fn key_said(key: &str, tr: Tr) -> String {
         "mouse:right" => tr("Right mouse button"),
         "enter" | "start" => "Enter".into(),
         "escape" | "esc" => "Esc".into(),
-        "action" => "Z".into(),
+        "action" => tr("Space"),
         "back" => "X".into(),
         _ if bare.chars().count() == 1 => bare.to_uppercase(),
         _ => bare.split_once(':').filter(|_| facts::for_a_program(k)).map_or(k.to_string(), |(_, n)| n.to_uppercase()),

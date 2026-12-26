@@ -280,3 +280,51 @@ fn the_floor_in_the_guide() {
     let floor = floor.replace("for y = 100, 215 do", "for y = 0, 23 do");
     done("the floor", &format!("local lamp, st = {{ x = 120, y = 14 }}, {{ time = 0 }}\nfunction paint(s, t) st.time = t / 9\n{floor}\nend"));
 }
+
+/// A list gets back the very kind of number a loop would have put there: 1 and 1.0 are drawn alike, but a text made of
+/// them is not ("level-1"). Each calculation is done with whole numbers, with others and with some of each.
+#[test]
+fn a_list_gets_the_kind_of_number_a_loop_gives() {
+    let values = ["i", "i * 0.5", "i + 0.0", "min(i, 8.5)", "max(i, 8.0)", "ONES[i]", "HALVES[i]", "MIXED[i]", "(i % 2 == 0 and i or i * 1.0)", "-i", "3", "3.0"];
+    let sums = ["A", "-A", "A + B", "A - B", "A * B", "A / B", "A // B", "A % B", "A ^ 2", "min(A, B)", "max(A, B)", "min(A, B, 4)", "floor(A)", "ceil(A)", "abs(A)", "sqrt(abs(A))", "fmod(A, B)", "A * 0", "min(A, B) + 1", "max(A, B) * 0.5",
+        "pc.round(A)", "pc.hash2d(A, B, 1)", "pc.fround(A)", "pc.hypot(A, B)"];
+    let mut kinds = std::collections::BTreeSet::new();
+    let mut count = 0;
+    for a in values {
+        for b in ["i", "7.5", "MIXED[i]", "max(i, 8.0)"] {
+            let work: String = sums.iter().enumerate().map(|(k, s)| format!("function(i) local A, B = {a}, {b} OUT[{k} * 40 + i] = {} end, ", s.replace('A', "(A)").replace('B', "(B)"))).collect();
+            let main = format!(
+                r##"local pc = require("pixelcore")
+                local floor, ceil, abs, min, max, sqrt, fmod = math.floor, math.ceil, math.abs, math.min, math.max, math.sqrt, math.fmod
+                local ONES, HALVES, MIXED, OUT = {{}}, {{}}, {{}}, {{}}
+                for i = 1, 40 do ONES[i] = i; HALVES[i] = i / 2; MIXED[i] = i % 3 == 0 and i or i * 1.0 end
+                for i = 1, {} do OUT[i] = 0 end
+                function init()
+                  for _, f in ipairs({{ {work} }}) do pc.all(1, 40, f) end
+                  for i = 1, #OUT, 2 do print(tostring(OUT[i]) .. " " .. tostring(OUT[i + 1])) end
+                end"##,
+                sums.len() * 40
+            );
+            let run = |plain: bool| {
+                one_by_one(plain);
+                let mut m = MemSource::default();
+                m.0.insert("game.json".into(), br#"{"name":"Kinds","width":16,"height":16}"#.to_vec());
+                m.0.insert("scripts/main.lua".into(), main.clone().into_bytes());
+                let mut rt = Runtime::load(Rc::new(m)).unwrap();
+                rt.step(1.0 / 60.0, &Input::default());
+                one_by_one(false);
+                (rt.take_log(), rt.error.clone())
+            };
+            let (loops, side) = (run(true), run(false));
+            assert_eq!(loops.1, side.1, "{a}, {b}");
+            for (i, (x, y)) in loops.0.iter().zip(&side.0).enumerate() {
+                assert_eq!(x, y, "A = {a}, B = {b}: {} at {}", sums[i / 20], i % 20 * 2 + 1);
+                kinds.insert(x.contains(".0"));
+                count += 1;
+            }
+            assert_eq!(loops.0.len(), side.0.len());
+        }
+    }
+    assert!(count > 20_000 && kinds.len() == 2, "{count}");
+    left_to_lua();
+}

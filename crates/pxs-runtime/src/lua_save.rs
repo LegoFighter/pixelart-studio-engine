@@ -136,13 +136,18 @@ fn whole(k: &str) -> Option<i64> {
 fn put(lua: &Lua, what: &str, key: String, v: Json) -> mlua::Result<()> {
     let st = shared(lua);
     let mut st = st.borrow_mut();
+    if [crate::controls::KEPT, crate::lua_sound::KEPT].contains(&key.as_str()) {
+        st.once(format!("save.{what}: “{key}” is where the Engine keeps something of the player's: take another name, or it is written over"));
+    }
     let s = &mut st.save;
     if s.data.get(&key) == Some(&v) {
         return Ok(());
     }
     let grows = serde_json::to_vec(&v).map(|b| b.len()).unwrap_or(0) > s.data.get(&key).and_then(|o| serde_json::to_vec(o).ok()).map(|b| b.len()).unwrap_or(0);
     let old = s.data.insert(key.clone(), v);
-    let size = serde_json::to_vec(&s.data).map(|b| b.len()).unwrap_or(usize::MAX);
+    // (the keys and the volume the player chose lie in the same file and are not the game's to pay for)
+    let theirs: usize = [crate::controls::KEPT, crate::lua_sound::KEPT].iter().filter_map(|k| Some(s.data.get(*k)?.to_string().len() + k.len() + 4)).sum();
+    let size = serde_json::to_vec(&s.data).map(|b| b.len().saturating_sub(theirs)).unwrap_or(usize::MAX);
     if size > SAVE_MAX && grows {
         match old {
             Some(o) => s.data.insert(key.clone(), o),
@@ -166,6 +171,7 @@ fn remove(lua: &Lua, key: Option<&str>) {
     if key.is_none() {
         // (the volume and the mute the game set with sound.volume and sound.mute stay: lua_sound.rs)
         crate::lua_sound::after_clear(&mut st);
+        crate::controls::keep(&mut st);
     }
 }
 
@@ -243,6 +249,7 @@ impl Runtime {
         st.save.changed = false;
         // (the volume and the mute kept with it are the game's again: lua_sound.rs)
         crate::lua_sound::restore(&mut st);
+        crate::controls::restore(&mut st);
     }
 
     /// What the game keeps, as JSON, when it changed since the last call (the host keeps it then); None when not.

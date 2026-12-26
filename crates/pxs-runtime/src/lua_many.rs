@@ -11,10 +11,10 @@ use crate::lua_api::state;
 use crate::lua_gfx::{col, look_of, put, px, runtime, ImageRef};
 use crate::lua_sound::{a, say};
 use mlua::{ffi, Lua, Table, UserDataRef, Value};
-use std::ffi::c_void;
+use std::ffi::{c_int, c_void};
 
 unsafe extern "C-unwind" {
-    fn lua_listnumbers(list: *const c_void, from: ffi::lua_Integer, n: usize, out: *mut f64) -> usize;
+    fn lua_listnumbers(list: *const c_void, from: ffi::lua_Integer, n: usize, out: *mut f64, kinds: *mut c_int, whole: *mut u8) -> usize;
 }
 
 /// The numbers a picture may have in the list, in any order; "_" is one of the game's own.
@@ -55,7 +55,7 @@ impl Range {
             let k = (self.n - done).min(at_once);
             let first = (self.from + done) * self.stride + 1;
             // (the table is held by `list`, and reading it neither raises nor changes it)
-            let got = unsafe { lua_listnumbers(list.to_pointer(), first as ffi::lua_Integer, k * self.stride, some.as_mut_ptr()) };
+            let got = unsafe { lua_listnumbers(list.to_pointer(), first as ffi::lua_Integer, k * self.stride, some.as_mut_ptr(), &mut 0, std::ptr::null_mut()) };
             if got < k * self.stride {
                 let at = first + got;
                 return Err(runtime(format!("{what}: number {at} of the list is {}, not a number", a(&list.raw_get::<Value>(at)?))));

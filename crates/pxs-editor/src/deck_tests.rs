@@ -178,7 +178,7 @@ fn the_maker_says_what_fits() {
     click(&mut h, "Fits");
     let mut whole = file(h.state(), "game.json");
     whole["idea"] = json!({ "goal": "Collect coins.", "action": "Run." });
-    let write = |path: &str, text: String| Ask::Write { path: path.into(), text };
+    let write = |path: &str, text: String| Ask::write(path, text);
     assert!(asked(&mut h, write("game.json", whole.to_string())).unwrap_err().contains("(goal)"));
     whole.as_object_mut().unwrap().remove("idea");
     assert!(asked(&mut h, write("game.json", whole.to_string())).unwrap().contains("The idea card stays as it stood"));

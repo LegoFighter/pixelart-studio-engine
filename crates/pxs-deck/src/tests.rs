@@ -510,3 +510,22 @@ fn the_words_are_all_listed() {
     }
     assert!(WORDS.iter().all(|w| body.contains(&format!("{w:?}"))), "and nothing stands there that no slide says");
 }
+
+/// A game whose slides say nothing of the keys shows what game.json says each of them does; the maker's word on the
+/// slide holds in every language.
+#[test]
+fn the_keys_named_in_game_json_make_the_slide() {
+    let mut f = game();
+    let mut def: serde_json::Value = serde_json::from_slice(&f["game.json"]).unwrap();
+    def["controls"] = json!({ "action": { "en": "Jump", "de": "Springen" }, "key:q": "Throw", "pad2:a": "Join" });
+    f.insert("game.json".into(), def.to_string().into_bytes());
+    let mut m: serde_json::Value = serde_json::from_slice(&f[facts::MECHANIC]).unwrap();
+    m.as_object_mut().unwrap().remove("controls");
+    put(&mut f, facts::MECHANIC, m);
+    let facts = Facts::of(&f);
+    let s = facts.slides(Page::Mechanic, &en).into_iter().find(|s| s.id == "controls").expect("a slide of the controls");
+    let Show::Controls(lines) = &s.show else { panic!("{:?}", s.show) };
+    let said: Vec<_> = lines.iter().map(|l| (l.key.as_str(), l.does.as_str(), l.caps.len())).collect();
+    assert_eq!(said, [("Space", "Jump", 1), ("Q", "Throw", 1)]);
+    assert_eq!(facts.named.1[0].does, "Jump");
+}

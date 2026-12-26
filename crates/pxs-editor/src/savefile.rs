@@ -166,6 +166,11 @@ pub fn files_dir() -> PathBuf {
     documents().join("pixelart.studio")
 }
 
+/// Where a game packed for somebody else goes: beside the save files, where a person finds it.
+pub fn exports_dir() -> PathBuf {
+    files_dir().join("exports")
+}
+
 /// The person's documents: what the desktop says on Linux (user-dirs.dirs), else "Documents" at home.
 fn documents() -> PathBuf {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
@@ -645,10 +650,25 @@ impl Editor {
         }
         if let Some((path, force)) = self.files.to.take() {
             self.start_write(path, force);
-        } else if let Some(f) = self.file.as_mut().filter(|f| f.wanted) {
+        } else if self.file.as_ref().is_some_and(|f| f.wanted) {
+            self.file_is_called_so();
+            let Some(f) = &mut self.file else { return };
             f.wanted = false;
             let path = f.path.clone();
             self.start_write(path, false);
+        }
+    }
+
+    /// A game that was begun here lies in "My game.pxge" until it has a name: then its file is called so too, if no
+    /// other is. (A file somebody named themselves keeps its name.)
+    fn file_is_called_so(&mut self) {
+        let Some(name) = self.project.as_ref().map(|p| file_stem(&p.name)) else { return };
+        let Some(f) = self.file.as_mut().filter(|f| f.local && !f.opened && !f.copy) else { return };
+        let stem = f.path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let first = [tr("My game"), "My game".into()].iter().any(|m| stem.strip_prefix(m.as_str()).is_some_and(|n| n.trim().chars().all(|c| c.is_ascii_digit())));
+        let to = f.path.with_file_name(format!("{name}.{}", pxs_pxge::EXTENSION));
+        if first && !stem.starts_with(&name) && f.path.exists() && !to.exists() && std::fs::rename(&f.path, &to).is_ok() {
+            f.path = to;
         }
     }
 
@@ -1501,9 +1521,11 @@ pub mod tests {
         drop(h);
         let mut h = signed_out(&f, Some(Wanted::File(path.clone())));
         until(&mut h, "the game is open", |e| e.file_only() && e.game_open());
+        assert!(!h.state().mcp.on(), "it listens before anybody asked for it");
+        // (the page that connects one lets it in while it is open)
         h.state_mut().view = View::Connect;
         h.run_steps(3);
-        assert!(!h.state().mcp.on(), "it listens before anybody asked for it");
+        assert!(h.state().mcp.on() && !h.state().prefs.mcp);
         h.get_by_label(&tr("Open Claude")).click_accesskit();
         h.run_steps(4);
         assert!(h.state().mcp.on());
@@ -1514,6 +1536,10 @@ pub mod tests {
         let sheet = call(&mut h, "read", serde_json::json!({ "path": "atlas/rock.json" }));
         assert!(sheet["isError"] != true && text(&sheet).contains("cell"), "{sheet}");
         let new = "-- by the agent\nfunction init() end\nfunction update(dt) end\nfunction draw() gfx.clear() end\n";
+        // (what is in it already the agent reads before it writes over it)
+        let unread = call(&mut h, "write", serde_json::json!({ "path": "scripts/main.lua", "text": new }));
+        assert!(unread["isError"] == true && text(&unread).contains("you have not read it"), "{unread}");
+        call(&mut h, "read", serde_json::json!({ "path": "scripts/main.lua" }));
         let wrote = call(&mut h, "write", serde_json::json!({ "path": "scripts/main.lua", "text": new }));
         assert!(wrote["isError"] != true, "{wrote}");
         until(&mut h, "the file is written", |e| e.work.dirty.is_empty() && !e.files.writing && e.file.as_ref().is_some_and(|f| !f.wanted));

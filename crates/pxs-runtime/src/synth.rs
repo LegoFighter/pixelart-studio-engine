@@ -58,7 +58,7 @@ impl Wave {
         Some(match name {
             "sine" => Wave::Sine,
             "triangle" => Wave::Triangle,
-            "sawtooth" => Wave::Sawtooth,
+            "sawtooth" | "saw" => Wave::Sawtooth,
             "square" => Wave::Square,
             "noise" => Wave::Noise,
             _ => return None,

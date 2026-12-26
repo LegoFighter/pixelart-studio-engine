@@ -36,6 +36,7 @@ change something. The formats and the Lua API have documents of their own:
 | `pxs-runtime` | The 2D runtime: game format, sprites, animation, camera, input, sound, music, the Lua API (and in Lua `pixelcore`, the small library our own pixel games are written on), a software renderer. This is what an exported game contains. |
 | `pxs-model` | Reads and draws compiled models. |
 | `pxs-sound` | Plays a game's sounds and music on the computer (rodio). |
+| `pxs-pad` | Reads the computer's gamepads, for the player and the editor: Linux's own files, Windows' XInput. |
 | `pxs-player` | The window around the runtime (winit, softbuffer). Its binary ships in every desktop export. It plays a folder or a save file. |
 | `pxs-web` | The runtime and the slides for the browser (emscripten): the web player's WebAssembly. |
 | `pxs-pxge` | Reads and writes a game's save file, and the clips of games. |
@@ -169,6 +170,10 @@ last good state on the screen, and one quiet line says so.
 - The tools: `guide` (docs/lua.md), `rules`, `game`, `design`, `read`, `write`, `run`, `shot`, `log`, `look`, `listen`,
   `examples`, `example`, `feedback`. `shot` runs the game without a window and gives a picture; `look` and `listen` give
   the agent what the maker sees and marked. No tool posts a game or takes one down: that is the maker's press.
+- An agent writes whole files, and over nothing it has not seen. The Engine keeps what the agent last saw of each file
+  (`together::Agent`); where the maker, or somebody else at the same game, changed it since, the write is refused with
+  the lines that are different. What a new game begins with, and the Engine's own list of assets in game.json, count for
+  nothing here. `design` lays words into a file, so there only the fields it writes are held against that.
 - The UI thread owns the game and answers once a frame (`Editor::answer_mcp`). A shot runs a runtime of its own, so the
   game on the screen does not move.
 - What comes from others (a stranger's save file, what players wrote about a game) is handed to the agent marked as data
@@ -243,7 +248,8 @@ can export for in `players/<target>/`.
 
 `cargo run -p pxs-export --example export -- <game folder> <target> <out folder> [player]` does the same without the app.
 
-The built web player lies in `crates/pxs-export/web/` (`pxs_web.wasm`, `pxs-web.js`), so a normal build needs no emscripten.
+The built web player lies in `crates/pxs-export/web/` (`pxs_web.wasm`, `pxs-web.js`, and `pxs_web.simd.wasm`,
+the same for browsers that can lay several pixels at once), so a normal build needs no emscripten.
 After a change to `pxs-runtime`, `pxs-deck` or `pxs-web` it has to be built again with `crates/pxs-web/build-web.sh`.
 `node crates/pxs-web/check-cues.mjs`, `check-music.mjs` and `check-held.mjs` hold its sound against the desktop's.
 
@@ -279,7 +285,7 @@ pictures of the Go engine, the ported games with their originals' traces (`tools
 
 | script | what it makes |
 |---|---|
-| `scripts/build-linux.sh [x86_64\|aarch64]` | `dist/*.tar.gz`; the other architecture with `cargo zigbuild` |
+| `scripts/build-linux.sh [x86_64\|aarch64]` | `dist/*.tar.gz`; with `ALSA_SYSROOT` for every Linux since 2020 (`cargo zigbuild`), without it for this computer |
 | `scripts/build-windows.sh` | `dist/*.zip`, cross-compiled with mingw-w64 |
 | `scripts/build-macos.sh` | a universal `.app`, on a Mac |
 

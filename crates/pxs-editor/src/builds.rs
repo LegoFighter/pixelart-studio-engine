@@ -5,9 +5,15 @@
 
 /// A game.json without what the Engine itself keeps in it (the assets, the name): what is left is the maker's.
 pub fn by_hand(raw: &[u8]) -> Option<serde_json::Value> {
+    let mut v = without_assets(raw)?;
+    v["name"] = "".into();
+    Some(v)
+}
+
+/// A game.json without its list of assets alone: the name may be one the maker gave the game just now.
+pub fn without_assets(raw: &[u8]) -> Option<serde_json::Value> {
     let mut def: pxs_runtime::GameDef = serde_json::from_slice(raw).ok()?;
     def.assets.clear();
-    def.name.clear();
     serde_json::to_value(def).ok()
 }
 

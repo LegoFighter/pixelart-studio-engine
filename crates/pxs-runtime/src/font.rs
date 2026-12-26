@@ -1,16 +1,18 @@
 //! The runtime's pixel fonts: glyph for glyph those of pixel-core, the small engine of our earlier browser games
 //! (ARCHITECTURE.md). FONT5X7 (advance 6) is what `gfx.text` draws; FONT3X5 (advance 4) is the tiny one,
-//! `font = "tiny"`, and what the runtime's own lines (the error overlay) use. Lower case is drawn as upper case.
+//! `font = "tiny"`, and what the runtime's own lines (the error overlay) use. Lower case is drawn as upper case in both.
+//! The third, `font = "book"`, is ours, with small letters, and lies in letters.rs.
 //!
 //! pixel-core's games speak English; the makers here do not all. So the letters of the other languages that write in
 //! Latin letters are here too (`MARKS`, `MORE`): in the 5 × 7 font with their marks, in the tiny one Ä, Ö and Ü with
 //! theirs and the others without. Every glyph stays in its cell, so a text is as wide and as high as before. A
 //! character neither font knows is drawn as its space.
 
+use crate::letters::{self, Letter};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// One of the two fonts.
+/// One of the fonts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Font {
     /// pixel-core's FONT5X7: 5 × 7 glyphs, advance 6
@@ -18,22 +20,26 @@ pub enum Font {
     Big,
     /// pixel-core's FONT3X5: 3 × 5 glyphs, advance 4
     Tiny,
+    /// the one for reading: small letters and capitals, each as wide as it is
+    Book,
 }
 
 impl Font {
-    /// How far one character moves the pen.
-    pub fn advance(self) -> i32 {
+    /// How far this character moves the pen: in the two fonts of pixel-core all the same.
+    pub fn advance(self, c: char) -> i32 {
         match self {
             Font::Big => 6,
             Font::Tiny => 4,
+            Font::Book => book(c).wide + 1,
         }
     }
 
-    /// How tall a glyph is.
+    /// How tall a glyph is; in the font for reading from the top of the capitals to the bottom of a g.
     pub fn height(self) -> i32 {
         match self {
             Font::Big => 7,
             Font::Tiny => 5,
+            Font::Book => 9,
         }
     }
 
@@ -43,23 +49,30 @@ impl Font {
         match self {
             Font::Big => 9,
             Font::Tiny => 6,
+            Font::Book => 11,
         }
     }
 
     fn cols(self) -> i32 {
-        match self {
-            Font::Big => 5,
-            Font::Tiny => 3,
-        }
+        if self == Font::Tiny { 3 } else { 5 }
     }
 
-    /// The glyph's rows, the top first; bit `cols - 1` is the left column. A letter whose mark the font lacks is drawn
-    /// without it, any other character it lacks is its space.
+    /// The glyph's rows in a font of pixel-core, the top first; bit `cols - 1` is the left column. A letter whose mark
+    /// the font lacks is drawn without it, any other character it lacks is its space.
     fn rows(self, c: char) -> [u8; 7] {
         let g = glyphs();
         let table = if self == Font::Big { &g.big } else { &g.tiny };
         table.get(&c).or_else(|| table.get(&bare(c)?)).copied().unwrap_or([0; 7])
     }
+}
+
+/// How the font for reading draws a character: a letter whose mark it lacks without it, any other it lacks as a space.
+fn book(c: char) -> &'static Letter {
+    let near = || {
+        let plain = bare(c.to_uppercase().next()?)?;
+        letters::letter(if c.is_lowercase() { letters::small(plain) } else { plain })
+    };
+    letters::letter(c).or_else(near).unwrap_or(&letters::SPACE)
 }
 
 // pixel-core's tables as they stand in surface.ts (taken from it by a script, not by hand).
@@ -306,10 +319,61 @@ pub fn chars_of(line: &str) -> impl Iterator<Item = char> + '_ {
     line.chars().filter(|&c| c != '\r').flat_map(char::to_uppercase)
 }
 
+/// The same for any font: the one for reading has small letters of its own.
+pub fn letters_of(font: Font, line: &str) -> impl Iterator<Item = char> + '_ {
+    let (book, most) = if font == Font::Book { (true, 1) } else { (false, 3) };
+    line.chars().filter(|&c| c != '\r').flat_map(move |c| c.to_uppercase().take(most).map(move |up| if book { c } else { up }))
+}
+
+/// How far one line moves the pen at size 1, the pixel after its last letter with it.
+fn pen_way(font: Font, line: &str) -> i64 {
+    letters_of(font, line).map(|c| font.advance(c) as i64).sum()
+}
+
 /// The width of one line at size 1: pixel-core's `length * advance - 1`, 0 for an empty line.
 pub fn line_width(font: Font, line: &str) -> i32 {
-    let n = chars_of(line).count() as i32;
-    if n == 0 { 0 } else { n * font.advance() - 1 }
+    (pen_way(font, line) - 1).clamp(0, i32::MAX as i64) as i32
+}
+
+/// A text in lines of at most this width at size 1: words stay whole, and one that is wider than a line is broken. A
+/// newline begins a new line as well; several spaces are one. Each line goes to `done` as soon as it is full.
+pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
+    let most = width.max(0) as i64 + 1;
+    let space = font.advance(' ') as i64;
+    for part in text.split('\n') {
+        let (mut line, mut at) = (String::new(), 0);
+        for word in part.split([' ', '\t', '\r']).filter(|w| !w.is_empty()) {
+            let way = pen_way(font, word);
+            if !line.is_empty() {
+                if at + space + way <= most {
+                    line.push(' ');
+                    line.push_str(word);
+                    at += space + way;
+                    continue;
+                }
+                done(&line)?;
+                line.clear();
+                at = 0;
+            }
+            if way <= most {
+                line.push_str(word);
+                at = way;
+                continue;
+            }
+            for c in word.chars() {
+                let way = pen_way(font, c.encode_utf8(&mut [0; 4]));
+                if at + way > most && !line.is_empty() {
+                    done(&line)?;
+                    line.clear();
+                    at = 0;
+                }
+                line.push(c);
+                at += way;
+            }
+        }
+        done(&line)?;
+    }
+    Ok(())
 }
 
 /// Whether pixel-core's own font has a character: the others are ours, and it left them empty.
@@ -320,8 +384,12 @@ pub(crate) fn of_pixel_core(font: Font, c: char) -> bool {
     }
 }
 
-/// Calls `dot(dx, dy)` for every lit pixel of one character's glyph, (0, 0) its top left.
+/// Calls `dot(dx, dy)` for every lit pixel of one character's glyph, (0, 0) its top left. (In the font for reading the
+/// marks of a capital lie over that, and a g hangs down to row 8.)
 pub fn glyph_dots(font: Font, c: char, mut dot: impl FnMut(i32, i32)) {
+    if font == Font::Book {
+        return book(c).dots(dot);
+    }
     let (cols, rows) = (font.cols(), font.rows(c));
     for (y, bits) in rows.iter().take(font.height() as usize).enumerate() {
         for x in 0..cols {
@@ -401,7 +469,7 @@ mod tests {
         assert_eq!(picture(Font::Big, '–'), picture(Font::Big, '-'));
     }
 
-    /// Every letter the languages of the Engine write in Latin letters shows in both fonts.
+    /// Every letter the languages of the Engine write in Latin letters shows in every font.
     #[test]
     fn no_latin_letter_is_a_gap() {
         for c in "äöüßàâæçéèêëîïôœùûÿñáíóúãõąćęłńśźżčďěňřšťůýžåøğıışțăơưđấềịợủỹ¿¡«»„“”’…–€$&#@".chars() {
@@ -413,7 +481,18 @@ mod tests {
                     assert!(font.rows(up).iter().any(|r| *r != 0), "{c} is a gap in {font:?}");
                 }
             }
+            // (the font for reading has every one of them with its mark, small and large)
+            for l in [c, c.to_uppercase().next().unwrap()] {
+                assert!(letters::letter(l).is_some(), "{l} is not in the font for reading");
+            }
         }
+        // it has what the 5 × 7 font has, and what it lacks is the letter without its mark or a space
+        for (c, _) in FONT5X7.iter().chain(MORE) {
+            assert!(*c == ' ' || letters::letter(*c).is_some(), "{c}");
+        }
+        assert_eq!(book('ŀ'), book('l'));
+        assert_eq!(book('−'), book('-'));
+        assert_eq!(book('漢'), &letters::SPACE);
     }
 
     #[test]
@@ -424,5 +503,34 @@ mod tests {
         // ß is SS, as JavaScript's toUpperCase makes it
         assert_eq!(line_width(Font::Big, "ß"), 11);
         assert_eq!(width("AB\nABCD"), 15);
+        // the font for reading: each letter as wide as it is, and a pixel between two
+        assert_eq!(line_width(Font::Book, "i"), 1);
+        assert_eq!(line_width(Font::Book, "mil"), 7 + 1 + 1 + 1 + 2);
+        assert_eq!(line_width(Font::Book, "a a"), 4 + 1 + 3 + 4);
+        assert_eq!(line_width(Font::Book, "ß"), 4);
+        assert_eq!(line_width(Font::Book, ""), 0);
+    }
+
+    #[test]
+    fn a_text_is_broken_into_lines() {
+        let lines = |font, text: &str, width| {
+            let mut out = vec![];
+            wrap(font, text, width, |l| Ok::<_, ()>(out.push(l.to_string()))).unwrap();
+            assert!(out.iter().all(|l| line_width(font, l) <= width.max(7)), "{out:?}");
+            out
+        };
+        assert_eq!(lines(Font::Big, "one two three", 41), ["one two", "three"], "seven letters are 41 pixels");
+        assert_eq!(lines(Font::Big, "one two three", 40), ["one", "two", "three"]);
+        assert_eq!(lines(Font::Tiny, "one two three", 27), ["one two", "three"]);
+        assert_eq!(lines(Font::Book, "ill ill ill", 21), ["ill ill", "ill"]);
+        // a newline is a new line, spaces before, after and between are one or none
+        assert_eq!(lines(Font::Big, " a  b \n\n c", 100), ["a b", "", "c"]);
+        assert_eq!(lines(Font::Big, "", 100), [""]);
+        // a word wider than a line is broken, and what comes after it goes on behind its end
+        assert_eq!(lines(Font::Big, "x abcdefgh ij", 29), ["x", "abcde", "fgh", "ij"]);
+        assert_eq!(lines(Font::Big, "abcdefg hi", 29), ["abcde", "fg hi"]);
+        assert_eq!(lines(Font::Book, "mm", 0), ["m", "m"], "one letter at least");
+        // a space that does not break holds a sign to its word
+        assert_eq!(lines(Font::Big, "ab cd\u{a0}?", 40), ["ab", "cd\u{a0}?"]);
     }
 }

@@ -23,7 +23,7 @@ use std::rc::Rc;
 unsafe extern "C-unwind" {
     fn lua_protoof(l: L, at: c_int) -> *const c_void;
     fn lua_swapnumber(list: *const c_void, at: ffi::lua_Integer, v: f64, whole: c_int, old: *mut f64) -> c_int;
-    fn lua_listnumbers(list: *const c_void, from: ffi::lua_Integer, n: usize, out: *mut f64) -> usize;
+    fn lua_listnumbers(list: *const c_void, from: ffi::lua_Integer, n: usize, out: *mut f64, kinds: *mut c_int, whole: *mut u8) -> usize;
 }
 
 /// How many turns are worked out side by side at most.
@@ -127,27 +127,46 @@ impl std::hash::Hasher for Address {
 
 type ByAddress<T> = HashMap<usize, T, std::hash::BuildHasherDefault<Address>>;
 
+/// Which numbers of Lua's stand in a place: whole ones, others, or some of each (`math.min(i, 8.5)`). They are worked
+/// out alike, but Lua writes 1 and 1.0 differently, so a list has to get back what it would get from a loop.
+type Kind = u8;
+const WHOLE: Kind = 1;
+const FLOAT: Kind = 2;
+const EACH: Kind = WHOLE | FLOAT;
+
+/// What comes out of a calculation with two numbers: whole ones give a whole one, and any other makes it a float.
+fn kind_of(a: Kind, b: Kind) -> Kind {
+    match a | b {
+        k if k & FLOAT == 0 => WHOLE,
+        _ if a & WHOLE == 0 || b & WHOLE == 0 => FLOAT,
+        _ => EACH,
+    }
+}
+
 /// One register: the same for all turns, or a value for each.
 struct Reg {
     many: bool,
     /// nothing but numbers in it
     nums: bool,
-    /// whole numbers in Lua's sense, which know no zero below zero
-    whole: bool,
+    /// which numbers may stand in it (none in one that holds no number); whole ones know no zero below zero
+    kind: Kind,
     one: f64,
     v: Box<Lanes>,
+    /// where the kind is `EACH`: 1 for each turn that has a whole number
+    w: Box<[u8; N]>,
 }
 
 impl Reg {
     fn new() -> Reg {
-        Reg { many: false, nums: false, whole: true, one: boxed(NIL, 0), v: Box::new([0.0; N]) }
+        Reg { many: false, nums: false, kind: 0, one: boxed(NIL, 0), v: Box::new([0.0; N]), w: Box::new([0; N]) }
     }
     #[inline(always)]
     fn get(&self, i: usize) -> f64 {
         if self.many { self.v[i] } else { self.one }
     }
-    fn hold(&mut self, v: f64, whole: bool) {
-        (self.many, self.nums, self.whole, self.one) = (false, tag(v) == 0, whole, v);
+    fn hold(&mut self, v: f64, kind: Kind) {
+        let nums = tag(v) == 0;
+        (self.many, self.nums, self.kind, self.one) = (false, nums, if nums { kind } else { 0 }, v);
     }
     /// A place for each, all with what was the same for all.
     fn spread(&mut self) {
@@ -157,25 +176,49 @@ impl Reg {
         }
     }
     fn copy(&mut self, o: &Reg, n: usize) {
-        (self.many, self.nums, self.whole, self.one) = (o.many, o.nums, o.whole, o.one);
+        (self.many, self.nums, self.kind, self.one) = (o.many, o.nums, o.kind, o.one);
         if o.many {
             self.v[..n].copy_from_slice(&o.v[..n]);
         }
+        if o.kind == EACH {
+            self.w[..n].copy_from_slice(&o.w[..n]);
+        }
     }
-    /// The other's values for some of the turns.
-    fn mix(&mut self, o: &Reg, some: &Mask, n: usize) {
-        if !self.many && !o.many && self.one.to_bits() == o.one.to_bits() {
-            self.whole &= o.whole;
+    /// The kind of number some of the turns get (`w` where that is one for each).
+    fn kinds(&mut self, kind: Kind, w: &[u8; N], some: &Mask, n: usize) {
+        let was = self.kind;
+        self.kind |= kind;
+        if self.kind != EACH {
+            return;
+        }
+        if was != EACH {
+            self.w.fill((was == WHOLE) as u8);
+        }
+        match kind {
+            EACH => some.each(n, |i| self.w[i] = w[i]),
+            _ => some.each(n, |i| self.w[i] = (kind == WHOLE) as u8),
+        }
+    }
+    /// One value for some of the turns.
+    fn lay(&mut self, v: f64, kind: Kind, some: &Mask, n: usize) {
+        let kind = if tag(v) == 0 { kind } else { 0 };
+        if !self.many && self.one.to_bits() == v.to_bits() && self.kind == kind {
             return;
         }
         self.spread();
-        if o.many {
-            some.put(n, &mut self.v, |i| o.v[i]);
-        } else {
-            some.put(n, &mut self.v, |_| o.one);
+        some.put(n, &mut self.v, |_| v);
+        self.nums &= tag(v) == 0;
+        self.kinds(kind, &[0; N], some, n);
+    }
+    /// The other's values for some of the turns.
+    fn mix(&mut self, o: &Reg, some: &Mask, n: usize) {
+        if !o.many {
+            return self.lay(o.one, o.kind, some, n);
         }
+        self.spread();
+        some.put(n, &mut self.v, |i| o.v[i]);
         self.nums &= o.nums;
-        self.whole &= o.whole;
+        self.kinds(o.kind, &o.w, some, n);
     }
 }
 
@@ -253,7 +296,7 @@ impl Mask {
 /// Where a step finds a number: the same for all, or in a register.
 #[derive(Clone, Copy)]
 enum Src {
-    One(f64, bool),
+    One(f64, Kind),
     Reg(usize),
 }
 
@@ -261,7 +304,7 @@ enum Src {
 
 #[derive(Clone, Copy)]
 enum Konst {
-    Number(f64, bool),
+    Number(f64, Kind),
     Other(f64),
 }
 
@@ -534,13 +577,13 @@ impl Reader<'_> {
                 0 => Konst::Other(boxed(NIL, 0)),
                 1 => Konst::Other(boxed(FALSE, 0)),
                 17 => Konst::Other(boxed(TRUE, 0)),
-                19 => Konst::Number(f64::from_ne_bytes(self.eight()?), false),
+                19 => Konst::Number(f64::from_ne_bytes(self.eight()?), FLOAT),
                 3 => {
                     let v = i64::from_ne_bytes(self.eight()?);
                     if v.unsigned_abs() > 1 << 53 {
                         return Err("a whole number too large");
                     }
-                    Konst::Number(v as f64, true)
+                    Konst::Number(v as f64, WHOLE)
                 }
                 4 | 20 => Konst::Other(text(&self.text()?)?),
                 _ => return Err("its code cannot be read"),
@@ -620,6 +663,9 @@ struct Tab {
 struct List {
     v: Vec<f64>,
     nums: bool,
+    kind: Kind,
+    /// where the kind is `EACH`: 1 for the whole ones
+    w: Vec<u8>,
 }
 
 /// A function of the game from outside, and those of its variables that were asked for.
@@ -627,7 +673,7 @@ struct Fun {
     at: c_int,
     ptr: *const c_void,
     code: Rc<Code>,
-    ups: Vec<Option<(f64, bool)>>,
+    ups: Vec<Option<(f64, Kind)>>,
 }
 
 /// A table made in here.
@@ -708,6 +754,7 @@ struct Machine {
     rets: Vec<Reg>,
     spare: Vec<Reg>,
     tmp: Box<Lanes>,
+    tmp_w: Box<[u8; N]>,
     cond: Box<[u8; N]>,
     /// how many turns run
     len: usize,
@@ -868,9 +915,9 @@ impl Machine {
         }
     }
 
-    /// What lies on top of Lua's stack: a value of here, and whether it is a whole number. It goes from the stack,
+    /// What lies on top of Lua's stack: a value of here, and which kind of number it is. It goes from the stack,
     /// unless it is a table or a function: that stays as long as the call runs.
-    unsafe fn take(&mut self, l: L) -> Done<(f64, bool)> {
+    unsafe fn take(&mut self, l: L) -> Done<(f64, Kind)> {
         unsafe {
             let v = match ffi::lua_type(l, -1) {
                 ffi::LUA_TNUMBER => {
@@ -880,7 +927,7 @@ impl Machine {
                     if whole && v.abs() > 9e15 {
                         return Err(TOO_LARGE);
                     }
-                    return Ok((v, whole));
+                    return Ok((v, if whole { WHOLE } else { FLOAT }));
                 }
                 ffi::LUA_TNIL | ffi::LUA_TNONE => boxed(NIL, 0),
                 ffi::LUA_TBOOLEAN => truth(ffi::lua_toboolean(l, -1) != 0),
@@ -895,7 +942,7 @@ impl Machine {
                             }
                             self.tab_at.insert(ptr as usize, self.tabs.len());
                             self.tabs.push(Tab { at: ffi::lua_gettop(l), ptr, colour: None, bytes: None, list: None });
-                            return Ok((boxed(TABLE, self.tabs.len() - 1), true));
+                            return Ok((boxed(TABLE, self.tabs.len() - 1), 0));
                         }
                     }
                 }
@@ -931,7 +978,7 @@ impl Machine {
                                 let code = self.code(l)?;
                                 let ups = vec![None; code.ups.len()];
                                 self.funs.push(Fun { at: ffi::lua_gettop(l), ptr, code, ups });
-                                return Ok((boxed(FUNCTION, self.funs.len() - 1), true));
+                                return Ok((boxed(FUNCTION, self.funs.len() - 1), 0));
                             }
                         }
                     }
@@ -939,12 +986,12 @@ impl Machine {
                 _ => return Err("a value of a kind it does not know"),
             };
             ffi::lua_pop(l, 1);
-            Ok((v, true))
+            Ok((v, 0))
         }
     }
 
     /// The field of a table of the game, its class asked if it has none itself.
-    unsafe fn field(&mut self, l: L, tab: usize, key: f64) -> Done<(f64, bool)> {
+    unsafe fn field(&mut self, l: L, tab: usize, key: f64) -> Done<(f64, Kind)> {
         unsafe {
             let mut at = self.tabs[tab].at;
             if at == 0 {
@@ -981,7 +1028,7 @@ impl Machine {
                 match ffi::lua_type(l, -1) {
                     ffi::LUA_TNIL => {
                         ffi::lua_settop(l, top);
-                        return Ok((boxed(NIL, 0), true));
+                        return Ok((boxed(NIL, 0), 0));
                     }
                     ffi::LUA_TTABLE => at = ffi::lua_gettop(l),
                     _ => return Err("a table whose fields a function answers for"),
@@ -1053,14 +1100,19 @@ impl Machine {
 
     fn src(&self, r: usize) -> Src {
         let g = &self.regs[r];
-        if g.many { Src::Reg(r) } else { Src::One(g.one, g.whole) }
+        if g.many { Src::Reg(r) } else { Src::One(g.one, g.kind) }
     }
 
-    fn whole(&self, s: Src) -> bool {
+    fn kind(&self, s: Src) -> Kind {
         match s {
-            Src::One(_, w) => w,
-            Src::Reg(r) => self.regs[r].whole,
+            Src::One(_, k) => k,
+            Src::Reg(r) => self.regs[r].kind,
         }
+    }
+
+    /// Nothing but whole numbers there.
+    fn whole(&self, s: Src) -> bool {
+        self.kind(s) & FLOAT == 0
     }
 
     #[inline(always)]
@@ -1083,37 +1135,38 @@ impl Machine {
         if fine { Ok(()) } else { Err(NOT_A_NUMBER) }
     }
 
-    fn set_one(&mut self, fl: &Flow, r: usize, v: f64, whole: bool) {
-        let n = self.len;
-        let free = fl.free(r);
-        let g = &mut self.regs[r];
-        if free {
-            return g.hold(v, whole);
+    /// Whether one turn has a whole number there.
+    #[inline(always)]
+    fn whole_at(&self, s: Src, i: usize) -> bool {
+        match self.kind(s) {
+            EACH => matches!(s, Src::Reg(r) if self.regs[r].w[i] != 0),
+            k => k == WHOLE,
         }
-        if !g.many && g.one.to_bits() == v.to_bits() {
-            g.whole &= whole;
-            return;
-        }
-        g.spread();
-        fl.cur.put(n, &mut g.v, |_| v);
-        g.nums &= tag(v) == 0;
-        g.whole &= whole;
     }
 
-    /// What was worked out for each turn (`tmp`) into a register.
-    fn put(&mut self, fl: &Flow, r: usize, nums: bool, whole: bool) {
+    fn set_one(&mut self, fl: &Flow, r: usize, v: f64, kind: Kind) {
+        let (n, free) = (self.len, fl.free(r));
+        let g = &mut self.regs[r];
+        if free { g.hold(v, kind) } else { g.lay(v, kind, &fl.cur, n) }
+    }
+
+    /// What was worked out for each turn (`tmp`, and `tmp_w` where the kind is `EACH`) into a register.
+    fn put(&mut self, fl: &Flow, r: usize, nums: bool, kind: Kind) {
         let n = self.len;
         let g = &mut self.regs[r];
         if fl.free(r) {
             std::mem::swap(&mut self.tmp, &mut g.v);
-            (g.many, g.nums, g.whole) = (true, nums, whole);
+            if kind == EACH {
+                std::mem::swap(&mut self.tmp_w, &mut g.w);
+            }
+            (g.many, g.nums, g.kind) = (true, nums, kind);
             return;
         }
         g.spread();
         let tmp = &self.tmp;
         fl.cur.put(n, &mut g.v, |i| tmp[i]);
         g.nums &= nums;
-        g.whole &= whole;
+        g.kinds(kind, &self.tmp_w, &fl.cur, n);
     }
 
     fn move_to(&mut self, fl: &Flow, r: usize, from: usize) {
@@ -1121,7 +1174,7 @@ impl Machine {
             return;
         }
         if !self.regs[from].many {
-            let (v, w) = (self.regs[from].one, self.regs[from].whole);
+            let (v, w) = (self.regs[from].one, self.regs[from].kind);
             return self.set_one(fl, r, v, w);
         }
         let (n, free) = (self.len, fl.free(r));
@@ -1129,14 +1182,14 @@ impl Machine {
         if free { d.copy(s, n) } else { d.mix(s, &fl.cur, n) }
     }
 
-    /// One number of two, for each turn. `whole`: they are Lua's whole numbers, and so is what comes out.
-    fn two(&mut self, fl: &Flow, r: usize, a: Src, b: Src, whole: bool, f: impl Fn(f64, f64) -> f64) -> Done<()> {
-        self.two_of(fl, r, a, b, whole, whole, f)
+    /// One number of two, for each turn. `kind`: what comes out; where that may be whole, so are they.
+    fn two(&mut self, fl: &Flow, r: usize, a: Src, b: Src, kind: Kind, f: impl Fn(f64, f64) -> f64) -> Done<()> {
+        self.two_of(fl, r, a, b, kind, kind & WHOLE != 0, f)
     }
 
     /// The same; `may_grow`: a whole number that comes out may be too large.
     #[allow(clippy::too_many_arguments)]
-    fn two_of(&mut self, fl: &Flow, r: usize, a: Src, b: Src, whole: bool, may_grow: bool, f: impl Fn(f64, f64) -> f64) -> Done<()> {
+    fn two_of(&mut self, fl: &Flow, r: usize, a: Src, b: Src, kind: Kind, may_grow: bool, f: impl Fn(f64, f64) -> f64) -> Done<()> {
         self.numbers(fl, a)?;
         self.numbers(fl, b)?;
         let n = self.len;
@@ -1144,18 +1197,42 @@ impl Machine {
         match (a, b) {
             (Src::One(x, _), Src::One(y, _)) => {
                 let v = f(x, y);
-                if whole && !(v.abs() < 9e15) {
+                if kind & WHOLE != 0 && !(v.abs() < 9e15) {
                     return Err(TOO_LARGE);
                 }
-                self.set_one(fl, r, v, whole);
+                self.set_one(fl, r, v, kind);
                 return Ok(());
             }
             (Src::One(x, _), Src::Reg(b)) => tmp.iter_mut().zip(&self.regs[b].v[..n]).for_each(|(o, &y)| *o = f(x, y)),
             (Src::Reg(a), Src::One(y, _)) => tmp.iter_mut().zip(&self.regs[a].v[..n]).for_each(|(o, &x)| *o = f(x, y)),
             (Src::Reg(a), Src::Reg(b)) => tmp.iter_mut().zip(&self.regs[a].v[..n]).zip(&self.regs[b].v[..n]).for_each(|((o, &x), &y)| *o = f(x, y)),
         }
-        self.sized(fl, may_grow)?;
-        self.put(fl, r, true, whole);
+        if kind == EACH {
+            self.each_of(fl, a, b, true)?;
+        } else {
+            self.sized(fl, may_grow)?;
+        }
+        self.put(fl, r, true, kind);
+        Ok(())
+    }
+
+    /// Which turns have a whole number in what was worked out of two (`both`: where both were, else where the one it was
+    /// taken from was). Those know no zero below zero and go no further than these can.
+    fn each_of(&mut self, fl: &Flow, a: Src, b: Src, both: bool) -> Done<()> {
+        for i in 0..self.len {
+            let w = match both {
+                true => self.whole_at(a, i) && self.whole_at(b, i),
+                false if self.tmp[i].to_bits() == self.at(a, i).to_bits() => self.whole_at(a, i),
+                false => self.whole_at(b, i),
+            };
+            self.tmp_w[i] = w as u8;
+            if w {
+                self.tmp[i] += 0.0;
+                if !(self.tmp[i].abs() < 9e15) && fl.cur.on[i] != 0 {
+                    return Err(TOO_LARGE);
+                }
+            }
+        }
         Ok(())
     }
 
@@ -1170,16 +1247,16 @@ impl Machine {
     }
 
     /// One number of one, for each turn; `dear`: worked out only where it is asked for.
-    fn one(&mut self, fl: &Flow, r: usize, a: Src, whole: bool, dear: bool, f: impl Fn(f64) -> f64) -> Done<()> {
+    fn one(&mut self, fl: &Flow, r: usize, a: Src, kind: Kind, dear: bool, f: impl Fn(f64) -> f64) -> Done<()> {
         self.numbers(fl, a)?;
         let n = self.len;
         match a {
             Src::One(x, _) => {
                 let v = f(x);
-                if whole && !(v.abs() < 9e15) {
+                if kind & WHOLE != 0 && !(v.abs() < 9e15) {
                     return Err(TOO_LARGE);
                 }
-                self.set_one(fl, r, v, whole)
+                self.set_one(fl, r, v, kind)
             }
             Src::Reg(a) => {
                 let (tmp, v) = (&mut self.tmp, &self.regs[a].v);
@@ -1188,49 +1265,52 @@ impl Machine {
                 } else {
                     tmp[..n].iter_mut().zip(&v[..n]).for_each(|(o, &x)| *o = f(x));
                 }
-                self.sized(fl, whole)?;
-                self.put(fl, r, true, whole);
+                if kind == EACH {
+                    self.each_of(fl, Src::Reg(a), Src::Reg(a), true)?;
+                } else {
+                    self.sized(fl, kind & WHOLE != 0)?;
+                }
+                self.put(fl, r, true, kind);
             }
         }
         Ok(())
     }
 
     fn arithmetic(&mut self, fl: &Flow, what: u32, r: usize, a: Src, b: Src) -> Done<()> {
-        let whole = self.whole(a) && self.whole(b);
+        let kind = kind_of(self.kind(a), self.kind(b));
+        let whole = kind == WHOLE;
         // (Lua's whole numbers have no zero below zero: adding 0 makes it the ordinary one)
         // (a small number more or less: all steps a row may take do not get past what a float can count)
-        let grows = whole && ![a, b].iter().any(|s| matches!(s, Src::One(v, _) if v.abs() <= 1024.0));
+        let grows = kind & WHOLE != 0 && ![a, b].iter().any(|s| matches!(s, Src::One(v, _) if v.abs() <= 1024.0));
         match what {
-            0 => self.two_of(fl, r, a, b, whole, grows, |x, y| x + y),
-            1 => self.two_of(fl, r, a, b, whole, grows, |x, y| x - y),
-            2 if whole => self.two(fl, r, a, b, true, |x, y| x * y + 0.0),
-            2 => self.two(fl, r, a, b, false, |x, y| x * y),
+            0 => self.two_of(fl, r, a, b, kind, grows, |x, y| x + y),
+            1 => self.two_of(fl, r, a, b, kind, grows, |x, y| x - y),
+            2 if whole => self.two(fl, r, a, b, WHOLE, |x, y| x * y + 0.0),
+            2 => self.two(fl, r, a, b, kind, |x, y| x * y),
             // the rest of a division, on the side of the divisor
-            3 | 6 if whole && self.zero(fl, b) => Err("a division by zero"),
-            3 if whole => self.two(fl, r, a, b, true, |x, y| {
+            3 | 6 if self.zero(fl, a, b) => Err("a division by zero"),
+            3 if whole => self.two(fl, r, a, b, WHOLE, |x, y| {
                 let (x, y) = (x as i64, y as i64);
                 x.checked_rem_euclid(y).map_or(0, |m| if y < 0 && m > 0 { m + y } else { m }) as f64
             }),
-            3 => self.two(fl, r, a, b, false, |x, y| {
+            3 => self.two(fl, r, a, b, kind, |x, y| {
                 let m = x % y;
                 if m * y < 0.0 { m + y } else { m }
             }),
             4 => match b {
-                Src::One(2.0, _) => self.two(fl, r, a, b, false, |x, _| x * x),
+                Src::One(2.0, _) => self.two(fl, r, a, b, FLOAT, |x, _| x * x),
                 _ => Err("a power (x ^ y; pixelcore.pow can)"),
             },
-            5 => self.two(fl, r, a, b, false, |x, y| x / y),
-            6 if whole => self.two(fl, r, a, b, true, |x, y| (x / y).floor() + 0.0),
-            6 => self.two(fl, r, a, b, false, |x, y| (x / y).floor()),
+            5 => self.two(fl, r, a, b, FLOAT, |x, y| x / y),
+            6 if whole => self.two(fl, r, a, b, WHOLE, |x, y| (x / y).floor() + 0.0),
+            6 => self.two(fl, r, a, b, kind, |x, y| (x / y).floor()),
             _ => Err("a calculation it does not know"),
         }
     }
 
-    fn zero(&self, fl: &Flow, s: Src) -> bool {
-        match s {
-            Src::One(v, _) => v == 0.0,
-            Src::Reg(r) => fl.cur.any(self.len, |i| self.regs[r].v[i] == 0.0),
-        }
+    /// Whether some turn divides one whole number by another that is none.
+    fn zero(&self, fl: &Flow, a: Src, b: Src) -> bool {
+        kind_of(self.kind(a), self.kind(b)) & WHOLE != 0 && fl.cur.any(self.len, |i| self.at(b, i) == 0.0 && self.whole_at(a, i) && self.whole_at(b, i))
     }
 
     fn bits(&mut self, fl: &Flow, what: u32, r: usize, a: Src, b: Src) -> Done<()> {
@@ -1265,7 +1345,7 @@ impl Machine {
             (Src::One(x, _), Src::One(y, _)) => {
                 let (v, fine) = of(x, y);
                 if fine {
-                    self.set_one(fl, r, v, true);
+                    self.set_one(fl, r, v, WHOLE);
                     return Ok(());
                 }
                 bad = 1;
@@ -1280,7 +1360,7 @@ impl Machine {
         if bad != 0 {
             return Err("bits of a number that is not whole");
         }
-        self.put(fl, r, true, true);
+        self.put(fl, r, true, WHOLE);
         Ok(())
     }
 
@@ -1319,7 +1399,7 @@ impl Machine {
                 }
                 MADE => {
                     match self.made[id(t)].fields.iter().position(|f| same(f.0, k)) {
-                        None => self.set_one(fl, r, boxed(NIL, 0), true),
+                        None => self.set_one(fl, r, boxed(NIL, 0), 0),
                         Some(i) => {
                             // (the register and the field are two different things: no copy between is needed)
                             let free = fl.free(r);
@@ -1335,7 +1415,7 @@ impl Machine {
                         (false, 0) => boxed(NIL, 0),
                         _ => return Err("a function of the bytes of a surface"),
                     };
-                    self.set_one(fl, r, v, true);
+                    self.set_one(fl, r, v, WHOLE);
                 }
                 _ => return Err("a field of something that has none"),
             },
@@ -1354,14 +1434,14 @@ impl Machine {
                         }
                     };
                 });
-                self.put(fl, r, nums, true);
+                self.put(fl, r, nums, WHOLE);
             }
             (Src::One(t, _), Src::Reg(k)) if tag(t) == TABLE && self.numbers(fl, key).is_ok() => unsafe { self.gather(l, fl, r, id(t), k)? },
             // each turn a table of its own, all the same field: most of them are few tables
             (Src::Reg(t), Src::One(k, _)) => {
-                let (mut nums, mut whole) = (true, true);
+                let (mut nums, mut kind) = (true, 0);
                 // (no table has the first address in here)
-                let mut known: [(u64, f64); 16] = [(u64::MAX, 0.0); 16];
+                let mut known: [(u64, f64, u8); 16] = [(u64::MAX, 0.0, 0); 16];
                 // (of a table made in here: where its field lies among the others)
                 let mut lies: [(u64, usize); 16] = [(u64::MAX, 0); 16];
                 for i in 0..n {
@@ -1371,14 +1451,15 @@ impl Machine {
                     let tv = self.regs[t].v[i];
                     let slot = id(tv) & 15;
                     if known[slot].0 == tv.to_bits() {
-                        self.tmp[i] = known[slot].1;
+                        (self.tmp[i], self.tmp_w[i]) = (known[slot].1, known[slot].2);
                         continue;
                     }
                     let v = match tag(tv) {
                         TABLE => {
                             let (v, w) = unsafe { self.field(l, id(tv), k)? };
-                            known[slot] = (tv.to_bits(), v);
-                            whole &= w;
+                            self.tmp_w[i] = (w == WHOLE) as u8;
+                            known[slot] = (tv.to_bits(), v, self.tmp_w[i]);
+                            kind |= w;
                             v
                         }
                         MADE => {
@@ -1386,21 +1467,27 @@ impl Machine {
                             if lies[slot].0 != tv.to_bits() {
                                 let at = fields.iter().position(|f| same(f.0, k)).unwrap_or(usize::MAX);
                                 lies[slot] = (tv.to_bits(), at);
-                                whole &= fields.get(at).is_none_or(|f| f.1.whole);
+                                kind |= fields.get(at).map_or(0, |f| f.1.kind);
                             }
-                            fields.get(lies[slot].1).map_or(boxed(NIL, 0), |f| f.1.get(i))
+                            match fields.get(lies[slot].1) {
+                                Some((_, f)) => {
+                                    self.tmp_w[i] = if f.kind == EACH { f.w[i] } else { (f.kind == WHOLE) as u8 };
+                                    f.get(i)
+                                }
+                                None => boxed(NIL, 0),
+                            }
                         }
                         _ => return Err("a field of something that has none"),
                     };
                     self.tmp[i] = v;
                     nums &= tag(v) == 0;
                 }
-                self.put(fl, r, nums, whole);
+                self.put(fl, r, nums, kind);
             }
             _ => {
                 // each turn a table of its own: what the one before asked for is often what this one does
-                let (mut nums, mut whole) = (true, true);
-                let mut known: [(u64, u64, f64, bool); 64] = [(0, 0, 0.0, false); 64];
+                let (mut nums, mut kind) = (true, 0);
+                let mut known: [(u64, u64, f64, Kind); 64] = [(0, 0, 0.0, 0); 64];
                 for i in 0..n {
                     if fl.cur.on[i] == 0 {
                         continue;
@@ -1414,14 +1501,15 @@ impl Machine {
                             known[slot] = (tv.to_bits(), kv.to_bits(), v, w);
                             (v, w)
                         }
-                        MADE => self.made_field(id(tv), kv).map_or((boxed(NIL, 0), true), |g| (g.get(i), g.whole)),
+                        MADE => self.made_field(id(tv), kv).map_or((boxed(NIL, 0), 0), |g| (g.get(i), if g.kind == EACH { if g.w[i] != 0 { WHOLE } else { FLOAT } } else { g.kind })),
                         _ => return Err("a field of something that has none"),
                     };
                     self.tmp[i] = v;
+                    self.tmp_w[i] = (w == WHOLE) as u8;
                     nums &= tag(v) == 0;
-                    whole &= w;
+                    kind |= w;
                 }
-                self.put(fl, r, nums, whole);
+                self.put(fl, r, nums, kind);
             }
         }
         Ok(())
@@ -1434,21 +1522,27 @@ impl Machine {
         if self.tabs[tab].list.is_none() {
             let size = unsafe { ffi::lua_rawlen(l, at) };
             if size <= 2 * N {
-                let mut v = vec![0.0; size];
-                let got = unsafe { lua_listnumbers(self.tabs[tab].ptr, 1, size, v.as_mut_ptr()) };
+                let (mut v, mut w, mut kinds) = (vec![0.0; size], vec![0; size], 0);
+                let got = unsafe { lua_listnumbers(self.tabs[tab].ptr, 1, size, v.as_mut_ptr(), &mut kinds, w.as_mut_ptr()) };
+                if kinds & 1 != 0 && v[..got].iter().any(|v| v.abs() > 9e15) {
+                    return Err(TOO_LARGE);
+                }
                 v.iter_mut().for_each(|v| *v = from_lua(*v));
                 for (i, v) in v.iter_mut().enumerate().skip(got) {
                     unsafe { ffi::lua_rawgeti(l, at, i as ffi::lua_Integer + 1) };
-                    *v = unsafe { self.take(l)?.0 };
+                    let (at, kind) = unsafe { self.take(l)? };
+                    *v = at;
+                    w[i] = (kind == WHOLE) as u8;
+                    kinds |= kind as c_int;
                 }
                 // (a class behind the list would have to be asked for what it does not have)
-                self.tabs[tab].list = Some(List { nums: got == size, v });
+                self.tabs[tab].list = Some(List { nums: got == size, kind: kinds as Kind, v, w });
             }
         }
         let ks = &self.regs[k].v;
-        let mut nums = true;
+        let (mut nums, mut kind) = (true, 0);
         if let Some(list) = &self.tabs[tab].list {
-            nums = list.nums;
+            (nums, kind) = (list.nums, list.kind);
             let tmp = &mut self.tmp;
             fl.cur.each(n, |i| {
                 let at = ks[i] as usize;
@@ -1460,11 +1554,15 @@ impl Machine {
                     }
                 };
             });
+            if kind == EACH {
+                let w = &mut self.tmp_w;
+                fl.cur.each(n, |i| w[i] = list.w.get((ks[i] as usize).wrapping_sub(1)).copied().unwrap_or(0));
+            }
             if !nums && unsafe { ffi::lua_getmetatable(l, at) } != 0 {
                 unsafe { ffi::lua_pop(l, 1) };
                 return Err("a list with a class behind it");
             }
-            self.put(fl, r, nums, false);
+            self.put(fl, r, nums, kind);
             return Ok(());
         }
         // a long one: the part of it they ask for, if it is not much longer than they are many
@@ -1473,34 +1571,38 @@ impl Machine {
             lo = if ks[i] < lo { ks[i] } else { lo };
             hi = if ks[i] > hi { ks[i] } else { hi };
         });
-        let mut part = [0.0; 2 * N];
+        let (mut part, mut whole, mut kinds) = ([0.0; 2 * N], [0; 2 * N], 0);
         if lo >= 1.0 && hi - lo < part.len() as f64 && hi < 1e15 && lo.fract() == 0.0 {
             let many = (hi - lo) as usize + 1;
-            if unsafe { lua_listnumbers(self.tabs[tab].ptr, lo as ffi::lua_Integer, many, part.as_mut_ptr()) } == many {
+            if unsafe { lua_listnumbers(self.tabs[tab].ptr, lo as ffi::lua_Integer, many, part.as_mut_ptr(), &mut kinds, whole.as_mut_ptr()) } == many {
+                if kinds & 1 != 0 && part[..many].iter().any(|v| v.abs() > 9e15) {
+                    return Err(TOO_LARGE);
+                }
                 part[..many].iter_mut().for_each(|v| *v = from_lua(*v));
                 let mut fine = true;
-                let tmp = &mut self.tmp;
+                let (tmp, w) = (&mut self.tmp, &mut self.tmp_w);
                 fl.cur.each(n, |i| {
                     let at = (ks[i] - lo) as usize;
                     fine &= at as f64 == ks[i] - lo;
                     tmp[i] = part[at & (2 * N - 1)];
+                    w[i] = whole[at & (2 * N - 1)];
                 });
                 if fine {
-                    self.put(fl, r, true, false);
+                    self.put(fl, r, true, kinds as Kind);
                     return Ok(());
                 }
             }
         }
-        let mut whole = true;
         for i in 0..n {
             if fl.cur.on[i] != 0 {
                 let (v, w) = unsafe { self.field(l, tab, self.regs[k].v[i])? };
                 self.tmp[i] = v;
+                self.tmp_w[i] = (w == WHOLE) as u8;
                 nums &= tag(v) == 0;
-                whole &= w;
+                kind |= w;
             }
         }
-        self.put(fl, r, nums, whole);
+        self.put(fl, r, nums, kind);
         Ok(())
     }
 
@@ -1549,7 +1651,7 @@ impl Machine {
                     Some(i) => i,
                     None => {
                         let mut g = self.spare.pop().unwrap_or_else(Reg::new);
-                        g.hold(boxed(NIL, 0), true);
+                        g.hold(boxed(NIL, 0), 0);
                         self.made[m].fields.push((k, g));
                         self.made[m].fields.len() - 1
                     }
@@ -1560,19 +1662,14 @@ impl Machine {
                     Src::One(v, w) if all => g.hold(v, w),
                     Src::Reg(r) if all => g.copy(&self.regs[r], n),
                     Src::Reg(r) => g.mix(&self.regs[r], &fl.cur, n),
-                    Src::One(v, w) => {
-                        g.spread();
-                        fl.cur.put(n, &mut g.v, |_| v);
-                        g.nums &= tag(v) == 0;
-                        g.whole &= w;
-                    }
+                    Src::One(v, kind) => g.lay(v, kind, &fl.cur, n),
                 }
             }
             TABLE => {
                 // a list of numbers of the game, each turn a place of its own: what stands there is a number already
                 self.numbers(fl, key)?;
                 self.numbers(fl, v)?;
-                let (at, list, whole) = (self.tabs[id(t)].at, self.tabs[id(t)].ptr, self.whole(v));
+                let (at, list) = (self.tabs[id(t)].at, self.tabs[id(t)].ptr);
                 self.tabs[id(t)].list = None;
                 self.tabs[id(t)].colour = None;
                 if at == 0 {
@@ -1583,7 +1680,7 @@ impl Machine {
                         continue;
                     }
                     let k = index(self.at(key, i)).ok_or("a place in a list that is no whole number")?;
-                    let v = self.at(v, i);
+                    let (v, whole) = (self.at(v, i), self.whole_at(v, i));
                     let mut old = 0.0;
                     match unsafe { lua_swapnumber(list, k, v, whole as c_int, &mut old) } {
                         0 => return Err("a list that grows, or holds something else than numbers"),
@@ -1617,7 +1714,7 @@ impl Machine {
         }
     }
 
-    unsafe fn up(&mut self, l: L, f: usize, k: usize) -> Done<(f64, bool)> {
+    unsafe fn up(&mut self, l: L, f: usize, k: usize) -> Done<(f64, Kind)> {
         if let Some(v) = self.funs[f].ups[k] {
             return Ok(v);
         }
@@ -1648,7 +1745,7 @@ impl Machine {
         };
         self.room(f + 1 + code.room);
         for k in n..code.params {
-            self.regs[f + 1 + k].hold(boxed(NIL, 0), true);
+            self.regs[f + 1 + k].hold(boxed(NIL, 0), 0);
         }
         unsafe { self.run(l, &code, f + 1, ups, fl.cur.clone(), depth + 1) }
     }
@@ -1689,7 +1786,7 @@ impl Machine {
             ($i:expr) => {
                 match code.k[$i] {
                     Konst::Number(v, w) => Src::One(v, w),
-                    Konst::Other(v) => Src::One(v, true),
+                    Konst::Other(v) => Src::One(v, 0),
                 }
             };
         }
@@ -1737,21 +1834,21 @@ impl Machine {
             let what = op(i);
             match what {
                 MOVE => self.move_to(&fl, a, base + rb(i)),
-                LOADI => self.set_one(&fl, a, sbx(i) as f64, true),
-                LOADF => self.set_one(&fl, a, sbx(i) as f64, false),
+                LOADI => self.set_one(&fl, a, sbx(i) as f64, WHOLE),
+                LOADF => self.set_one(&fl, a, sbx(i) as f64, FLOAT),
                 LOADK | LOADKX => {
                     let at = if what == LOADK { bx(i) } else { pc += 1; (code.ins[pc - 1] >> 7) as usize };
                     if let Src::One(v, w) = k!(at) {
                         self.set_one(&fl, a, v, w);
                     }
                 }
-                LOADFALSE => self.set_one(&fl, a, truth(false), true),
+                LOADFALSE => self.set_one(&fl, a, truth(false), 0),
                 LFALSESKIP => {
-                    self.set_one(&fl, a, truth(false), true);
+                    self.set_one(&fl, a, truth(false), 0);
                     go!(pc + 1);
                 }
-                LOADTRUE => self.set_one(&fl, a, truth(true), true),
-                LOADNIL => (0..=rb(i)).for_each(|k| self.set_one(&fl, a + k, boxed(NIL, 0), true)),
+                LOADTRUE => self.set_one(&fl, a, truth(true), 0),
+                LOADNIL => (0..=rb(i)).for_each(|k| self.set_one(&fl, a + k, boxed(NIL, 0), 0)),
                 GETUPVAL => unsafe { self.outside(l, &fl, a, ups, rb(i))? },
                 SETUPVAL => match ups {
                     Ups::Made(c) => match self.clos[c].ups[rb(i)] {
@@ -1778,13 +1875,13 @@ impl Machine {
                     unsafe { self.get(l, &fl, a, t, k!(rc(i)))? }
                 }
                 GETTABLE => unsafe { self.get(l, &fl, a, self.src(base + rb(i)), self.src(base + rc(i)))? },
-                GETI => unsafe { self.get(l, &fl, a, self.src(base + rb(i)), Src::One(rc(i) as f64, true))? },
+                GETI => unsafe { self.get(l, &fl, a, self.src(base + rb(i)), Src::One(rc(i) as f64, WHOLE))? },
                 GETFIELD => unsafe { self.get(l, &fl, a, self.src(base + rb(i)), k!(rc(i)))? },
                 SETTABLE | SETI | SETFIELD => {
                     let v = if kk(i) { k!(rc(i)) } else { self.src(base + rc(i)) };
                     let key = match what {
                         SETTABLE => self.src(base + rb(i)),
-                        SETI => Src::One(rb(i) as f64, true),
+                        SETI => Src::One(rb(i) as f64, WHOLE),
                         _ => k!(rb(i)),
                     };
                     unsafe { self.set(&fl, self.src(a), key, v)? }
@@ -1794,7 +1891,7 @@ impl Machine {
                         return Err("too many tables");
                     }
                     self.made.push(Made { owners: fl.cur.n, fields: vec![] });
-                    self.set_one(&fl, a, boxed(MADE, self.made.len() - 1), true);
+                    self.set_one(&fl, a, boxed(MADE, self.made.len() - 1), 0);
                     pc += 1;
                 }
                 SELF => {
@@ -1804,7 +1901,7 @@ impl Machine {
                     unsafe { self.get(l, &fl, a, self.src(a + 1), key)? }
                 }
                 ADDI => {
-                    self.arithmetic(&fl, 0, a, self.src(base + rb(i)), Src::One(sc(i), true))?;
+                    self.arithmetic(&fl, 0, a, self.src(base + rb(i)), Src::One(sc(i), WHOLE))?;
                     pc += 1;
                 }
                 ADDK..=IDIVK => {
@@ -1820,11 +1917,11 @@ impl Machine {
                     pc += 1;
                 }
                 SHRI => {
-                    self.bits(&fl, 4, a, self.src(base + rb(i)), Src::One(sc(i), true))?;
+                    self.bits(&fl, 4, a, self.src(base + rb(i)), Src::One(sc(i), WHOLE))?;
                     pc += 1;
                 }
                 SHLI => {
-                    self.bits(&fl, 3, a, Src::One(sc(i), true), self.src(base + rb(i)))?;
+                    self.bits(&fl, 3, a, Src::One(sc(i), WHOLE), self.src(base + rb(i)))?;
                     pc += 1;
                 }
                 BAND..=SHR => {
@@ -1833,17 +1930,17 @@ impl Machine {
                 }
                 UNM => {
                     let s = self.src(base + rb(i));
-                    match self.whole(s) {
-                        true => self.one(&fl, a, s, true, false, |x| 0.0 - x)?,
-                        false => self.one(&fl, a, s, false, false, |x| -x)?,
+                    match self.kind(s) {
+                        WHOLE => self.one(&fl, a, s, WHOLE, false, |x| 0.0 - x)?,
+                        kind => self.one(&fl, a, s, kind, false, |x| -x)?,
                     }
                 }
-                BNOT => self.bits(&fl, 2, a, self.src(base + rb(i)), Src::One(-1.0, true))?,
+                BNOT => self.bits(&fl, 2, a, self.src(base + rb(i)), Src::One(-1.0, WHOLE))?,
                 NOT => match self.src(base + rb(i)) {
-                    Src::One(v, _) => self.set_one(&fl, a, truth(!holds(v)), true),
+                    Src::One(v, _) => self.set_one(&fl, a, truth(!holds(v)), 0),
                     Src::Reg(r) => {
                         self.tmp[..n].iter_mut().zip(&self.regs[r].v[..n]).for_each(|(o, &v)| *o = truth(!holds(v)));
-                        self.put(&fl, a, false, true);
+                        self.put(&fl, a, false, 0);
                     }
                 },
                 LEN => {
@@ -1860,7 +1957,7 @@ impl Machine {
                         },
                         _ => return Err("the length of something that is no list"),
                     };
-                    self.set_one(&fl, a, size as f64, true);
+                    self.set_one(&fl, a, size as f64, WHOLE);
                 }
                 CLOSE => self.leave(made, a),
                 JMP => go!((pc as isize + sj(i)) as usize),
@@ -1868,7 +1965,7 @@ impl Machine {
                     let b = match what {
                         EQ => self.src(base + rb(i)),
                         EQK => k!(rb(i)),
-                        _ => Src::One(sb(i), true),
+                        _ => Src::One(sb(i), WHOLE),
                     };
                     let c = self.test(self.src(a), b, same);
                     branch!(c, kk(i))
@@ -1882,7 +1979,7 @@ impl Machine {
                     branch!(c, kk(i))
                 }
                 LTI..=GEI => {
-                    let (s, b) = (self.src(a), Src::One(sb(i), true));
+                    let (s, b) = (self.src(a), Src::One(sb(i), WHOLE));
                     let c = match what {
                         LTI => self.compare(&fl, s, b, |x, y| x < y)?,
                         LEI => self.compare(&fl, s, b, |x, y| x <= y)?,
@@ -1892,13 +1989,13 @@ impl Machine {
                     branch!(c, kk(i))
                 }
                 TEST => {
-                    let c = self.test(self.src(a), Src::One(0.0, true), |x, _| holds(x));
+                    let c = self.test(self.src(a), Src::One(0.0, WHOLE), |x, _| holds(x));
                     branch!(c, kk(i))
                 }
                 TESTSET => {
                     let from = base + rb(i);
                     let jump = (pc as isize + 1 + sj(code.ins[pc])) as usize;
-                    match self.test(self.src(from), Src::One(0.0, true), |x, _| holds(x)) {
+                    match self.test(self.src(from), Src::One(0.0, WHOLE), |x, _| holds(x)) {
                         Cond::All(c) if c == kk(i) => {
                             self.move_to(&fl, a, from);
                             go!(jump)
@@ -1933,7 +2030,7 @@ impl Machine {
                             let (r, free) = (&mut self.regs[a + k], fl.free(a + k));
                             if free { std::mem::swap(r, &mut self.rets[from]) } else { r.mix(&self.rets[from], &fl.cur, n) }
                         } else {
-                            self.set_one(&fl, a + k, boxed(NIL, 0), true);
+                            self.set_one(&fl, a + k, boxed(NIL, 0), 0);
                         }
                     }
                     top = a + many;
@@ -1959,8 +2056,9 @@ impl Machine {
                         return Err("a loop that stands still");
                     }
                     let c = if by > 0.0 { self.compare(&fl, from, to, |x, y| x <= y)? } else { self.compare(&fl, from, to, |x, y| x >= y)? };
-                    if !(w && self.whole(from)) {
-                        self.regs[a].whole = false;
+                    if w == FLOAT {
+                        let g = &mut self.regs[a];
+                        if fl.cur.n == n { g.kind = FLOAT } else { g.kinds(FLOAT, &[0; N], &fl.cur, n) }
                     }
                     self.move_to(&fl, a + 3, a);
                     match c {
@@ -1973,9 +2071,8 @@ impl Machine {
                     }
                 }
                 FORLOOP => {
-                    let Src::One(by, _) = self.src(a + 2) else { return Err("a loop whose steps differ") };
-                    let whole = self.regs[a].whole;
-                    self.two(&fl, a, self.src(a), Src::One(by, whole), whole, |x, y| x + y)?;
+                    let Src::One(by, w) = self.src(a + 2) else { return Err("a loop whose steps differ") };
+                    self.arithmetic(&fl, 0, a, self.src(a), Src::One(by, w))?;
                     let (at, to) = (self.src(a), self.src(a + 1));
                     let c = if by > 0.0 { self.compare(&fl, at, to, |x, y| x <= y)? } else { self.compare(&fl, at, to, |x, y| x >= y)? };
                     let again = pc - bx(i);
@@ -2012,13 +2109,13 @@ impl Machine {
                             let from = &mut self.rets[depth * 4 + k];
                             if free { std::mem::swap(r, from) } else { r.mix(from, &fl.cur, n) }
                         } else {
-                            self.set_one(&fl, a + 4 + k, boxed(NIL, 0), true);
+                            self.set_one(&fl, a + 4 + k, boxed(NIL, 0), 0);
                         }
                     }
                 }
                 TFORLOOP => {
                     let again = pc - bx(i);
-                    match self.test(self.src(a + 4), Src::One(0.0, true), |x, _| tag(x) != NIL) {
+                    match self.test(self.src(a + 4), Src::One(0.0, WHOLE), |x, _| tag(x) != NIL) {
                         Cond::All(true) => {
                             self.move_to(&fl, a + 2, a + 4);
                             go!(again)
@@ -2043,7 +2140,7 @@ impl Machine {
                         pc += 1;
                     }
                     for k in 1..=many {
-                        unsafe { self.set(&fl, self.src(a), Src::One((from + k) as f64, true), self.src(a + k))? };
+                        unsafe { self.set(&fl, self.src(a), Src::One((from + k) as f64, WHOLE), self.src(a + k))? };
                     }
                 }
                 CLOSURE_OP => {
@@ -2057,7 +2154,7 @@ impl Machine {
                     };
                     let own = c.ups.iter().map(|&(here, k)| if here { Up::Here(base + k as usize) } else { from(k) }).collect();
                     self.clos.push(Clo { code: c, ups: own, over: false });
-                    self.set_one(&fl, a, boxed(CLOSURE, self.clos.len() - 1), true);
+                    self.set_one(&fl, a, boxed(CLOSURE, self.clos.len() - 1), 0);
                 }
                 _ => return Err("a step it does not know (a text put together, or `...`)"),
             }
@@ -2085,13 +2182,13 @@ impl Machine {
                 to.copy(&self.regs[a + k], n);
             } else {
                 if k >= *gave {
-                    to.hold(boxed(NIL, 0), true);
+                    to.hold(boxed(NIL, 0), 0);
                 }
                 if k < many {
                     to.mix(&self.regs[a + k], &fl.cur, n);
                 } else {
                     let mut none = self.spare.pop().unwrap_or_else(Reg::new);
-                    none.hold(boxed(NIL, 0), true);
+                    none.hold(boxed(NIL, 0), 0);
                     to.mix(&none, &fl.cur, n);
                     self.spare.push(none);
                 }
@@ -2111,7 +2208,7 @@ impl Machine {
         while self.rets.len() < give + 8 {
             self.rets.push(Reg::new());
         }
-        let arg = |m: &Machine, k: usize| if k < args { m.src(f + 1 + k) } else { Src::One(boxed(NIL, 0), true) };
+        let arg = |m: &Machine, k: usize| if k < args { m.src(f + 1 + k) } else { Src::One(boxed(NIL, 0), 0) };
         // (the outcome goes where the function lay, and from there to where those of all functions go)
         macro_rules! gives {
             ($e:expr) => {{
@@ -2122,70 +2219,84 @@ impl Machine {
         let a = arg(self, 0);
         let whole = self.whole(a);
         match what {
-            Nat::Floor if whole => gives!(self.one(fl, f, a, true, false, |x| x)),
+            Nat::Floor if whole => gives!(self.one(fl, f, a, WHOLE, false, |x| x)),
             Nat::Floor => gives!(self.rounded(fl, f, a, |x| x.floor() + 0.0)),
             Nat::Ceil => gives!(self.rounded(fl, f, a, |x| x.ceil() + 0.0)),
             Nat::Round => gives!(self.rounded(fl, f, a, |x| round(x) + 0.0)),
-            Nat::Abs => gives!(self.one(fl, f, a, whole, false, |x| x.abs())),
-            Nat::Sqrt => gives!(self.one(fl, f, a, false, false, |x| x.sqrt())),
-            Nat::Sin => gives!(self.one(fl, f, a, false, true, maths::sin)),
-            Nat::Cos => gives!(self.one(fl, f, a, false, true, maths::cos)),
-            Nat::Tan => gives!(self.one(fl, f, a, false, true, maths::tan)),
-            Nat::Asin => gives!(self.one(fl, f, a, false, true, maths::asin)),
-            Nat::Acos => gives!(self.one(fl, f, a, false, true, maths::acos)),
-            Nat::Exp => gives!(self.one(fl, f, a, false, true, maths::exp)),
-            Nat::Log => gives!(self.one(fl, f, a, false, true, maths::log)),
-            Nat::Fround => gives!(self.one(fl, f, a, false, false, single)),
-            Nat::Int => gives!(self.one(fl, f, a, true, true, |x| js_i32(x) as f64)),
-            Nat::Atan2 => gives!(self.pair(fl, f, a, arg(self, 1), false, maths::atan2)),
-            Nat::Pow => gives!(self.pair(fl, f, a, arg(self, 1), false, maths::pow)),
-            Nat::Hypot if args == 2 => gives!(self.pair(fl, f, a, arg(self, 1), false, |x, y| maths::hypot([x, y].into_iter()))),
-            Nat::Shl => gives!(self.pair(fl, f, a, arg(self, 1), true, |x, y| js_i32(x).wrapping_shl(js_i32(y) as u32) as f64)),
-            Nat::Shr => gives!(self.pair(fl, f, a, arg(self, 1), true, |x, y| (js_i32(x) as u32).wrapping_shr(js_i32(y) as u32) as f64)),
-            Nat::Imul => gives!(self.pair(fl, f, a, arg(self, 1), true, |x, y| js_i32(x).wrapping_mul(js_i32(y)) as f64)),
+            Nat::Abs => gives!(self.one(fl, f, a, self.kind(a), false, |x| x.abs())),
+            Nat::Sqrt => gives!(self.one(fl, f, a, FLOAT, false, |x| x.sqrt())),
+            Nat::Sin => gives!(self.one(fl, f, a, FLOAT, true, maths::sin)),
+            Nat::Cos => gives!(self.one(fl, f, a, FLOAT, true, maths::cos)),
+            Nat::Tan => gives!(self.one(fl, f, a, FLOAT, true, maths::tan)),
+            Nat::Asin => gives!(self.one(fl, f, a, FLOAT, true, maths::asin)),
+            Nat::Acos => gives!(self.one(fl, f, a, FLOAT, true, maths::acos)),
+            Nat::Exp => gives!(self.one(fl, f, a, FLOAT, true, maths::exp)),
+            Nat::Log => gives!(self.one(fl, f, a, FLOAT, true, maths::log)),
+            Nat::Fround => gives!(self.one(fl, f, a, FLOAT, false, single)),
+            Nat::Int => gives!(self.one(fl, f, a, WHOLE, true, |x| js_i32(x) as f64)),
+            Nat::Atan2 => gives!(self.pair(fl, f, a, arg(self, 1), FLOAT, maths::atan2)),
+            Nat::Pow => gives!(self.pair(fl, f, a, arg(self, 1), FLOAT, maths::pow)),
+            Nat::Hypot if args == 2 => gives!(self.pair(fl, f, a, arg(self, 1), FLOAT, |x, y| maths::hypot([x, y].into_iter()))),
+            Nat::Shl => gives!(self.pair(fl, f, a, arg(self, 1), WHOLE, |x, y| js_i32(x).wrapping_shl(js_i32(y) as u32) as f64)),
+            Nat::Shr => gives!(self.pair(fl, f, a, arg(self, 1), WHOLE, |x, y| (js_i32(x) as u32).wrapping_shr(js_i32(y) as u32) as f64)),
+            Nat::Imul => gives!(self.pair(fl, f, a, arg(self, 1), WHOLE, |x, y| js_i32(x).wrapping_mul(js_i32(y)) as f64)),
             Nat::Fmod => {
                 let b = arg(self, 1);
-                let whole = whole && self.whole(b);
-                if whole && self.zero(fl, b) {
+                let kind = kind_of(self.kind(a), self.kind(b));
+                if self.zero(fl, a, b) {
                     return Err("a division by zero");
                 }
-                gives!(if whole { self.two(fl, f, a, b, true, |x, y| x % y + 0.0) } else { self.pair(fl, f, a, b, false, |x, y| x % y) })
+                if kind == WHOLE {
+                    self.two(fl, f, a, b, WHOLE, |x, y| x % y + 0.0)?;
+                } else {
+                    self.two(fl, f, a, b, kind, |x, y| x % y)?;
+                }
+                gives!(Ok::<(), &str>(()))
             }
             Nat::Min | Nat::Max if args > 0 => {
                 self.numbers(fl, a)?;
                 self.move_to(fl, f, f + 1);
                 for k in 1..args {
                     let (a, b) = (self.src(f), arg(self, k));
-                    let whole = self.whole(a) && self.whole(b);
-                    if what == Nat::Min {
-                        self.two_of(fl, f, a, b, whole, false, |x, y| if y < x { y } else { x })?;
-                    } else {
-                        self.two_of(fl, f, a, b, whole, false, |x, y| if x < y { y } else { x })?;
+                    let kind = self.kind(a) | self.kind(b);
+                    self.numbers(fl, b)?;
+                    match (kind, what) {
+                        // (whole or not is what the one that was taken is)
+                        (EACH, _) => {
+                            for i in 0..self.len {
+                                let (x, y) = (self.at(a, i), self.at(b, i));
+                                self.tmp[i] = if if what == Nat::Min { y < x } else { x < y } { y } else { x };
+                            }
+                            self.each_of(fl, a, b, false)?;
+                            self.put(fl, f, true, EACH);
+                        }
+                        (_, Nat::Min) => self.two_of(fl, f, a, b, kind, false, |x, y| if y < x { y } else { x })?,
+                        _ => self.two_of(fl, f, a, b, kind, false, |x, y| if x < y { y } else { x })?,
                     }
                 }
                 gives!(Ok::<(), &str>(()))
             }
             Nat::Hash2d => {
-                let (b, c) = (arg(self, 1), if args > 2 { arg(self, 2) } else { Src::One(0.0, true) });
+                let (b, c) = (arg(self, 1), if args > 2 { arg(self, 2) } else { Src::One(0.0, WHOLE) });
                 for s in [a, b, c] {
                     self.numbers(fl, s)?;
                 }
                 if let (Src::One(x, _), Src::One(y, _), Src::One(z, _)) = (a, b, c) {
-                    self.set_one(fl, f, hash2d(js_i32(x), js_i32(y), js_i32(z)), false);
+                    self.set_one(fl, f, hash2d(js_i32(x), js_i32(y), js_i32(z)), FLOAT);
                 } else {
                     for i in 0..n {
                         if fl.cur.on[i] != 0 {
                             self.tmp[i] = hash2d(js_i32(self.at(a, i)), js_i32(self.at(b, i)), js_i32(self.at(c, i)));
                         }
                     }
-                    self.put(fl, f, true, false);
+                    self.put(fl, f, true, FLOAT);
                 }
                 gives!(Ok::<(), &str>(()))
             }
             Nat::Px | Nat::BlendPx | Nat::AddPx => {
                 let Src::One(s, _) = a else { return Err("each turn draws into a surface of its own") };
                 let p = unsafe { self.picture(l, s)? };
-                let (x, y, c, k) = (arg(self, 1), arg(self, 2), arg(self, 3), if args > 4 { arg(self, 4) } else { Src::One(0.5, false) });
+                let (x, y, c, k) = (arg(self, 1), arg(self, 2), arg(self, 3), if args > 4 { arg(self, 4) } else { Src::One(0.5, FLOAT) });
                 for s in [x, y, k] {
                     self.numbers(fl, s)?;
                 }
@@ -2256,7 +2367,7 @@ impl Machine {
                 let Src::One(s, _) = a else { return Err("each turn draws into a surface of its own") };
                 let p = unsafe { self.picture(l, s)? };
                 let of: [Src; 4] = std::array::from_fn(|k| arg(self, k + 1));
-                let (c, k) = (arg(self, 5), if what == Nat::RectBlend { arg(self, 6) } else { Src::One(1.0, true) });
+                let (c, k) = (arg(self, 5), if what == Nat::RectBlend { arg(self, 6) } else { Src::One(1.0, WHOLE) });
                 for s in of.into_iter().chain([k]) {
                     self.numbers(fl, s)?;
                 }
@@ -2286,25 +2397,25 @@ impl Machine {
             }
             Nat::Unpack if args == 1 && want <= 4 => {
                 for k in 0..want {
-                    unsafe { self.get(l, fl, f, a, Src::One(k as f64 + 1.0, true))? };
+                    unsafe { self.get(l, fl, f, a, Src::One(k as f64 + 1.0, WHOLE))? };
                     self.rets[give + k].copy(&self.regs[f], n);
                 }
                 Ok(want)
             }
             Nat::Ipairs => {
                 let next = self.natives.iter().position(|n| n.1 == Nat::Next).unwrap_or(0);
-                self.rets[give].hold(boxed(NATIVE, next), true);
+                self.rets[give].hold(boxed(NATIVE, next), 0);
                 self.rets[give + 1].copy(&self.regs[f + 1], n);
-                self.rets[give + 2].hold(0.0, true);
+                self.rets[give + 2].hold(0.0, WHOLE);
                 Ok(3)
             }
             Nat::Next => {
-                self.two(fl, f + 2, arg(self, 1), Src::One(1.0, true), true, |x, y| x + y)?;
+                self.two(fl, f + 2, arg(self, 1), Src::One(1.0, WHOLE), WHOLE, |x, y| x + y)?;
                 unsafe { self.get(l, fl, f, a, self.src(f + 2))? };
                 // (behind the last one there is no number either)
-                match self.test(self.src(f), Src::One(0.0, true), |v, _| tag(v) == NIL) {
+                match self.test(self.src(f), Src::One(0.0, WHOLE), |v, _| tag(v) == NIL) {
                     Cond::All(false) => self.rets[give].copy(&self.regs[f + 2], n),
-                    Cond::All(true) => self.rets[give].hold(boxed(NIL, 0), true),
+                    Cond::All(true) => self.rets[give].hold(boxed(NIL, 0), 0),
                     Cond::Lanes => {
                         let to = &mut self.rets[give];
                         to.copy(&self.regs[f + 2], n);
@@ -2321,9 +2432,9 @@ impl Machine {
     }
 
     /// Two numbers whose outcome is dear: worked out only where it is asked for.
-    fn pair(&mut self, fl: &Flow, r: usize, a: Src, b: Src, whole: bool, f: impl Fn(f64, f64) -> f64) -> Done<()> {
+    fn pair(&mut self, fl: &Flow, r: usize, a: Src, b: Src, kind: Kind, f: impl Fn(f64, f64) -> f64) -> Done<()> {
         if matches!((a, b), (Src::One(..), Src::One(..))) || fl.cur.n == self.len {
-            return self.two(fl, r, a, b, whole, f);
+            return self.two(fl, r, a, b, kind, f);
         }
         self.numbers(fl, a)?;
         self.numbers(fl, b)?;
@@ -2332,13 +2443,13 @@ impl Machine {
                 self.tmp[i] = f(self.at(a, i), self.at(b, i));
             }
         }
-        self.put(fl, r, true, whole);
+        self.put(fl, r, true, kind);
         Ok(())
     }
 
     /// A whole number of one that may be none; Lua leaves what is too large, or no number at all, as it is.
     fn rounded(&mut self, fl: &Flow, r: usize, a: Src, f: impl Fn(f64) -> f64) -> Done<()> {
-        self.one(fl, r, a, true, false, f)
+        self.one(fl, r, a, WHOLE, false, f)
     }
 
     // ---- one call
@@ -2369,10 +2480,10 @@ impl Machine {
         while done < many {
             (self.len, self.steps) = ((many - done).min(N), 0);
             let g = &mut self.regs[0];
-            (g.many, g.nums, g.whole) = (true, true, true);
+            (g.many, g.nums, g.kind) = (true, true, WHOLE);
             g.v[..self.len].iter_mut().enumerate().for_each(|(i, v)| *v = first + (done + i) as f64 * step);
             for k in 1..code.params {
-                self.regs[k].hold(boxed(NIL, 0), true);
+                self.regs[k].hold(boxed(NIL, 0), 0);
             }
             let mut who = Mask { on: [0; N], n: self.len };
             who.on[..self.len].fill(1);
@@ -2548,6 +2659,7 @@ pub(super) unsafe fn push(l: L, own: c_int, surface: c_int) {
             rets: vec![],
             spare: vec![],
             tmp: Box::new([0.0; N]),
+            tmp_w: Box::new([0; N]),
             cond: Box::new([0; N]),
             len: 0,
             steps: 0,

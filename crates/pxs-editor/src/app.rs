@@ -168,6 +168,8 @@ pub enum Msg {
     Taken(Result<PathBuf, String>),
     /// the earlier versions of a game, as they lie on this computer (versions.rs)
     Versions { game: String, all: Vec<crate::versions::Version> },
+    /// a state of a game was written as a version, or was not and why, and those there are now
+    Kept { game: String, print: [u8; 32], failed: Option<String>, all: Vec<crate::versions::Version> },
     /// a link from the studio named this project, or a second start of the app this save file, while the app runs
     /// (link.rs)
     Linked(crate::link::Wanted),
@@ -293,6 +295,8 @@ pub struct Cover {
     pub busy: bool,
     /// nothing but one colour: the game drew nothing yet
     pub blank: bool,
+    /// the game it was taken of (`glance`): one the Engine took is taken anew once the game is another
+    pub of: u64,
 }
 
 pub struct PlaySession {
@@ -306,6 +310,8 @@ pub struct PlaySession {
     pub fine: u32,
     pub tex: Option<egui::TextureHandle>,
     pub input: pxs_runtime::Input,
+    /// the keys that are down, and the name each went down with
+    pub keys: std::collections::HashMap<egui::Key, String>,
     /// the game's sounds: they stop with the session
     pub sound: pxs_sound::Sound,
     /// what the game saves: in the app's data folder for this project, never in the game's own files (those go to
@@ -478,6 +484,8 @@ pub struct Editor {
     pub shelf: Option<u8>,
     /// the sound output, open while the Play page is, so the first sound of a game is heard
     pub speaker: Option<std::rc::Rc<pxs_sound::Output>>,
+    /// the gamepads, for as long
+    pub pads: Option<pxs_pad::Pads>,
     /// what was written last against what runs, and what the maker shows their AI in the game (play.rs)
     pub newest: crate::play::Newest,
     pub showing: Option<crate::play::Showing>,
@@ -492,6 +500,8 @@ pub struct Editor {
     pub taking: Option<String>,
     /// the earlier versions of the open game (versions.rs)
     pub versions: crate::versions::Versions,
+    /// the games a version is being written of just now, open or not, and what waits to be written after it
+    pub keeping: BTreeMap<String, std::collections::VecDeque<crate::versions::Keep>>,
     pub all_versions: bool,
     /// where the maker was when they were sent to sign in
     pub after_signin: Option<View>,
@@ -623,6 +633,7 @@ impl Editor {
             had_focus: true,
             shelf: None,
             speaker: None,
+            pads: None,
             refs_all: false,
             recipes_all: false,
             newest: Default::default(),
@@ -634,6 +645,7 @@ impl Editor {
             share_again: false,
             taking: None,
             versions: Default::default(),
+            keeping: Default::default(),
             all_versions: false,
             after_signin: None,
             open_asset: None,
@@ -1423,15 +1435,18 @@ impl Editor {
         self.script = path;
     }
 
-    /// The game as the runtime reads it, from what is in memory.
+    /// The game as the runtime reads it, from what is in memory: a copy, for a run or for another thread.
     pub fn game_source(&self) -> pxs_runtime::MemSource {
-        let mut m = pxs_runtime::MemSource::default();
-        for (k, v) in &self.work.files {
-            m.0.insert(k.clone(), v.clone());
-        }
+        pxs_runtime::MemSource(self.game_files().into_iter().map(|(k, v)| (k, v.to_vec())).collect())
+    }
+
+    /// The files of the game, its sheets and models with them, as they lie in memory: a game's sheets may be many
+    /// megabytes, and whoever only looks something up needs no copy of them.
+    pub fn game_files(&self) -> BTreeMap<String, &[u8]> {
+        let mut m: BTreeMap<String, &[u8]> = self.work.files.iter().map(|(k, v)| (k.clone(), v.as_slice())).collect();
         // (a game in its file alone: its sheets and models as the file holds them, under the names it gave them)
         if let Some(f) = self.file.as_ref().filter(|f| f.local) {
-            m.0.extend(f.assets.iter().map(|(k, v)| (k.clone(), v.clone())));
+            m.extend(f.assets.iter().map(|(k, v)| (k.clone(), v.as_slice())));
             return m;
         }
         if let Some(p) = &self.project {
@@ -1440,12 +1455,12 @@ impl Editor {
                 for anim in std::iter::once("default".to_string()).chain(a.moves.iter().cloned()) {
                     if let Some((png, json)) = self.sheets.get(&(a.id.clone(), anim.clone())) {
                         let f = if anim == "default" { n.clone() } else { format!("{n}--{anim}") };
-                        m.0.insert(format!("atlas/{f}.png"), png.clone());
-                        m.0.insert(format!("atlas/{f}.json"), json.clone());
+                        m.insert(format!("atlas/{f}.png"), png);
+                        m.insert(format!("atlas/{f}.json"), json);
                     }
                 }
                 if let Some(Some(model)) = self.models.get(&a.id) {
-                    m.0.insert(format!("models/{n}.pxm"), model.clone());
+                    m.insert(format!("models/{n}.pxm"), model);
                 }
             }
         }
@@ -1511,7 +1526,7 @@ impl Editor {
             .and_then(|p| pxs_export::plugin::installed(&crate::plugins::plugins_dir(), p))
             .map(|(m, _)| self.plugin_env(&m))
             .unwrap_or_default();
-        let out = data_dir().join("exports");
+        let out = crate::savefile::exports_dir();
         self.exporting = true;
         self.export_log = vec!["Exporting…".into()];
         // (a plugin the catalogue withdrew does not run until its owner has decided: the export is built without it,
@@ -1532,7 +1547,8 @@ impl Editor {
     /// The open game's cover, for the Share page: what the maker chose before, else taken now.
     pub fn need_cover(&mut self) {
         let project = self.work.project.clone();
-        if self.cover.as_ref().is_some_and(|c| c.project == project) || !self.work.loaded || self.missing_sheets() > 0 {
+        let of = self.glance();
+        if self.cover.as_ref().is_some_and(|c| c.project == project && (c.chosen || c.busy || c.of == of)) || !self.work.loaded || self.missing_sheets() > 0 {
             return;
         }
         let kept = self.cache.as_ref().and_then(|ca| ca.get(&format!("{project}/cover")));
@@ -1541,7 +1557,10 @@ impl Editor {
         if !chosen && self.waits_for_play() {
             return;
         }
-        self.cover = Some(Cover { project: project.clone(), png: kept, tex: None, chosen, busy: !chosen, blank: false });
+        // (the one before stays until the new one is there)
+        let before = self.cover.take().filter(|c| c.project == project && !chosen);
+        let (png, tex, blank) = before.map_or((kept, None, false), |c| (c.png, c.tex, c.blank));
+        self.cover = Some(Cover { project: project.clone(), png, tex, chosen, busy: !chosen, blank, of });
         if !chosen {
             let src = self.game_source();
             self.jobs.spawn(move || Msg::Cover { project, png: crate::exporting::cover(&src) });
@@ -1881,6 +1900,7 @@ impl Editor {
             Msg::Ours(came) => self.ours_came(came),
             Msg::Taken(r) => self.taken_along(r),
             Msg::Versions { game, all } => self.versions_seen(game, all),
+            Msg::Kept { game, print, failed, all } => self.version_kept(game, print, failed, all),
             Msg::Sheet { asset, anim, rev, result } => {
                 if !self.arrived(&asset, &anim, &rev, result.is_ok()) {
                     return;
@@ -2016,8 +2036,7 @@ impl Editor {
             Msg::Cover { project, png } => {
                 if let Some(c) = self.cover.as_mut().filter(|c| c.project == project && c.busy) {
                     c.blank = png.as_deref().is_none_or(crate::exporting::blank);
-                    c.png = png;
-                    c.busy = false;
+                    (c.png, c.tex, c.busy) = (png, None, false);
                 }
             }
             Msg::Published { project, result } => {

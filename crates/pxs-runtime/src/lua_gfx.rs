@@ -90,8 +90,15 @@ fn part(a: Option<f64>) -> f64 {
 pub(crate) fn col(lua: &Lua, v: &Value, or: Rgba) -> Rgba {
     match v {
         Value::Nil | Value::Boolean(false) => or,
-        Value::String(s) => s.to_str().map_or(Rgba::MAGENTA, |s| state(lua).borrow().palette.color(&s)),
-        _ => Rgba::MAGENTA,
+        Value::String(s) => s.to_str().map_or(Rgba::MAGENTA, |s| {
+            let st = state(lua);
+            let known = st.borrow().palette.get(&s).or_else(|| gfx::parse_hex(&s));
+            known.unwrap_or_else(|| st.borrow_mut().colour(&s))
+        }),
+        _ => {
+            state(lua).borrow_mut().once(format!("a colour is a text, \"#f4a261\" or a name of the palette, and not a {}: drawn magenta", v.type_name()));
+            Rgba::MAGENTA
+        }
     }
 }
 
@@ -115,13 +122,24 @@ pub(crate) fn put(lua: &Lua, op: Op) -> mlua::Result<()> {
     if !st.draws.hold(size_of::<Draw>() + size_of_val(&at) + op.beside()) {
         return Err(many());
     }
+    match now.layer {
+        None if now.blend == Blend::Normal && matches!(op, Op::Clear(c) if c.a == 255) => st.draws.wiped = Some(st.draws.len()),
+        Some(z) => {
+            // (the trap everybody falls into once: the background wiped on the top layer, the world drawn under it)
+            if let Some(i) = st.draws.wiped.take() {
+                let at = st.draw_at.get(i).cloned().flatten().map_or(String::new(), |o| format!("{}:{}: ", o.file, o.line));
+                st.once(format!("{at}gfx.clear is on the top layer and hides what is drawn after it on layer {z}: write gfx.layer(-100) before gfx.clear and gfx.layer() after it"));
+            }
+        }
+        None => {}
+    }
     st.draws.push(Draw { layer: now.layer, world: now.world, blend: now.blend, op });
     st.draw_at.push(at);
     Ok(())
 }
 
 /// gfx.text's options: a number (the size alone) or {size = 1, shadow = colour or true (black),
-/// align = "left"|"center"|"right", font = "tiny"}. The size is rounded, as pixel-core's scale, 1 to 8.
+/// align = "left"|"center"|"right", font = "tiny"|"book"}. The size is rounded, as pixel-core's scale, 1 to 8.
 fn text_style(lua: &Lua, o: &Value) -> mlua::Result<TextStyle> {
     let mut s = TextStyle::default();
     let size = |n: f64| (n + 0.5).floor().clamp(1.0, 8.0) as i32;
@@ -142,9 +160,11 @@ fn text_style(lua: &Lua, o: &Value) -> mlua::Result<TextStyle> {
                 Some("right") => Align::Right,
                 _ => Align::Left,
             };
-            if t.get::<Option<String>>("font")?.as_deref() == Some("tiny") {
-                s.font = Font::Tiny;
-            }
+            s.font = match t.get::<Option<String>>("font")?.as_deref() {
+                Some("tiny") => Font::Tiny,
+                Some("book") => Font::Book,
+                _ => Font::Big,
+            };
         }
         _ => {}
     }
@@ -622,7 +642,7 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
     )?;
     gfx_t.set("clear", lua.create_function(|lua, c: Value| put(lua, Op::Clear(col(lua, &c, Rgba::BLACK))))?)?;
 
-    // text: pixel-core's 5 × 7 font, or font = "tiny"; returns the width
+    // text: pixel-core's 5 × 7 font, or font = "tiny" or "book"; returns the width
     gfx_t.set(
         "text",
         lua.create_function(|lua, (x, y, t, c, o): (f64, f64, Value, Value, Value)| {
@@ -637,6 +657,16 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
         lua.create_function(|lua, (t, o): (Value, Value)| {
             let (text, style) = (t.to_string()?, text_style(lua, &o)?);
             Ok(gfx::measure(&text, style.font, style.size))
+        })?,
+    )?;
+    // a text in lines no wider than this, with the options it is drawn with
+    gfx_t.set(
+        "wrap",
+        lua.create_function(|lua, (t, width, o): (Value, f64, Value)| {
+            let (text, style) = (t.to_string()?, text_style(lua, &o)?);
+            let lines = lua.create_table()?;
+            crate::font::wrap(style.font, &text, px(width) / style.size, |line| lines.raw_push(line))?;
+            Ok(lines)
         })?,
     )?;
 
@@ -695,10 +725,12 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
     let random: Function = math.get("random")?;
     math.set(
         "rng",
-        lua.create_function(move |_, seed: Option<f64>| {
-            let seed = match seed {
-                Some(s) => gfx::js_i32(s),
-                None => random.call::<i64>((0, i32::MAX))? as i32,
+        lua.create_function(move |lua, seed: Value| {
+            let seed = match &seed {
+                Value::Nil => random.call::<i64>((0, i32::MAX))? as i32,
+                // (a text that is no number: the day, a word, a player's name; FNV-1a of its bytes)
+                Value::String(s) if lua.coerce_number(seed.clone())?.is_none() => s.as_bytes().iter().fold(0x811c_9dc5_u32, |n, b| (n ^ *b as u32).wrapping_mul(0x0100_0193)) as i32,
+                _ => gfx::js_i32(f64::from_lua(seed, lua)?),
             };
             Ok(LuaRng(gfx::Rng::new(seed)))
         })?,

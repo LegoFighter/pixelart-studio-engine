@@ -125,8 +125,8 @@ fn many_lines_and_polygons_are_those_drawn_one_by_one() {
         "local l = things(8, 30, { X, Y, X, Y, X, Y, TONE }) for i = 1, #l, 7 do if l[i + 6] > 0 then gfx.poly({ l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4], l[i + 5] }, SHADES[l[i + 6]]) end end",
     );
     same(
-        "gfx.polys(things(9, 20, { X, Y, X, Y, X, Y, X, Y, X, Y }), 20, 'skiff', 5) gfx.polys(things(9, 9, { X, Y, X, Y }), 9, '#ffffff', 2)",
-        "local l = things(9, 20, { X, Y, X, Y, X, Y, X, Y, X, Y }) for i = 1, #l, 10 do gfx.poly({ table.unpack(l, i, i + 9) }, 'skiff') end l = things(9, 9, { X, Y, X, Y }) for i = 1, #l, 4 do gfx.poly({ table.unpack(l, i, i + 3) }) end",
+        "gfx.polys(things(9, 20, { X, Y, X, Y, X, Y, X, Y, X, Y }), 20, '#6ce8ff', 5) gfx.polys(things(9, 9, { X, Y, X, Y }), 9, '#ffffff', 2)",
+        "local l = things(9, 20, { X, Y, X, Y, X, Y, X, Y, X, Y }) for i = 1, #l, 10 do gfx.poly({ table.unpack(l, i, i + 9) }, '#6ce8ff') end l = things(9, 9, { X, Y, X, Y }) for i = 1, #l, 4 do gfx.poly({ table.unpack(l, i, i + 3) }) end",
     );
 }
 

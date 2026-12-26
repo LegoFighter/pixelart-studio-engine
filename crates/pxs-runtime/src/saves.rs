@@ -71,14 +71,17 @@ const EVERY: Duration = Duration::from_secs(1);
 pub struct SaveFile {
     path: PathBuf,
     waiting: Option<String>,
+    /// when a write was tried last
     written: Option<Instant>,
     kept: bool,
+    /// the last write failed: what waits is tried again
+    failed: bool,
 }
 
 impl SaveFile {
     pub fn new(path: PathBuf) -> SaveFile {
         let kept = path.is_file();
-        SaveFile { path, waiting: None, written: None, kept }
+        SaveFile { path, waiting: None, written: None, kept, failed: false }
     }
 
     pub fn path(&self) -> &Path {
@@ -90,26 +93,33 @@ impl SaveFile {
         self.kept || self.waiting.is_some()
     }
 
+    /// Whether the disk does not take the save just now: a host shows it, so nobody closes the game without knowing.
+    pub fn unsaved(&self) -> bool {
+        self.failed
+    }
+
     /// The save on disk, if there is one (for `Runtime::load_save`).
     pub fn read(&self) -> Option<String> {
         std::fs::read_to_string(&self.path).ok()
     }
 
     /// What the game kept this frame (`Runtime::take_save`): written now, or within the second if the last write was
-    /// less than a second ago. Call it every frame, also with None, so a save that waits is written in time.
+    /// less than a second ago. Call it every frame, also with None, so a save that waits is written in time, and one
+    /// the disk did not take is tried again every second. Of tries that fail one after the other only the first says so.
     pub fn offer(&mut self, save: Option<String>) -> Result<(), String> {
         if let Some(s) = save {
             self.waiting = Some(s);
         }
         if self.waiting.is_some() && self.written.is_none_or(|t| t.elapsed() >= EVERY) {
-            return self.flush();
+            let known = self.failed;
+            return self.flush().or_else(|e| if known { Ok(()) } else { Err(e) }); // (once is enough for the log)
         }
         Ok(())
     }
 
-    /// Writes what waits now (the game stops, the window lost the focus).
+    /// Writes what waits now (the game stops, the window lost the focus). It waits on until the disk has taken it.
     pub fn flush(&mut self) -> Result<(), String> {
-        let Some(s) = self.waiting.take() else { return Ok(()) };
+        let Some(s) = &self.waiting else { return Ok(()) };
         self.written = Some(Instant::now());
         let tmp = self.path.with_extension("json.tmp");
         let r = (|| {
@@ -119,8 +129,10 @@ impl SaveFile {
             std::fs::write(&tmp, s.as_bytes())?;
             std::fs::rename(&tmp, &self.path)
         })();
+        self.failed = r.is_err();
         match r {
             Ok(()) => {
+                self.waiting = None;
                 self.kept = true;
                 Ok(())
             }
@@ -132,6 +144,7 @@ impl SaveFile {
     pub fn clear(&mut self) -> Result<(), String> {
         self.waiting = None;
         self.kept = false;
+        self.failed = false;
         match std::fs::remove_file(&self.path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),

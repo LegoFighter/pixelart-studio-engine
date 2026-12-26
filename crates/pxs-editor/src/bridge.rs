@@ -4,8 +4,8 @@
 //! Engine is, and never an address or a key: those are new at every start of the Engine, which leaves them in a file of
 //! its data folder that only this person's programs can read (`NOTE`).
 //!
-//! What needs no game (its tools, the guide, the book of examples) the bridge answers itself, also while no Engine is
-//! open. It opens none and starts nothing.
+//! What needs no game and no server (its tools, the guide, the book of examples) the bridge answers itself, also while no
+//! Engine is open. It opens none and starts nothing.
 
 use serde_json::{Value, json};
 use std::ffi::OsStr;
@@ -22,7 +22,14 @@ const NOTE: &str = "ai.json";
 /// The longest an answer may take: `listen` waits 50 seconds.
 const LONG: Duration = Duration::from_secs(120);
 
-const CLOSED: &str = "The pixelart.studio Engine is not open on this computer, or nobody has connected an AI in it yet. Ask your person to open it (and there, in the settings, “Connect your AI”), then call this again.";
+/// Why nothing answers: no Engine is open, or the one that is open takes no AI yet.
+fn closed(dir: &Path) -> String {
+    match crate::link::runs(dir) {
+        true => "The pixelart.studio Engine is open on this computer, but it takes no AI yet. Ask your person to open its settings and press “Connect your AI” there (or “Switch it on again”, if one was connected before): as soon as that page is open it answers. Then call this again.",
+        false => "The pixelart.studio Engine is not open on this computer. Ask your person to open it, then call this again. The guide and the book of examples answer without it.",
+    }
+    .into()
+}
 
 // --- the Engine's side
 
@@ -81,7 +88,7 @@ fn speak(input: impl BufRead, say: impl Fn(Value) + Send + Clone + 'static, dir:
             let (dir, client) = (dir.to_path_buf(), client.clone());
             std::thread::spawn(move || ask(&dir, &client, r#"{"jsonrpc":"2.0","id":0,"method":"ping"}"#));
         }
-        let here = asked.pointer("/params/name").and_then(Value::as_str).is_some_and(|t| crate::mcp::needs_no_game(t));
+        let here = asked.pointer("/params/name").and_then(Value::as_str).is_some_and(|t| crate::mcp::needs_no_engine(t, asked.pointer("/params/arguments").unwrap_or(&Value::Null)));
         if method != "tools/call" || here {
             if let Some(answer) = crate::mcp::alone(line.as_bytes()) {
                 say(answer);
@@ -105,9 +112,10 @@ fn speak(input: impl BufRead, say: impl Fn(Value) + Send + Clone + 'static, dir:
 
 /// Asks the Engine that is open; in words why there is no answer.
 fn ask(dir: &Path, client: &str, body: &str) -> Result<Value, String> {
-    let note: Value = std::fs::read(dir.join(NOTE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).ok_or(CLOSED)?;
-    let (port, token) = (note["port"].as_u64().and_then(|p| u16::try_from(p).ok()).ok_or(CLOSED)?, note["token"].as_str().ok_or(CLOSED)?);
-    let mut s = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).map_err(|_| CLOSED)?;
+    let shut = || closed(dir);
+    let note: Value = std::fs::read(dir.join(NOTE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).ok_or_else(shut)?;
+    let (port, token) = (note["port"].as_u64().and_then(|p| u16::try_from(p).ok()).ok_or_else(shut)?, note["token"].as_str().ok_or_else(shut)?);
+    let mut s = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).map_err(|_| shut())?;
     let gone = |_| "The Engine did not answer. Is its window open, and not minimized?".to_string();
     s.set_read_timeout(Some(LONG)).map_err(gone)?;
     write!(s, "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\nX-Client: {client}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).map_err(gone)?;
@@ -116,7 +124,7 @@ fn ask(dir: &Path, client: &str, body: &str) -> Result<Value, String> {
     let at = all.windows(4).position(|w| w == b"\r\n\r\n").ok_or_else(|| gone(std::io::ErrorKind::InvalidData.into()))?;
     if !all.starts_with(b"HTTP/1.1 200") {
         // (another program has the port of an Engine that was closed without a word)
-        return Err(CLOSED.into());
+        return Err(shut());
     }
     serde_json::from_slice(&all[at + 4..]).map_err(|e| gone(e.into()))
 }
@@ -241,8 +249,13 @@ mod tests {
         // the maker connects one, with a new game open
         h.state_mut().make_game(crate::newgame::Drawn { own: true, title: "Tin Moon".into(), ..Default::default() });
         h.run_steps(3);
-        assert!(h.state().view == crate::app::View::Connect && !dir.join(NOTE).exists());
-        h.state_mut().set_mcp(true);
+        // (the page that connects one lets it in while it is open, whatever was pressed on it; whoever leaves it and nobody
+        // came has let nobody in)
+        assert!(h.state().view == crate::app::View::Connect && dir.join(NOTE).exists() && !h.state().prefs.mcp);
+        h.state_mut().view = crate::app::View::Play;
+        h.run_steps(2);
+        assert!(!dir.join(NOTE).exists() && !h.state().mcp.on());
+        h.state_mut().view = crate::app::View::Connect;
         h.run_steps(2);
         #[cfg(unix)]
         assert_eq!(std::os::unix::fs::PermissionsExt::mode(&dir.join(NOTE).metadata().unwrap().permissions()) & 0o777, 0o600);
@@ -262,9 +275,56 @@ mod tests {
         h.run_steps(2);
         let e = h.state_mut();
         assert!(e.view == crate::app::View::Play && e.ai_name() == "Claude", "the page went on: {:?}", e.view);
+        assert!(e.prefs.mcp && e.mcp.on(), "it came once: it is let in from then on");
         // switched off, nothing is left behind
         e.set_mcp(false);
         assert!(!dir.join(NOTE).exists());
+    }
+
+    // The bridge tells an Engine that is closed from one that is open and takes no AI: the maker does something else about
+    // each.
+    #[test]
+    fn it_says_what_is_missing() {
+        let f = world();
+        let why = || ask(&f.dir, "claude-ai", "{}").unwrap_err();
+        assert!(why().contains("is not open on this computer") && !why().contains("Connect your AI"), "{}", why());
+        let open = crate::link::alone(&f.dir).unwrap();
+        assert!(why().contains("is open on this computer") && why().contains("press “Connect your AI”"), "{}", why());
+        drop(open);
+        assert!(why().contains("is not open"));
+        // (a note of an Engine that was closed without a word leads nowhere)
+        note(&f.dir, 9, "old").unwrap();
+        assert!(why().contains("is not open"));
+    }
+
+    // Our own whole games come from pixelart.studio, and the open Engine asks there: the bridge has nobody to ask, and
+    // must not wait for one. The guide and the book it answers itself.
+    #[test]
+    fn our_own_games_go_to_the_open_engine() {
+        let (base, _seen) = crate::stub::site(|asked| match asked.at() {
+            "/api/app/ours" => (200, "application/json", r#"{"games":[{"id":"tide-broker","name":"Tide Broker","line":"Buy the tide."}]}"#.to_string()),
+            _ => (404, "application/json", "{}".to_string()),
+        });
+        let f = world();
+        let tool = |name: &str, args: Value| json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": args } });
+        let talk = |line: Value| {
+            let (say, said) = std::sync::mpsc::channel();
+            let at = std::time::Instant::now();
+            speak(std::io::Cursor::new(line.to_string() + "\n"), move |v| say.send(v).unwrap(), &f.dir);
+            assert!(at.elapsed() < Duration::from_secs(10), "{line} took {:?}", at.elapsed());
+            said.recv().unwrap()["result"]["content"][0]["text"].as_str().unwrap().to_string()
+        };
+        // closed: said at once
+        assert!(talk(tool("examples", json!({ "words": "our games" }))).contains("is not open"));
+        assert!(talk(tool("example", json!({ "name": "tide-broker" }))).contains("is not open"));
+        assert!(talk(tool("examples", json!({ "words": "cloud" }))).contains("book of examples"));
+        assert!(talk(tool("example", json!({ "name": "lightning-herder/lightning-bolt" }))).contains("lightning"));
+        assert!(talk(tool("guide", json!({}))).contains("## The game folder"));
+        // open: from the server
+        let open = crate::mcp::tests::open_engine(&f.dir, &base);
+        let list = talk(tool("examples", json!({ "words": "Our games" })));
+        assert!(list.contains("tide-broker: Tide Broker. Buy the tide."), "{list}");
+        drop(open);
     }
 
     // What the programs are handed starts this very app.

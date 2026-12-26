@@ -84,7 +84,7 @@ fn the_story_is_played_from_its_file() {
           if input.pressed("down") then print(story.state("first-bell")) end
           if input.pressed("back") then story.reset() end
         end
-        function draw() gfx.clear("black"); story.draw() end"#;
+        function draw() gfx.clear(); story.draw() end"#;
     let mut rt = game(MAIN, Some(STORY));
     steps(&mut rt, 1);
     assert_eq!(rt.take_log(), ["new 2"]);
@@ -126,6 +126,95 @@ fn the_story_is_played_from_its_file() {
     press(&mut rt, "back");
     press(&mut rt, "down");
     assert_eq!(rt.take_log(), ["true", "new"]);
+}
+
+/// The mouse and a finger play it as well: a click on the box goes on, one on an answer takes it, one beside the box does
+/// nothing, the answer under the mouse is the one the keys would take; and under fingers the answers stand further apart.
+#[test]
+fn the_story_is_played_with_the_mouse_and_a_finger() {
+    const MAIN: &str = r#"
+        local story = require("recipes.story")
+        function update(dt)
+          if story.update(dt) then return end
+          if input.pressed("up") then story.with("runa") end
+        end
+        function draw() gfx.clear(); story.draw() end"#;
+    let click = |rt: &mut Runtime, x: f32, y: f32, finger: bool| {
+        let mut i = Input { mouse: (x, y), ..Input::default() };
+        i.button("mouse:left", true);
+        if finger {
+            i.finger(1, Some((x, y)));
+        }
+        rt.step(1.0 / 60.0, &i);
+        rt.render(&mut Frame::new(200, 112));
+        rt.step(1.0 / 60.0, &Input { mouse: (x, y), ..Input::default() });
+        rt.render(&mut Frame::new(200, 112));
+        assert_eq!(rt.error, None);
+    };
+    // where the golden mark before the answer stands, that is which one is taken
+    let mark = |rt: &mut Runtime| {
+        let mut f = Frame::new(200, 112);
+        rt.render(&mut f);
+        (0..112).find(|y| f.px[(y * 200 + 17) as usize] == 0xffd452 && f.px[((y + 1) * 200 + 18) as usize] == 0xffd452)
+    };
+    let kept = |rt: &mut Runtime| rt.take_save().unwrap_or_default();
+
+    for finger in [false, true] {
+        let mut rt = game(MAIN, Some(STORY));
+        steps(&mut rt, 1);
+        press(&mut rt, "up"); // she speaks
+        rt.render(&mut Frame::new(200, 112));
+        click(&mut rt, 100.0, 10.0, finger); // beside the box
+        click(&mut rt, 100.0, 90.0, finger); // the whole line at once
+        click(&mut rt, 100.0, 90.0, finger); // the second line
+        steps(&mut rt, 60);
+        let first = mark(&mut rt).expect("the answers are there, the first one marked");
+        // the mouse over the second one, then the keys, then the mouse again
+        let over = |rt: &mut Runtime, y: u32| {
+            rt.step(1.0 / 60.0, &Input { mouse: (100.0, y as f32), ..Input::default() });
+            mark(rt).unwrap()
+        };
+        let apart = if finger { 24 } else { 11 };
+        assert_eq!(over(&mut rt, first + apart), first + apart);
+        let mut up = Input { mouse: (100.0, (first + apart) as f32), ..Input::default() };
+        up.pressed.insert("up".into());
+        rt.step(1.0 / 60.0, &up);
+        assert_eq!(mark(&mut rt), Some(first), "a mouse that lies still leaves the keys alone");
+        assert_eq!(over(&mut rt, first + apart + 1), first + apart);
+        // on the line above the answers nothing is chosen
+        click(&mut rt, 100.0, (first - 9) as f32, finger);
+        assert!(mark(&mut rt).is_some() && kept(&mut rt).is_empty());
+        click(&mut rt, 100.0, first as f32, finger); // "I will look" opens the quest and leads on to her thanks
+        assert_eq!(kept(&mut rt), r#"{"story":{"first-bell":"open"}}"#);
+    }
+}
+
+/// A game that set the box's place and height for the old font: the box is at least that high, and never too small for
+/// what it holds; a long answer goes on in a second row.
+#[test]
+fn the_box_of_the_story_holds_its_text() {
+    const LONG: &str = r#"{"dialogues":[{"id":"a","lines":[{"text":"One two three four five six seven eight nine ten eleven twelve thirteen."}],
+      "answers":[{"text":"Yes"},{"text":"No, and I will tell you why as soon as the last of the lamps is out"},{"text":"Perhaps"}]}]}"#;
+    let box_of = |opts: &str| {
+        let mut rt = game(&format!(r#"
+            local story = require("recipes.story")
+            function init() story.talk("a") end
+            function update(dt) story.update(dt) end
+            function draw() gfx.clear(); story.draw({opts}) end"#), Some(LONG));
+        steps(&mut rt, 130);
+        let mut f = Frame::new(200, 112);
+        rt.render(&mut f);
+        let lit: Vec<usize> = (0..112).filter(|y| f.px[y * 200 + 6] == 0x3a3673).collect();
+        // (no letter lies on the border or under it: the row before the last is empty)
+        let bottom = *lit.last().unwrap();
+        assert!((8..192).all(|x| f.px[(bottom - 1) * 200 + x] == f.px[(bottom - 1) * 200 + 8]), "{opts}: something reaches the border");
+        (lit[0], bottom + 1)
+    };
+    // two rows of the line, four of the answers: 18 + 6 × 11
+    assert_eq!(box_of(""), (22, 106));
+    assert_eq!(box_of("{ y = 10, h = 100 }"), (10, 110), "the game's own box stays");
+    assert_eq!(box_of("{ y = 10, h = 80 }"), (10, 90), "closer rows where it is just large enough for them");
+    assert_eq!(box_of("{ y = 60, h = 40 }"), (34, 112), "and larger where it is not");
 }
 
 /// A game without a story: the recipe says nothing and breaks nothing.

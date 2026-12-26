@@ -661,5 +661,8 @@
  "Closest games:": "Найближчі ігри:",
  "How new your AI finds it": "Наскільки новою її вважає ваш ШІ",
  "What your game gets from standing on the list": "Що дає вашій грі місце у списку",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Ваш ШІ ще не сказав, наскільки нова ця гра. Скажіть йому: «Порівняй нашу гру з іншими»."
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Ваш ШІ ще не сказав, наскільки нова ця гра. Скажіть йому: «Порівняй нашу гру з іншими».",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Не вдалося зберегти гру в нинішньому вигляді в розділі «Попередні версії». На диску ще є місце?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

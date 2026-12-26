@@ -468,6 +468,13 @@ pub fn mechanic(files: &Files) -> (Mechanic, Vec<String>) {
     read(files.get(MECHANIC), &MECHANIC_IS)
 }
 
+/// What the keys do, where the slide's file says nothing of them: what game.json says ("controls", the words of the
+/// window in which a player assigns them), in the player's language or (`plain`) in one that is the same for everybody.
+pub fn named(def: &pxs_runtime::GameDef, plain: bool) -> Vec<Control> {
+    let words = |s: &pxs_runtime::Said| if plain { s.plain() } else { s.now() }.to_string();
+    def.controls.iter().map(|(k, s)| Control { key: k.clone(), does: words(s) }).filter(|c| !none(&c.does) && !c.key.starts_with("pad")).take(CONTROLS).collect()
+}
+
 pub fn story(files: &Files) -> (Story, Vec<String>) {
     let (mut s, wrong): (Story, _) = read(files.get(STORY), &STORY_IS);
     s.name_all();

@@ -661,5 +661,8 @@
  "Closest games:": "Dichtstbijzijnde spellen:",
  "How new your AI finds it": "Zo nieuw vindt je AI het",
  "What your game gets from standing on the list": "Wat je spel eraan heeft om op de lijst te staan",
- "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Je AI heeft nog niet gezegd hoe nieuw dit spel is. Zeg: “Vergelijk ons spel met de andere.”"
+ "Your AI has not said yet how new this game is. Tell it: “Compare our game with the others.”": "Je AI heeft nog niet gezegd hoe nieuw dit spel is. Zeg: “Vergelijk ons spel met de andere.”",
+ "Your game as it is now could not be kept under Earlier versions. Is there still room on your disk?": "Je spel zoals het nu is, kon niet bij ‘Eerdere versies’ worden bewaard. Is er nog ruimte op je schijf?",
+ "Linux (ARM)": "Linux (ARM)",
+ "Linux (PC)": "Linux (PC)"
 }

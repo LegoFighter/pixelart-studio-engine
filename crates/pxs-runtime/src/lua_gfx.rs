@@ -536,7 +536,7 @@ pub(crate) fn install(lua: &Lua, g: &Table) -> mlua::Result<()> {
         lua.create_function(|lua, mode: Option<String>| {
             let b = match mode.as_deref() {
                 None => Blend::Normal,
-                Some(m) => Blend::named(m).ok_or_else(|| runtime(format!("gfx.blend: “{m}” is not a way to blend (\"normal\", \"add\" or \"multiply\")")))?,
+                Some(m) => Blend::named(m).ok_or_else(|| runtime(format!("gfx.blend: “{m}” is not a way to blend (\"normal\", \"add\", \"multiply\" or \"erase\")")))?,
             };
             let st = state(lua);
             let was = std::mem::replace(&mut st.borrow_mut().draws.now.blend, b);

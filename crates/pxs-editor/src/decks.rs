@@ -252,7 +252,7 @@ impl Editor {
         self.decks.steps.drain(..over);
     }
 
-    fn write_design(&mut self, files: Vec<(String, Option<Vec<u8>>)>) {
+    pub fn write_design(&mut self, files: Vec<(String, Option<Vec<u8>>)>) {
         self.save_script_text();
         for (path, data) in files {
             match data {

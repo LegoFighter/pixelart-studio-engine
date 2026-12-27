@@ -9,10 +9,12 @@
 
 use pxs_deck::facts::{self as design, ART, Files, Is, List, MECHANIC, Place, STORY, clean, under};
 use pxs_deck::{DECK, DECK_IS, DRAWING, DRAWINGS, Deck, FITS, Facts, Maker, Page, Slide, reserved};
+use crate::scriptmap::{self, PARTS_FILE, Said};
 use pxs_runtime::GameDef;
 use serde_json::{Map, Value, json};
 
-pub const PARTS: [&str; 4] = ["art", "mechanic", "story", "deck"];
+/// The three pages, the slides that show them, and which scripts belong together (scriptmap.rs).
+pub const PARTS: [&str; 5] = ["art", "mechanic", "story", "deck", "files"];
 
 /// What a write does: the files as they are then, and what the tool says of it.
 #[derive(Debug)]
@@ -177,12 +179,12 @@ fn known(name: &str) -> Result<&'static str, String> {
 
 /// The part whose file this is.
 pub fn page_of(path: &str) -> Option<&'static str> {
-    [(ART, PARTS[0]), (MECHANIC, PARTS[1]), (STORY, PARTS[2]), (DECK, PARTS[3]), (FITS, PARTS[3])].into_iter().find(|(p, _)| *p == path).map(|(_, n)| n)
+    [(ART, PARTS[0]), (MECHANIC, PARTS[1]), (STORY, PARTS[2]), (DECK, PARTS[3]), (FITS, PARTS[3]), (PARTS_FILE, PARTS[4])].into_iter().find(|(p, _)| *p == path).map(|(_, n)| n)
 }
 
 /// The file a part stands in.
 pub fn file_of(part: &str) -> Option<&'static str> {
-    [ART, MECHANIC, STORY, DECK].into_iter().find(|p| page_of(p) == Some(part))
+    [ART, MECHANIC, STORY, DECK, PARTS_FILE].into_iter().find(|p| page_of(p) == Some(part))
 }
 
 /// A game.json that is written whole without the idea card keeps the one that stands: only `design` takes sentences out
@@ -200,6 +202,11 @@ pub fn keep_card(files: &Files, text: String) -> (String, String) {
 /// `design` with a part alone: what stands there, what is empty, what does not hold.
 pub fn read(files: &Files, name: &str) -> Result<String, String> {
     let name = known(name)?;
+    if name == "files" {
+        let said = Said::of(files);
+        let how = "Give your person parts to find their way by, in words they would use for the game (\"The van\", \"The people\"), and an icon and a sentence for each.";
+        return Ok(format!("{DATA}\n{}\n{}{}", json!(said), if said.parts.is_empty() { how } else { "" }, sorted(&said, files)));
+    }
     let wrong = match name {
         "art" => design::art(files).1,
         "mechanic" => design::mechanic(files).1,
@@ -478,10 +485,56 @@ pub fn begin(mut files: Files, name: &str, write: impl FnOnce(&Files) -> Result<
     Ok(did)
 }
 
+/// What no part has yet, and what the parts name in vain.
+fn sorted(said: &Said, files: &Files) -> String {
+    let (none, lost) = said.left(files);
+    let few = |l: &[String]| l.iter().take(40).cloned().collect::<Vec<_>>().join(", ") + if l.len() > 40 { ", …" } else { "" };
+    let mut out = String::new();
+    if !none.is_empty() {
+        out.push_str(&format!(" In no part: {}.", few(&none)));
+    }
+    if !lost.is_empty() {
+        out.push_str(&format!(" No script is called so: {}.", few(&lost)));
+    }
+    out
+}
+
+/// The part files: the whole list of parts, as it is from now on.
+fn sort(files: &Files, with: &Value) -> Result<Did, String> {
+    let given = fits(with.clone(), &scriptmap::SAID_IS, "")?;
+    if !given.contains_key("parts") {
+        return Err(refuse(&["with is {parts: [{name, icon, about, files}]}, all of them: the list takes the place of the one before".into()]));
+    }
+    let now: Said = serde_json::from_value(Value::Object(given)).unwrap_or_default();
+    if let Some(p) = now.parts.iter().find(|p| p.name.is_empty() || p.files.is_empty()) {
+        return Err(refuse(&[format!("each part has a name and files, and “{}” lacks one", p.name)]));
+    }
+    if now == Said::of(files) {
+        return Ok(Did { files: vec![], said: "Nothing changed: it says so already.".into() });
+    }
+    let data = (!now.parts.is_empty()).then(|| design::write(&now));
+    let said = if data.is_some() { format!("Written: your person finds the scripts by these parts now, on the page Scripts.{}", sorted(&now, files)) } else { "Taken out: the page Scripts sorts them by their names again.".into() };
+    Ok(Did { files: vec![(PARTS_FILE.into(), data)], said })
+}
+
+/// What `game` says where the scripts are many and no part holds them, or some of them.
+pub fn note_files(files: &Files) -> Option<String> {
+    let said = Said::of(files);
+    let (none, _) = said.left(files);
+    let none: Vec<String> = none.into_iter().filter(|p| p != "game.json").collect();
+    if said.parts.is_empty() {
+        return (none.len() >= scriptmap::MANY).then(|| format!("The game has {} scripts, and your person looks at a long list of them. When you have a moment, sort them into parts they understand: design, part files.", none.len()));
+    }
+    (!none.is_empty()).then(|| format!("Scripts in no part yet (design, part files): {}.", none.iter().take(12).cloned().collect::<Vec<_>>().join(", ")))
+}
+
 /// `design` with something to write: the files as they are then, or why nothing is written.
 pub fn write(files: &Files, name: &str, with: &Value, replace: bool) -> Result<Did, String> {
     let name = known(name)?;
     let Value::Object(given) = with else { return Err("with is an object of the part's fields.".into()) };
+    if name == "files" {
+        return sort(files, with);
+    }
     let mut m = Merge::default();
     let mut out: Vec<(String, Option<Vec<u8>>)> = vec![];
     let no_game = || "game.json does not read just now, and holds a part of this: mend it first (read game.json).".to_string();
@@ -631,6 +684,31 @@ pub fn note(files: &Files) -> String {
 mod tests {
     use super::*;
     use pxs_deck::Fits;
+
+    #[test]
+    fn the_agent_sorts_the_scripts_into_parts() {
+        let mut f = game();
+        for p in ["scripts/van.lua", "scripts/street/steer.lua", "scripts/street/cars.lua"] {
+            f.insert(p.into(), vec![]);
+        }
+        assert_eq!(note_files(&f), None, "a few need no parts");
+        let write = |f: &Files, with: Value| write(f, "files", &with, false);
+        let mut many = f.clone();
+        many.extend((0..12).map(|n| (format!("scripts/art/a{n}.lua"), vec![])));
+        assert!(note_files(&many).unwrap().contains("The game has 16 scripts"));
+        for wrong in [json!({}), json!({"parts": [{"name": "The van"}]}), json!({"parts": [{"files": ["van"]}]}), json!({"parts": [{"name": "The van", "icon": "lorry", "files": ["van"]}]}), json!({"parts": [{"name": "The van", "files": ["van"], "colour": "red"}]})] {
+            assert!(write(&f, wrong.clone()).unwrap_err().starts_with("Nothing was written"), "{wrong}");
+        }
+        let parts = json!({"parts": [{"name": "The van", "icon": "vehicle", "about": "How it drives.", "files": ["scripts/van.lua", "scripts/street/*", "horn"]}]});
+        let did = write(&f, parts.clone()).unwrap();
+        assert!(did.said.contains("In no part: game.json, scripts/main.lua.") && did.said.contains("No script is called so: horn."), "{}", did.said);
+        f.insert(did.files[0].0.clone(), did.files[0].1.clone().unwrap());
+        assert_eq!((did.files[0].0.as_str(), page_of(PARTS_FILE), file_of("files")), (PARTS_FILE, Some("files"), Some(PARTS_FILE)));
+        assert!(read(&f, "files").unwrap().contains("\"about\":\"How it drives.\""));
+        assert!(write(&f, parts).unwrap().files.is_empty(), "the same again changes nothing");
+        assert_eq!(note_files(&f).unwrap(), "Scripts in no part yet (design, part files): scripts/main.lua.");
+        assert_eq!(write(&f, json!({"parts": []})).unwrap().files, [(PARTS_FILE.to_string(), None)]);
+    }
 
     fn game() -> Files {
         let main = "function draw() gfx.clear() end";

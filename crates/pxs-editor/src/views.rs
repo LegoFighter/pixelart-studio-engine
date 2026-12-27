@@ -177,37 +177,6 @@ impl Editor {
         });
     }
 
-    pub fn scripts_view(&mut self, ui: &mut Ui) {
-        ui.horizontal_wrapped(|ui| {
-            if self.to_save() && gold(ui, "Save").clicked() {
-                self.save();
-            }
-            let files: Vec<String> = self.work.files.keys().filter(|k| k.ends_with(".lua") || k.as_str() == "game.json").cloned().collect();
-            for f in files {
-                let on = f == self.script;
-                let dirty = self.work.dirty.contains(&f);
-                if ui.selectable_label(on, format!("{}{}", f.trim_start_matches("scripts/"), if dirty { " •" } else { "" })).clicked() && !on {
-                    self.save_script_text();
-                    self.open_script(f);
-                }
-            }
-        });
-        self.changed_by(ui);
-        let before = self.script_text.clone();
-        let typing = egui::ScrollArea::vertical().id_salt("code").show(ui, |ui| {
-            if self.only_look() {
-                // (to read and to select in, not to type in)
-                ui.add(egui::TextEdit::multiline(&mut self.script_text.as_str()).code_editor().desired_rows(24).desired_width(f32::INFINITY));
-                return false;
-            }
-            ui.add(egui::TextEdit::multiline(&mut self.script_text).code_editor().desired_rows(24).desired_width(f32::INFINITY).lock_focus(true)).has_focus()
-        });
-        if before != self.script_text {
-            self.save_script_text();
-        }
-        self.typing_game = typing.inner && self.script == "game.json";
-    }
-
     /// One asset, large: every side, every movement, played or stepped.
     pub fn stage_view(&mut self, ui: &mut Ui) {
         let Some(id) = self.open_asset.clone() else { return };

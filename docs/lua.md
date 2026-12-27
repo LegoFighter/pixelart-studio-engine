@@ -22,6 +22,9 @@ uses. New assets come from pixelart.studio: the maker's AI writes them through p
 written by hand. Everything else is the game's own and is kept in its cloud save, except sound files: they stay on the
 maker's computer.
 
+Begin every script with a comment that says in one sentence what it does: `-- The van: how it drives and turns.` The
+Engine shows it on its page Scripts, beside the script's name and the scripts it works with.
+
 ## game.json
 
 ```json
@@ -463,7 +466,9 @@ back, and every `draw()` (and every `update()`) begins at their defaults:
 - `gfx.blend("add")`: additive light, each channel `min(255, below + colour × alpha)`. `gfx.blend("multiply")`:
   shade, each channel `below × colour / 255`, laid over by the colour's alpha: white leaves what is there, a grey
   darkens it, a colour tints it, nothing gets lighter. A picture drawn this way is a light map over what lies
-  under it. `gfx.blend("normal")` (the default): laid over by its alpha. Any other word is an error.
+  under it. `gfx.blend("erase")`: takes what is there out of a canvas, as much as the draw covers it (its colour does
+  not matter); on the screen, which has nothing behind it, it does nothing. `gfx.blend("normal")` (the default): laid
+  over by its alpha. Any other word is an error.
 - `gfx.target(img)`: the following draws go straight into the image `img`, in its own pixels (layer and world do not
   apply there); `gfx.target()` goes back to the screen. Drawing into an image happens at once; draws on the screen are
   kept and made into the picture after `draw()`. An image of `gfx.art` cannot be a target (draw it into a canvas).
@@ -577,6 +582,19 @@ gfx.draw(ship, x, y, { scale = 2, angle = 30, anchor = "center", outline = "obsD
   `angle` (degrees clockwise), `anchor` (`{ax, ay}` in the image's pixels, default `{0, 0}` the top left; `"center"`
   the middle), `outline` (a colour), `tint` (every pixel that shows in this colour), `alpha` (0 to 1). Every pixel is
   taken from the nearest pixel of the image: never a blur, never a colour the image does not have (but by alpha).
+
+One picture seen through the shape of another (what a lamp shows, a window, a spyglass, a wipe between two scenes): draw
+the picture into a canvas, take away what lies outside the shape, draw the canvas. The shape is an image that is solid
+where nothing shall be seen, so its edge can be any pixels you like, dithered ones too:
+
+```lua
+gfx.target(seen)                       -- a canvas as large as the shape
+gfx.draw(summer, camera.x - x, camera.y - y)
+gfx.blend("erase")
+gfx.draw(outside, 0, 0)                -- solid outside the round, see-through in it
+gfx.target()                           -- (and gfx.blend("normal"))
+gfx.draw(seen, x, y)                   -- over the winter that is already there
+```
 
 ### Many at once (`gfx.many`, `gfx.lines`, `gfx.polys`)
 

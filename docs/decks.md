@@ -22,6 +22,7 @@ All of them lie among the game's own files, so the cloud save and a save file ca
 | `design/deck.json` | order, other words, slides left out, slides of the agent's own | the agent |
 | `design/<slide>.lua` | the picture of the slide of that name, drawn in Lua with the game's own scripts | the agent |
 | `design/fits.json` | what the maker said to each slide | the page, on the maker's click |
+| `design/files.json` | which scripts belong together (`crates/pxs-editor/src/scriptmap.rs`); on no slide, but on the page Scripts | the agent, `design` part `files` |
 
 Without `deck.json` there is a deck all the same: the facts make one by themselves. Everything under `design/` stays out
 of an export and out of a posted game; `data/story.json` goes along, because the game plays it.

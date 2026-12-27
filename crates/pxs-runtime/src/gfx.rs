@@ -194,13 +194,15 @@ impl Rng {
 /// How a draw lays its colours on what is there: "normal" (alpha), "add" (light: each channel
 /// min(255, dst + src·a), pixel-core's addPx) or "multiply" (shade: each channel dst·src/255, laid over by a: white
 /// leaves what is there, black takes it away; what the old games do by hand where a lamp or a shadow darkens a
-/// picture).
+/// picture). "erase" lays no colour: it takes what is there out of an image, as much as the draw covers it, so one
+/// picture can be shown through the shape of another. The screen has nothing behind it: there it does nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Blend {
     #[default]
     Normal,
     Add,
     Multiply,
+    Erase,
 }
 
 impl Blend {
@@ -210,11 +212,12 @@ impl Blend {
             Blend::Normal => "normal",
             Blend::Add => "add",
             Blend::Multiply => "multiply",
+            Blend::Erase => "erase",
         }
     }
 
     pub fn named(name: &str) -> Option<Blend> {
-        [Blend::Normal, Blend::Add, Blend::Multiply].into_iter().find(|b| b.name() == name)
+        [Blend::Normal, Blend::Add, Blend::Multiply, Blend::Erase].into_iter().find(|b| b.name() == name)
     }
 }
 
@@ -237,6 +240,8 @@ pub trait Target {
     fn plus(&mut self, i: usize, rgb: u32, k: f64);
     /// multiplies pixel `i` by `rgb` (each channel dst·src/255), `a` of it (0 < a ≤ 1)
     fn times(&mut self, i: usize, rgb: u32, a: f64);
+    /// takes `a` of pixel `i` out of an image (0 < a ≤ 1); a frame has nothing behind it and stays as it is
+    fn wipe(&mut self, _i: usize, _a: f64) {}
     /// every pixel this colour (gfx.clear)
     fn fill(&mut self, c: Rgba, blend: Blend);
     /// lays the pixels of a picture's row beside each other from pixel `i` on: the same as one by one
@@ -503,6 +508,9 @@ impl Target for Frame {
     }
 
     fn block(&mut self, (x0, x1, y0, y1): (usize, usize, usize, usize), w: usize, rgb: u32, a: f64, blend: Blend) {
+        if blend == Blend::Erase {
+            return;
+        }
         let px = &mut self.px;
         if blend == Blend::Normal && a >= 1.0 {
             return (y0..y1).for_each(|y| px[y * w + x0..y * w + x1].fill(rgb));
@@ -511,6 +519,7 @@ impl Target for Frame {
             Blend::Normal => lerp(d, rgb, a),
             Blend::Add => lighten(d, rgb, a),
             Blend::Multiply => shade(d, rgb, a),
+            Blend::Erase => d,
         };
         if (x1 - x0) * (y1 - y0) < BY_TABLE {
             return each(x0, x1, y0, y1, w, |i| px[i] = one(px[i]));
@@ -575,6 +584,9 @@ impl Frame {
 
     /// Each pixel for itself, in fractions: what the rules of the blends say.
     fn one_by_one(row: &mut [u32], px: &[[u8; 4]], lay: &Lay) {
+        if lay.blend == Blend::Erase {
+            return;
+        }
         let px = px.iter().copied();
         let rgb = |p: [u8; 4]| lay.tint.unwrap_or((p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32);
         match lay.blend {
@@ -669,6 +681,13 @@ impl Image {
         });
     }
 
+    fn wipe_at(p: &mut [u8], a: f64) {
+        p[3] = round(p[3] as f64 * (1.0 - a)) as u8;
+        if p[3] == 0 {
+            p.fill(0);
+        }
+    }
+
     fn over_at(p: &mut [u8], rgb: u32, a: f64) {
         let src = [channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)];
         if a >= 1.0 {
@@ -708,6 +727,16 @@ impl Image {
 
     /// Each pixel for itself, in fractions: what the rules of the blends say.
     fn one_by_one(to: &mut [[u8; 4]], px: &[[u8; 4]], lay: &Lay) {
+        if lay.blend == Blend::Erase {
+            for (d, p) in to.iter_mut().zip(px) {
+                match p[3] {
+                    0 => {}
+                    255 if lay.alpha >= 1.0 => *d = [0; 4],
+                    a => Image::wipe_at(d, lay.alpha.min(1.0) * (a as f64 / 255.0)),
+                }
+            }
+            return;
+        }
         let px = px.iter().copied();
         if lay.tint.is_none() && lay.alpha == 1.0 {
             match lay.blend {
@@ -742,6 +771,7 @@ impl Image {
                         }
                     }
                 }
+                Blend::Erase => {}
             }
             return;
         }
@@ -769,6 +799,7 @@ impl Image {
                         Blend::Normal => Image::over_at(d, rgb, a),
                         Blend::Add => Image::plus_at(d, rgb, a),
                         Blend::Multiply => Image::times_at(d, rgb, a),
+                        Blend::Erase => Image::wipe_at(d, a),
                     }
                 }
             }
@@ -837,6 +868,7 @@ impl Target for Image {
             Blend::Normal => Image::over_at(d, rgb, a),
             Blend::Add => Image::plus_at(d, rgb, a),
             Blend::Multiply => Image::times_at(d, rgb, a),
+            Blend::Erase => Image::wipe_at(d, a),
         };
         if blend == Blend::Normal && a >= 1.0 {
             let mut c = [0; 4];
@@ -879,6 +911,11 @@ impl Target for Image {
     #[inline]
     fn times(&mut self, i: usize, rgb: u32, a: f64) {
         Image::times_at(&mut self.rgba[i * 4..i * 4 + 4], rgb, a);
+    }
+
+    #[inline]
+    fn wipe(&mut self, i: usize, a: f64) {
+        Image::wipe_at(&mut self.rgba[i * 4..i * 4 + 4], a);
     }
 
     /// An image is cleared to exactly the colour, see-through too (gfx.clear("#00000000") empties a canvas).
@@ -960,8 +997,10 @@ impl<'a, T: Target> Pen<'a, T> {
             self.t.over(i, rgb, a.min(1.0));
         } else if self.blend == Blend::Add {
             self.t.plus(i, rgb, a);
-        } else {
+        } else if self.blend == Blend::Multiply {
             self.t.times(i, rgb, a.min(1.0));
+        } else {
+            self.t.wipe(i, a.min(1.0));
         }
     }
 

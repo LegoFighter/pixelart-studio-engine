@@ -394,6 +394,8 @@ pub struct Editor {
     pub work: Work,
     pub script: String,
     pub script_text: String,
+    /// how the page Scripts looks at them (files.rs)
+    pub tree: crate::files::Files,
     /// requests for projects are numbered: the last one, the last one shown of the list and of the open project, and
     /// the one from which on names count again after one was given here
     asked_n: u64,
@@ -629,6 +631,7 @@ impl Editor {
             work: Work::default(),
             script: "scripts/main.lua".into(),
             script_text: String::new(),
+            tree: Default::default(),
             asked_n: 0,
             list_at: 0,
             detail_at: 0,

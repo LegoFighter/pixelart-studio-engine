@@ -35,6 +35,7 @@ function draw()
     gfx.draw(page, 11, 3, { tint = "#80ff40", alpha = 0.8 }) gfx.draw(page, 150, 90, { scale = 0.6, spin = 20 * i, flipy = true })
   end
   gfx.target(page) gfx.blend("multiply") gfx.draw(page, 1, 1) gfx.target() gfx.blend("normal")
+  gfx.target(page) gfx.blend("erase") gfx.circle(60, 60, 41, "#ffffff90") gfx.draw(page, 9, 4, { alpha = 0.3 }) gfx.target() gfx.blend("normal")
   gfx.draw(page, 160, 90)
 end
 "##;

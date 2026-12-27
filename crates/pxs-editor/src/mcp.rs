@@ -815,7 +815,7 @@ pub fn tools() -> Value {
           "description": "The game open in the Engine: its project, its game.json (size, palette, light, scene, sounds) with every asset as sprite.new names it and each animation's sheet (frames, fps, cell, sides, anchor), its files (bytes, unsaved), whether it runs in the editor and its last error, and what its idea card says or lacks. Call it first, and again when the maker has changed the game.",
           "inputSchema": schema(json!({}), &[]) },
         { "name": "design",
-          "description": "What maker and agent agreed on; the maker sees it as slides on three pages. Read a part before you draw (art), change a rule (mechanic) or write a scene (story). with: the fields to write, the rest stays. What would change a slide the maker called fitting needs replace: true, only when they asked for it. art: mood, view, size [w,h], time (day, dusk or night), palette [\"fog0 #1a2230 deep mist\": its name in code, and what the maker calls it], outline, light, never (what is never seen in this game), references [{from: \"example\", id}]; mood, view, outline, light and never are each a text of a sentence or two, no list. mechanic: idea {goal, action, resistance, twist, like, differs, unique: how new you judge it, as compare_game says}, loop [3-5 steps], controls [{key, does}], win, lose. story: characters, quests, dialogues, found by id; {id, remove: true} takes one out (fields: guide, topic story). deck: how it is presented: order [slide ids], slides [{id, page, title, words, at, hide, lua}], lua: the slide's picture in place of the Engine's, which is made of the game's clip or cover (guide, topic slides). A slide's picture shows this game: its places, figures and things, drawn with the game's own scripts and pictures. Never a scene that is not in the game.",
+          "description": "What maker and agent agreed on; the maker sees it as slides on three pages. Read a part before you draw (art), change a rule (mechanic) or write a scene (story). with: the fields to write, the rest stays. What would change a slide the maker called fitting needs replace: true, only when they asked for it. art: mood, view, size [w,h], time (day, dusk or night), palette [\"fog0 #1a2230 deep mist\": its name in code, and what the maker calls it], outline, light, never (what is never seen in this game), references [{from: \"example\", id}]; mood, view, outline, light and never are each a text of a sentence or two, no list. mechanic: idea {goal, action, resistance, twist, like, differs, unique: how new you judge it, as compare_game says}, loop [3-5 steps], controls [{key, does}], win, lose. story: characters, quests, dialogues, found by id; {id, remove: true} takes one out (fields: guide, topic story). deck: how it is presented: order [slide ids], slides [{id, page, title, words, at, hide, lua}], lua: the slide's picture in place of the Engine's, which is made of the game's clip or cover (guide, topic slides). A slide's picture shows this game: its places, figures and things, drawn with the game's own scripts and pictures. Never a scene that is not in the game. files: which scripts belong together, for your person to find their way on the page Scripts: parts [{name: \"The van\", icon, about: one sentence, files: [\"scripts/van.lua\", \"scripts/street/*\"]}], at most 24, always the whole list; name and about in their language; icon one of start, settings, rules, person, foe, animal, vehicle, world, weather, picture, sound, screen, words, save, tools, slides, page. Begin every script with a comment of one sentence that says what it does: the page shows it.",
           "inputSchema": schema(json!({ "part": { "type": "string", "enum": design_tool::PARTS }, "with": { "type": "object" }, "replace": { "type": "boolean" } }), &["part"]) },
         { "name": "read",
           "description": "A file of the open game: a script or a .json as text, as the editor holds it (with the maker's edits not yet saved); a picture (a sheet: atlas/<asset>.png) as a picture, made larger by whole pixels so every pixel can be judged.",
@@ -2387,9 +2387,13 @@ fn facts(o: &Open) -> Value {
             "The assets list of game.json is the editor's, kept from the game's projects of assets; the rest of game.json is the game's.",
             idea,
             last_change(),
+            design_tool::note_files(o.files),
             "Before you write or change the game, read rules: what is posted at pixelart.studio is the maker's own, and a copy of a known game is not taken there.",
         ],
     });
+    if let Some(notes) = all["notes"].as_array_mut() {
+        notes.retain(|n| !n.is_null());
+    }
     if !o.marks.is_empty() {
         all["marked_by_the_maker"] = json!(o.marks);
     }
@@ -2593,7 +2597,11 @@ impl Host for Editor {
 
     fn design(&mut self, files: Vec<(String, Option<Vec<u8>>)>) {
         let paths: Vec<String> = files.iter().map(|(p, _)| p.clone()).collect();
-        self.agent_designs(files);
+        if paths.iter().all(|p| p == crate::scriptmap::PARTS_FILE) {
+            self.write_design(files); // (on no slide: nothing there to take back)
+        } else {
+            self.agent_designs(files);
+        }
         self.save_written();
         // (a page only maker and agent read changes nothing in the game that runs)
         if paths.iter().any(|p| !p.starts_with("design/")) {

@@ -265,6 +265,43 @@ fn fractions_and_multiply_from_lua() {
     assert_eq!([px(&f, 60, 2), px(&f, 61, 2), px(&f, 62, 2)], [0xb45a2d, 0xc86432, 0xc83200]);
 }
 
+// "erase" takes out of a canvas what a draw covers, by its alpha, whichever way the draw lays its pixels; the screen has
+// nothing behind it and stays as it is.
+#[test]
+fn erase_takes_out_of_a_canvas() {
+    let mut rt = game(
+        r##"
+        function draw()
+          gfx.clear("#0000ff")
+          page, hole = page or gfx.canvas(64, 16), hole or gfx.canvas(24, 4)
+          gfx.target(hole) gfx.clear("#00000000") gfx.rect(0, 0, 20, 4, "#123456") gfx.rect(20, 0, 2, 4, "#ffffff80")
+          gfx.target(page) gfx.clear("#ff0000")
+          assert(gfx.blend("erase") == "normal")
+          gfx.draw(hole, 0, 0)                          -- a picture: 20 solid, 2 half, 2 empty
+          gfx.draw(hole, 30, 0, { alpha = 0.5 })        -- half of it
+          gfx.rect(0, 8, 8, 2, "#ffffff")               -- small and large blocks, one pixel, a line
+          gfx.rect(10, 8, 40, 8, "#00000080")
+          gfx.pixel(60, 8, "#ffffff") gfx.line(56, 12, 58, 12, "#ffffff")
+          gfx.rect(0, 8, 8, 2, "#ffffff")               -- nothing is left to take: it stays empty
+          gfx.target()
+          gfx.blend("normal")
+          gfx.draw(page, 0, 0)
+          gfx.blend("erase") gfx.rect(0, 16, 64, 16, "#ffffff") gfx.draw(page, 0, 16) gfx.pixel(1, 17, "#ffffff")
+          gfx.blend("normal")
+        end
+        "##,
+    );
+    for _ in 0..2 {
+        let f = frame(&mut rt, 0.0);
+        let row = |y: u32, xs: &[u32]| -> Vec<u32> { xs.iter().map(|&x| px(&f, x, y)).collect() };
+        assert_eq!(row(1, &[0, 7, 19, 20, 21, 22, 25]), [0x0000ff, 0x0000ff, 0x0000ff, 0x7f0080, 0x7f0080, 0xff0000, 0xff0000]);
+        assert_eq!(row(1, &[29, 30, 49, 50, 52]), [0xff0000, 0x800080 - 0x80 + 0x7f, 0x800080 - 0x80 + 0x7f, 0xbf0040, 0xff0000]);
+        assert_eq!(row(8, &[0, 7, 8, 10, 49, 50, 60, 61]), [0x0000ff, 0x0000ff, 0xff0000, 0x7f0080, 0x7f0080, 0xff0000, 0x0000ff, 0xff0000]);
+        assert_eq!(row(12, &[55, 56, 58, 59]), [0xff0000, 0x0000ff, 0x0000ff, 0xff0000]);
+        assert_eq!(row(17, &[0, 1, 30, 63]), [0x0000ff; 4], "the screen stays as it is");
+    }
+}
+
 /// The alpha of a drawn image is the number the game gives, not that number in single precision: 0.21 of 255 over 105
 /// is 136.5, and pixel-core rounds what a Lua number makes of it (137). Kept as an f32 it was a level darker.
 #[test]

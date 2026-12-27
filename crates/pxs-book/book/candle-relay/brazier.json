@@ -1,0 +1,43 @@
+{
+  "example": "candle-relay/brazier",
+  "kind": "function",
+  "function": "drawBrazier",
+  "params": ["sx", "feetY", "lit", "justLitTimer", "time"],
+  "calls": [[40, 80, false, 0, 4.65], [90, 80, true, 0, 0.3], [150, 80, true, 0.4, 12.233]],
+  "surface": [384, 216],
+  "background": "#231510",
+  "at": [28, 24],
+  "size": [169, 93],
+  "also": [
+    {
+      "calls": [[348, 144, false, 0, 4.649999999999989]],
+      "at": [336, 124],
+      "size": [25, 23],
+      "picture": "brazier.2.png"
+    },
+    {
+      "calls": [[61.6, 100.4, true, 0.2, 3.77]],
+      "at": [18, 46],
+      "size": [87, 87],
+      "picture": "brazier.3.png"
+    },
+    { "calls": [[-20.3, 152, true, 0, 7.05]], "at": [0, 112], "size": [17, 57], "picture": "brazier.4.png" },
+    {
+      "calls": [[392, 144, false, 0, 5.316666666666653]],
+      "at": [380, 130],
+      "size": [4, 13],
+      "picture": "brazier.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-candle-relay/art.ts", "lines": [1018, 1053] },
+  "needs": {
+    "functions": [],
+    "constants": ["BRAZIER_PAL", "SPR_BRAZIER_UNLIT", "SPR_BRAZIER_LIT0", "SPR_BRAZIER_LIT1"],
+    "palette": { "PAL": ["ember0", "ember1", "fire1", "fire2", "fire3", "ink", "iron0", "iron1", "iron2"] },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "glow": 5, "sprite": 3, "px": 6 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

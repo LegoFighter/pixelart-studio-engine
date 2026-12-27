@@ -1,0 +1,49 @@
+{
+  "background": "#192e46",
+  "names": {"drawPorcelainCottage": "snowy-cottage"},
+  "skip": {
+    "drawParlorBackdrop": "only the house is taken from this game",
+    "drawDomeInteriorBackdrop": "only the house is taken from this game",
+    "drawAlpineValleyAndBanks": "only the house is taken from this game",
+    "drawNutcracker": "only the house is taken from this game",
+    "drawAvalancheWave": "only the house is taken from this game",
+    "drawCrystalDomeGlass": "only the house is taken from this game",
+    "drawMusicBoxBase": "only the house is taken from this game",
+    "drawSnowflakes": "only the house is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_HUD_HOUSE",
+      "SPR_SOLDIER_A",
+      "SPR_SOLDIER_B",
+      "SPR_SCOUT_A",
+      "SPR_SCOUT_B",
+      "SPR_CAPTAIN_A",
+      "SPR_CAPTAIN_B",
+      "SPR_CANNONEER_A",
+      "SPR_CANNONEER_B",
+      "SPR_KING_A",
+      "SPR_KING_B",
+      "SPR_PINE",
+      "only the house is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawPorcelainCottage": {
+      "args": [
+        [40, 60, "chalet", 3, 0.6, 0, 0, 0, 3.55],
+        [78, 60, "chapel", 3, 0.6, 0, 0, 0, 2.4],
+        [116, 60, "chalet", 1, 0, 0, 0, 0, 5.2],
+        [152, 60, "chalet", 0, 0, 0, 0, 0, 5.2]
+      ],
+      "also": [
+        [235.8049535592436, 146.64915663110781, "chalet", 3, 0.2, 0, 0, 0, 3.55],
+        [100.5, 80.5, "chapel", 2, 1, 0, 0.6, 0, 7.31],
+        [60, 90, "chalet", 2, 0.3, 0.1, 0, 0, 0.4],
+        [60, 90, "chapel", 1, 0, 0.13, 0, 0, 0],
+        [60.4, 90.2, "chalet", 3, 0, 0, 0.2, 0, 1.9],
+        [60, 90, "chapel", 3, 0, 0, 0.27, 0, 1.17]
+      ]
+    }
+  }
+}

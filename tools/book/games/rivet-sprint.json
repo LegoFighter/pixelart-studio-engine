@@ -1,0 +1,37 @@
+{
+  "background": "#7d5a6b",
+  "skip": {
+    "drawSunsetBackdrop": "only the person is taken from this game",
+    "drawBaseDeck": "only the person is taken from this game",
+    "drawForgeBrazier": "only the person is taken from this game",
+    "drawTruss": "only the person is taken from this game",
+    "drawCraneHook": "only the person is taken from this game",
+    "drawUpdraft": "only the person is taken from this game",
+    "drawWindRibbons": "only the person is taken from this game",
+    "drawTongSlash": "only the person is taken from this game",
+    "drawWeldArc": "only the person is taken from this game",
+    "drawHud": "only the person is taken from this game",
+    "drawAimArc": "only the person is taken from this game"
+  },
+  "palettes": {"workman": "WORKER_PAL"},
+  "sprites": {
+    "workman": {
+      "idle": "SPR_WORKER_IDLE",
+      "run1": "SPR_WORKER_RUN1",
+      "run2": "SPR_WORKER_RUN2",
+      "jump": "SPR_WORKER_JUMP",
+      "fall": "SPR_WORKER_FALL",
+      "throw": "SPR_WORKER_TOSS",
+      "strike": "SPR_WORKER_SLAM"
+    },
+    "other-sprites": [
+      "SPR_RIVET_A",
+      "SPR_RIVET_B",
+      "SPR_RIVET_SUPER",
+      "SPR_BOLT_ON",
+      "SPR_BOLT_OFF",
+      "SPR_BIPLANE",
+      "only the person is taken from this game"
+    ]
+  }
+}

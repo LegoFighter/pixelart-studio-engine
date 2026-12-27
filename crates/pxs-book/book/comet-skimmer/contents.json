@@ -1,0 +1,29 @@
+{
+  "game": { "slug": "comet-skimmer", "title": "Comet Skimmer", "url": "https://pixelart.studio/games/comet-skimmer" },
+  "art": {
+    "file": "packages/px-comet-skimmer/art.ts",
+    "lines": 1281,
+    "drawingFunctions": 11,
+    "helpers": 1,
+    "sprites": 16
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "flame-wave", "kind": "function", "of": "drawSolarFlareBand", "size": [168, 91], "lines": 138 }],
+  "folded": { "tailMeterColor": { "into": [], "why": "a helper without a surface that no example needs" } },
+  "open": [
+    { "name": "drawBoulder", "why": "only fire is taken from this game" },
+    { "name": "drawBoulderUmbra", "why": "only fire is taken from this game" },
+    { "name": "drawCometNucleus", "why": "only fire is taken from this game" },
+    { "name": "drawCrystalShard", "why": "only fire is taken from this game" },
+    { "name": "drawIcePlume", "why": "its arguments cannot be written down (a function)" },
+    { "name": "drawNucleusCrystal", "why": "only fire is taken from this game" },
+    { "name": "drawPickSlash", "why": "only fire is taken from this game" },
+    { "name": "drawSkimmer", "why": "only fire is taken from this game" },
+    { "name": "drawSkimmerWake", "why": "only fire is taken from this game" },
+    { "name": "drawSpaceBackdrop", "why": "only fire is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only fire is taken from this game"
+    }
+  ]
+}

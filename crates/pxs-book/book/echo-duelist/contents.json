@@ -1,0 +1,42 @@
+{
+  "game": { "slug": "echo-duelist", "title": "Echo Duelist", "url": "https://pixelart.studio/games/echo-duelist" },
+  "art": {
+    "file": "packages/px-echo-duelist/art.ts",
+    "lines": 1078,
+    "drawingFunctions": 13,
+    "helpers": 1,
+    "sprites": 18
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    { "name": "blossom-petal", "kind": "function", "of": "drawPlumPetal", "size": [151, 68], "lines": 42 },
+    {
+      "name": "moonlit-courtyard",
+      "kind": "function",
+      "of": "drawCourtyardBackdrop",
+      "size": [384, 216],
+      "lines": 394
+    }
+  ],
+  "folded": {
+    "SPR_LANTERN": { "into": ["moonlit-courtyard"], "why": "rows a drawing function draws" },
+    "buildCourtyardBackdrop": { "into": ["moonlit-courtyard"], "why": "a helper without a surface" },
+    "drawBambooLeafCanopy": { "into": ["moonlit-courtyard"], "why": "drawn only from inside other functions of art.ts" },
+    "drawBambooStalk": { "into": ["moonlit-courtyard"], "why": "drawn only from inside other functions of art.ts" },
+    "drawPlumBranch": { "into": ["moonlit-courtyard"], "why": "drawn only from inside other functions of art.ts" },
+    "drawPlumCluster": { "into": ["moonlit-courtyard"], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawAcousticRing", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawBackTarget", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawBaitTether", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawBladeGlint", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawGroundShadow", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawLotusHeart", "why": "only the blossoms and the courtyard are taken from this game" },
+    { "name": "drawPalmArc", "why": "only the blossoms and the courtyard are taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the blossoms and the courtyard are taken from this game"
+    }
+  ]
+}

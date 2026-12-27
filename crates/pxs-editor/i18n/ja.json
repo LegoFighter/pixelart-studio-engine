@@ -510,7 +510,7 @@
  "Open Cursor": "Cursorを開く",
  "Open Plugins to decide": "「プラグイン」を開いて決める",
  "Open a file": "ファイルを開く",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "pixelart.studio Engine で私のゲーム「{1}」を開いて。最初の小さな一歩を作ったら、どうすれば自分らしいゲームになるか、私に質問して。",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "pixelart.studio Engine で私のゲーム「{1}」を開いて。どんな見た目にしたいかを私に聞いてから、最初の小さな一歩を作ってください。",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "pixelart.studio Engine で私のゲーム「{1}」を開いて。アイデアがあるから聞いて。",
  "Open pixelart.studio": "pixelart.studio を開く",
  "Open the browser": "ブラウザーを開く",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "{1}用のゲームをパッケージ化しています。",
  "The game for {1} is here: {2}": "{1}用のゲームはここにあります: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "このゲームは pixelart.studio に保存されていません。公開されるのは、そこに保存されているものです。",
- "The game is too big (at most 200 MB).": "ゲームが大きすぎます（最大200 MB）。",
+ "The game is too big (at most 100 MB).": "ゲームが大きすぎます（最大100 MB）。",
  "The game keeps to its rules.": "ゲームは自分のルールどおりに動いています。",
  "The game runs as before. Where it would play one of them, you hear nothing.": "ゲームはこれまでどおり動きます。取り除いた音が鳴るはずの場面では、何も聞こえません。",
  "The game's project is not one of your team's on pixelart.studio.": "このゲームのプロジェクトは、pixelart.studio のあなたのチームのものではありません。",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.ioはまだ前回送ったものを処理しています。1分後にもう一度試してください。",
  "{1} for {2}": "{1}（{2}用）",
  "{1} is being packed.": "{1}をパッケージ化しています。",
- "{1} is on its way to itch.io: {2} %": "{1}をitch.ioに送っています: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1}をitch.ioに送っています: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "私たちのDiscordにも、画像とあなたの名前つきで表示されます。"
 }

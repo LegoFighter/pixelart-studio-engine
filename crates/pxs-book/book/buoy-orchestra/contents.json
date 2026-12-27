@@ -1,0 +1,49 @@
+{
+  "game": {
+    "slug": "buoy-orchestra",
+    "title": "Buoy Orchestra",
+    "url": "https://pixelart.studio/games/buoy-orchestra"
+  },
+  "art": {
+    "file": "packages/px-buoy-orchestra/art.ts",
+    "lines": 1263,
+    "drawingFunctions": 16,
+    "helpers": 2,
+    "sprites": 13
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "silver-swell-crest",
+      "kind": "function",
+      "of": "drawSilverSwellCrest",
+      "size": [89, 130],
+      "lines": 74
+    }
+  ],
+  "folded": {
+    "drawBreakwaterCell": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawChannelMarker": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "lerpColor": { "into": [], "why": "a helper without a surface that no example needs" },
+    "makeBuoyPalette": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawBayBackdrop", "why": "only water is taken from this game" },
+    { "name": "drawBuoySprite", "why": "only water is taken from this game" },
+    { "name": "drawChordBadge", "why": "only water is taken from this game" },
+    { "name": "drawColorDot", "why": "only water is taken from this game" },
+    { "name": "drawCrossCurrent", "why": "only water is taken from this game" },
+    { "name": "drawDottedLine", "why": "only water is taken from this game" },
+    { "name": "drawHarmonicChordThreads", "why": "only water is taken from this game" },
+    { "name": "drawMiniBuoy", "why": "only water is taken from this game" },
+    { "name": "drawPodHeart", "why": "only water is taken from this game" },
+    { "name": "drawTwilightSkyAndHorizon", "why": "only water is taken from this game" },
+    { "name": "drawWaveFrontHighlight", "why": "only water is taken from this game" },
+    { "name": "drawWhalePod", "why": "only water is taken from this game" },
+    { "name": "drawWhirlpool", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

@@ -3414,6 +3414,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pxs-trial"
+version = "0.1.0-alpha"
+dependencies = [
+ "libc",
+ "pxs-runtime",
+ "serde_json",
+]
+
+[[package]]
 name = "pxs-tv"
 version = "0.1.0-alpha"
 dependencies = [

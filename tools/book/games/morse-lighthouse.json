@@ -1,0 +1,37 @@
+{
+  "background": "#183956",
+  "skip": {},
+  "sprites": {
+    "other-sprites": [
+      "SHIP_FREIGHTER_F0",
+      "SHIP_FREIGHTER_F1",
+      "SHIP_CLIPPER_F0",
+      "SHIP_CLIPPER_F1",
+      "SHIP_SOS_F0",
+      "SHIP_SOS_F1",
+      "REEF_LARGE",
+      "REEF_SMALL",
+      "KRAKEN_F0",
+      "KRAKEN_F1",
+      "STALKER_F0",
+      "STALKER_F1",
+      "LEVIATHAN_F0",
+      "LEVIATHAN_F1",
+      "BUOY_WARN",
+      "ICON_HULL_FULL",
+      "ICON_HULL_EMPTY",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawHeadlandAndHarbor": {
+      "args": [[4.4499999999999895, true, true, 0.11611999999999999, false, 0.39999999999999925, 0]],
+      "also": [
+        [0, false, false, 0, false, 0, 0],
+        [12.7, true, false, 0.8, false, -2.2, 0],
+        [31.45, false, false, 0.75, false, 1.9, 0.6],
+        [-1.9, false, true, 1, true, 3.1, 1]
+      ]
+    }
+  }
+}

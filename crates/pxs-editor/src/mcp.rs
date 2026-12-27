@@ -68,7 +68,7 @@ const BODY_TIME: Duration = Duration::from_secs(60);
 /// How an AI speaks with somebody who does not program: the words pixelart.studio's own MCP uses as well.
 macro_rules! talk_like {
     () => {
-        "Your person very likely cannot program. Talk about the game, in their language, in short sentences a friend would say; never about files, tools, code or errors. Ask at most two questions at a time, and only what changes the game. How it looks you propose yourself: they say what is off when they see it. "
+        "Your person very likely cannot program. Talk about the game, in their language, in short sentences a friend would say; never about files, tools, code or errors. Ask at most two questions at a time, and only what changes the game. THE LOOK COMES FIRST, AND IT IS THEIRS: your first answer to a new game asks which look, and how fine its pixels are, with three looks that fit this game and are far apart; draw nothing before they have chosen, unless they named one or leave it to you. Then draw from what is there, not from memory: search `examples` for each kind of thing first. "
     };
 }
 
@@ -77,7 +77,7 @@ macro_rules! talk_like {
 const INSTRUCTIONS: &str = concat!(
     "The pixelart.studio Engine on this computer: your person's pixel-art game is open in it and runs there while you build it. YOU ARE WHAT WRITES, AND HOW YOU BUILD IS YOUR CHOICE. ",
     talk_like!(),
-    "A NEW GAME: 1) `game` says what is there and, under begun_with, how the game was begun and how to go on from there (`how_to_begin`). 2) `rules` and `guide`, once: read the rules before you write or change a game, and of the guide the parts it names that your game needs. 3) Say in a few sentences which game you see and ask your one or two questions. When they told you what the game is about, build that one thing at once as a small first step they can play, and ask beside it. 4) From then on small steps: AGREE, WRITE, LOOK, LISTEN. Your person sees the game in the Engine and every change as you write it. Write one small step. `look`: does it run, what does it look like on their screen, what is the error; `shot` shows a moment of it with keys pressed. Mend that before you go on. Keep what you two agree on as slides (`design`: how it looks, what one does in it, who is in it): they say what fits. Then `listen` with wait 50: your person points at places in the running game and says a few words; do it, say so with `done`, and listen again, for as long as they are there. ",
+    "A NEW GAME: 1) `game` says what is there and, under begun_with, how the game was begun and how to go on from there (`how_to_begin`). 2) `rules` and `guide`, once: read the rules before you write or change a game, and of the guide the parts it names that your game needs. 3) Say in a sentence which game you see and ask for the look. When they have chosen, build the one thing at its heart as a small first step they can play, and ask your next question beside it. 4) From then on small steps: AGREE, WRITE, LOOK, LISTEN. Your person sees the game in the Engine and every change as you write it. Write one small step. `look`: does it run, what does it look like on their screen, what is the error; `shot` shows a moment of it with keys pressed. Mend that before you go on. Keep what you two agree on as slides (`design`: how it looks, what one does in it, who is in it): they say what fits. Then `listen` with wait 50: your person points at places in the running game and says a few words; do it, say so with `done`, and listen again, for as long as they are there. ",
     "PLAY IT YOURSELF: with `play` you play the game live, move by move. Once there is something to play, offer it in one sentence: you play it through, they can watch. After a bigger change play before you say that it works. Then say what a player would say. ",
     "RULES FOR GAMES: what your person builds is up to them. The list of games at pixelart.studio has house rules and takes no copy of a known game: asked for one (\"make Flappy Bird\"), build it, and say in a sentence that it cannot be posted there. ",
     "NEW OR KNOWN: before you build, `compare_game` names the games closest to your idea; ask it again before the game is posted. Score yourself how new it is (unique in the idea card), strictly: below 40, change the twist first. ",
@@ -1425,7 +1425,7 @@ const TOPICS: [(&str, &str); 25] = [
     ("story", "data files, and characters, quests and dialogues that a recipe plays"),
     ("slides", "the slides of Art Direction, Core Mechanic and Story, and how to draw one"),
     ("recipes", "the built-in helpers with every option: juice, particles, menus, dialogue"),
-    ("pixelcore", "the small engine our own 2D pixel games are written on, with a whole small game"),
+    ("pixelcore", "the small engine our own 2D pixel games are written on, for a game whose maker chose that look, with a whole small game"),
     ("example", "a small game with sprites and recipes, whole"),
     ("feels", "how a game looks and feels, with numbers"),
     ("sandbox", "what a game may take, and what an error does"),
@@ -2990,7 +2990,7 @@ pub(crate) mod tests {
     #[test]
     fn the_first_words_are_about_the_game() {
         assert!(INSTRUCTIONS.len() <= 5200, "the first words are {} characters long", INSTRUCTIONS.len());
-        for want in ["very likely cannot program", "never about files, tools, code or errors", "at most two questions at a time", "a small first step they can play", "AGREE, WRITE, LOOK, LISTEN"] {
+        for want in ["very likely cannot program", "never about files, tools, code or errors", "at most two questions at a time", "three looks that fit this game and are far apart", "a small first step they can play", "AGREE, WRITE, LOOK, LISTEN"] {
             assert!(INSTRUCTIONS.contains(want), "the first words lack “{want}”");
         }
         for want in ["very likely cannot program", "at most two questions at a time", "one small thing they can play"] {

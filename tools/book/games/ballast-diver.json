@@ -1,0 +1,46 @@
+{
+  "background": "#0b2533",
+  "skip": {
+    "drawTrenchBackground": "only water is taken from this game",
+    "drawTrenchWalls": "only water is taken from this game",
+    "drawGalleonRibShelf": "only water is taken from this game",
+    "drawDepthAirlock": "only water is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "BELL_IDLE",
+      "BELL_DUMP",
+      "LOOT_DOUBLOON",
+      "LOOT_INGOT",
+      "LOOT_CHALICE",
+      "LOOT_PEARL",
+      "LOOT_CROWN",
+      "JELLY_F0",
+      "JELLY_F1",
+      "LEVIATHAN_HEAD_IDLE",
+      "LEVIATHAN_HEAD_LUNGE",
+      "LEVIATHAN_SEG",
+      "LEVIATHAN_TAIL",
+      "MINE_SPRITE",
+      "VENT_SPRITE",
+      "HEART_FULL",
+      "HEART_EMPTY",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawAirPocket": {
+      "args": [
+        [60, 60, 27, 0.9721333333333331, 3.5499999999999923, false],
+        [140, 60, 27, 0.55, 4.1, true],
+        [215, 60, 27, 0, 2.7, false]
+      ],
+      "also": [
+        [272, 114, 27, 0.9721333333333331, 3.5499999999999923, true],
+        [102, -6, 26, 1, 2.7, false],
+        [102.5, 52.4, 18.5, 0.135, 39.3, true],
+        [200, 100, 40, 1, -1.7, false]
+      ]
+    }
+  }
+}

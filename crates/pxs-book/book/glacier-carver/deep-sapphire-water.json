@@ -1,0 +1,70 @@
+{
+  "example": "glacier-carver/deep-sapphire-water",
+  "kind": "function",
+  "function": "drawDeepSapphireWater",
+  "params": ["waterY", "seabedY", "time", "sills"],
+  "calls": [[126, 204, 3.766666666666658, []]],
+  "surface": [384, 216],
+  "background": "#0a274a",
+  "at": [0, 126],
+  "size": [384, 90],
+  "also": [
+    {
+      "calls": [[126, 204, 3.766666666666658, [{ "xLeft": 248, "xRight": 306, "topY": 164, "endangered": true }]]],
+      "at": [0, 126],
+      "size": [384, 90],
+      "picture": "deep-sapphire-water.2.png"
+    },
+    {
+      "calls": [
+        [
+          118,
+          198,
+          21.4,
+          [
+            { "xLeft": 70.5, "xRight": 92.25, "topY": 170.5, "endangered": false },
+            { "xLeft": 300, "xRight": 380, "topY": 150, "endangered": false }
+          ]
+        ]
+      ],
+      "at": [0, 118],
+      "size": [384, 98],
+      "picture": "deep-sapphire-water.3.png"
+    },
+    {
+      "calls": [[40, 190, -2.3, []]],
+      "at": [0, 40],
+      "size": [384, 176],
+      "picture": "deep-sapphire-water.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-glacier-carver/art.ts", "lines": [492, 592] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "beaconRed",
+        "bridgeWarn",
+        "shelfDanger",
+        "shelfDark",
+        "shelfEdge",
+        "shelfMid",
+        "shelfTop",
+        "subEdge",
+        "waterAbyss",
+        "waterDeep",
+        "waterMid",
+        "waterTop"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 1, "addPx": 1476, "px": 5023 },
+  "notes": {
+    "addPx (strength as a fraction: gfx.pixel's fourth argument under gfx.blend(\"add\"))": 1476,
+    "addPx at a fraction": 1476
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

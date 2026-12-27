@@ -1,0 +1,52 @@
+{
+  "example": "ballast-diver/air-pocket",
+  "kind": "function",
+  "function": "drawAirPocket",
+  "params": ["cx", "cy", "radius", "reserveRatio", "time", "active"],
+  "calls": [
+    [60, 60, 27, 0.9721333333333331, 3.5499999999999923, false],
+    [140, 60, 27, 0.55, 4.1, true],
+    [215, 60, 27, 0, 2.7, false]
+  ],
+  "surface": [384, 216],
+  "background": "#0b2533",
+  "at": [24, 28],
+  "size": [223, 69],
+  "also": [
+    {
+      "calls": [[272, 114, 27, 0.9721333333333331, 3.5499999999999923, true]],
+      "at": [236, 80],
+      "size": [73, 73],
+      "picture": "air-pocket.2.png"
+    },
+    {
+      "calls": [[102, -6, 26, 1, 2.7, false]],
+      "at": [68, 0],
+      "size": [69, 31],
+      "picture": "air-pocket.3.png"
+    },
+    {
+      "calls": [[102.5, 52.4, 18.5, 0.135, 39.3, true]],
+      "at": [81, 32],
+      "size": [46, 45],
+      "picture": "air-pocket.4.png"
+    },
+    {
+      "calls": [[200, 100, 40, 1, -1.7, false]],
+      "at": [152, 56],
+      "size": [97, 93],
+      "picture": "air-pocket.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-ballast-diver/art.ts", "lines": [720, 776] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["abyssVoid", "cyanBright", "cyanWhite", "ironHi", "woodDeep", "woodHi", "woodMid"] },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "glow": 3, "rect": 378, "px": 439, "blendPx": 1830, "drawTiny": 6 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 1830 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,36 @@
+{
+  "background": "#1c2747",
+  "names": {"drawExpressTrain": "steam-train"},
+  "skip": {
+    "drawPostcardScene": "only smoke is taken from this game",
+    "drawPostageStamp": "only smoke is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_TOOL_UV",
+      "SPR_TOOL_KETTLE",
+      "SPR_TOOL_LOUPE",
+      "SPR_STAMP_CLEAR",
+      "SPR_STAMP_SEIZE",
+      "SPR_WAX_OK",
+      "SPR_WAX_BROKEN",
+      "SPR_SPY_KEY",
+      "SPR_SPY_EYE",
+      "SPR_SPY_DAGGER",
+      "SPR_VALID_HORN",
+      "SPR_BRASS_LAMP",
+      "only smoke is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawExpressTrain": {
+      "args": [[150, 40, 71.19999999999982, 12.150000000000183, true]],
+      "also": [
+        [56, 5, 21.60000000000002, 1.5999999999999992, false],
+        [83.19999999999982, 5, 71.19999999999982, 12.150000000000183, true],
+        [300.4, 60.6, 262.86666666666787, 39.34999999999905, true],
+        [200, 30, 0, 0, false]
+      ]
+    }
+  }
+}

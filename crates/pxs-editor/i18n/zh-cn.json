@@ -510,7 +510,7 @@
  "Open Cursor": "打开 Cursor",
  "Open Plugins to decide": "打开“插件”来决定",
  "Open a file": "打开文件",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "在 pixelart.studio Engine 里打开我的游戏“{1}”。先做出一小步，然后问问我，怎样才能让它有我自己的味道。",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "在 pixelart.studio Engine 里打开我的游戏“{1}”。先问问我想要什么样的画面，再做出小小的第一步。",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "在 pixelart.studio Engine 里打开我的游戏“{1}”。我有个点子。",
  "Open pixelart.studio": "打开 pixelart.studio",
  "Open the browser": "打开浏览器",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "正在为 {1} 打包游戏。",
  "The game for {1} is here: {2}": "给 {1} 的游戏在这里：{2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "这个游戏没有保存在 pixelart.studio 上，而发布的是保存在那里的内容。",
- "The game is too big (at most 200 MB).": "游戏太大了（最多 200 MB）。",
+ "The game is too big (at most 100 MB).": "游戏太大了（最多 100 MB）。",
  "The game keeps to its rules.": "游戏遵守了它自己的规则。",
  "The game runs as before. Where it would play one of them, you hear nothing.": "游戏照常运行，只是原本该播放这些声音的地方，听不到声音。",
  "The game's project is not one of your team's on pixelart.studio.": "这个游戏的项目不属于你在 pixelart.studio 上的团队。",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io 还在处理你上次发送的内容。请一分钟后再试。",
  "{1} for {2}": "{1}（{2}）",
  "{1} is being packed.": "正在打包 {1}。",
- "{1} is on its way to itch.io: {2} %": "正在把 {1} 发送到 itch.io：{2} %"
+ "{1} is on its way to itch.io: {2} %": "正在把 {1} 发送到 itch.io：{2} %",
+ "It also appears on our Discord, with its picture and your name.": "它也会出现在我们的 Discord 上，附带图片和你的名字。"
 }

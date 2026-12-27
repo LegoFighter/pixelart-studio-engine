@@ -1,0 +1,79 @@
+{
+  "example": "monsoon-courier/tiled-roof",
+  "kind": "function",
+  "function": "drawEastAsianRooftop",
+  "params": ["x", "y", "w", "time", "opts"],
+  "calls": [
+    [60, 30, 120, 1.6, { "hasLanterns": true, "windDir": 0.4 }],
+    [30, 70, 180, 2.75, { "hasLanterns": true, "windDir": 1.06 }]
+  ],
+  "surface": [384, 216],
+  "background": "#18303b",
+  "at": [26, 27],
+  "size": [189, 70],
+  "also": [
+    {
+      "calls": [
+        [
+          30,
+          179,
+          324,
+          1.6,
+          { "isRelay": true, "isSummit": false, "hasLanterns": true, "windDir": 1.062857142857143 }
+        ]
+      ],
+      "at": [26, 156],
+      "size": [333, 51],
+      "picture": "tiled-roof.2.png"
+    },
+    {
+      "calls": [[92.4, 120.6, 200.3, 4.47, { "isSummit": true, "hasLanterns": true, "windDir": -1 }]],
+      "at": [86, 72],
+      "size": [210, 77],
+      "picture": "tiled-roof.3.png"
+    },
+    { "calls": [[10, 60, 90, 0.35, {}]], "at": [9, 57], "size": [95, 20], "picture": "tiled-roof.4.png" },
+    {
+      "calls": [[300.5, 100, 90, 9.2, { "hasLanterns": true }]],
+      "at": [297, 97],
+      "size": [87, 30],
+      "picture": "tiled-roof.5.png"
+    },
+    {
+      "calls": [[100, 100, 40, 3.9, { "hasLanterns": true }]],
+      "at": [96, 97],
+      "size": [48, 17],
+      "picture": "tiled-roof.6.png"
+    }
+  ],
+  "source": { "file": "packages/px-monsoon-courier/art.ts", "lines": [621, 735] },
+  "needs": {
+    "functions": [],
+    "constants": ["LANTERN_PAL", "SPR_LANTERN"],
+    "palette": {
+      "PAL": [
+        "amberBright",
+        "amberDark",
+        "amberGlow",
+        "ink",
+        "rainBright",
+        "scarfRed",
+        "tileBright",
+        "tileDark",
+        "tileMid",
+        "tileSpec",
+        "umbBright",
+        "umbDeep",
+        "umbMid",
+        "umbSpec",
+        "wallMid",
+        "wallVoid"
+      ]
+    },
+    "outside": ["SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 98, "px": 214, "glow": 4, "line": 4, "sprite": 4 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

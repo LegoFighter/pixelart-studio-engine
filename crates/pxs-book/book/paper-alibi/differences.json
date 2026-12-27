@@ -1,0 +1,17 @@
+{
+  "passer-by": {
+    "pixels": 0,
+    "distance": 0,
+    "also": [
+      { "pixels": 0, "distance": 0 },
+      { "pixels": 0, "distance": 0 },
+      { "pixels": 0, "distance": 0 },
+      { "pixels": 0, "distance": 0 },
+      { "pixels": 0, "distance": 0 },
+      { "pixels": 47, "distance": 13 },
+      { "pixels": 38, "distance": 5 }
+    ],
+    "primitives": ["gfx.draw: alpha with outline"],
+    "why": "Only when a person is drawn see-through (alpha below 1): the original fades the body and leaves the outline round it at full strength; gfx.draw fades the outline together with the body. At alpha 0.5 and 0.8 that is the outline's pixels, a little lighter than there, on a dark street by at most 13 of 255. A person who fades as a whole is what one wants, and it is one call instead of an outline painted by hand; at full strength every pixel is the same."
+  }
+}

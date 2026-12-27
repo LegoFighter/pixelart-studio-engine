@@ -1,0 +1,35 @@
+{
+  "background": "#3d6b45",
+  "skip": {
+    "drawStormClouds": "only the pavilion is taken from this game",
+    "drawTerraceLife": "only the pavilion is taken from this game",
+    "drawKiteString": "only the pavilion is taken from this game",
+    "drawKiteTail": "only the pavilion is taken from this game",
+    "drawLightningTelegraph": "only the pavilion is taken from this game",
+    "drawLightningBolt": "only the pavilion is taken from this game",
+    "drawWindRibbons": "only the pavilion is taken from this game",
+    "drawMonsoonRain": "only the pavilion is taken from this game"
+  },
+  "sprites": {
+    "garden-pavilion": ["SPR_PAVILION"],
+    "other-sprites": [
+      "SPR_KITE_LEAD",
+      "SPR_KITE_LEAD_GROUND",
+      "SPR_KITE_WING",
+      "SPR_KITE_WING_GROUND",
+      "SPR_SAFFRON_A",
+      "SPR_SAFFRON_B",
+      "SPR_GOLD_SAFFRON_A",
+      "SPR_GOLD_SAFFRON_B",
+      "SPR_SAFFRON_BUD",
+      "SPR_SAFFRON_CUT",
+      "SPR_LANTERN",
+      "SPR_HEART_KITE",
+      "SPR_HEART_CHARRED",
+      "SPR_ICON_BLOOM",
+      "SPR_ICON_BOLT",
+      "SPR_WARN_MARK",
+      "only the pavilion is taken from this game"
+    ]
+  }
+}

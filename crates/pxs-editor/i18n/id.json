@@ -510,7 +510,7 @@
  "Open Cursor": "Buka Cursor",
  "Open Plugins to decide": "Buka Plugin untuk memutuskan",
  "Open a file": "Buka file",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Buka game-ku “{1}” di pixelart.studio Engine. Buat langkah kecil pertamanya, lalu tanya aku apa yang membuatnya jadi milikku.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Buka game-ku “{1}” di pixelart.studio Engine. Tanyakan dulu seperti apa tampilannya, lalu bangun satu langkah kecil pertama.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Buka game-ku “{1}” di pixelart.studio Engine. Aku punya ide untuk game itu.",
  "Open pixelart.studio": "Buka pixelart.studio",
  "Open the browser": "Buka browser",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Game untuk {1} sedang dikemas.",
  "The game for {1} is here: {2}": "Game untuk {1} ada di sini: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Game ini belum disimpan di pixelart.studio, padahal yang diterbitkan adalah yang tersimpan di sana.",
- "The game is too big (at most 200 MB).": "Game-nya terlalu besar (maksimal 200 MB).",
+ "The game is too big (at most 100 MB).": "Game-nya terlalu besar (maksimal 100 MB).",
  "The game keeps to its rules.": "Game ini mematuhi aturannya.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Game tetap berjalan seperti biasa. Di bagian yang mestinya memutar salah satunya, tidak terdengar apa-apa.",
  "The game's project is not one of your team's on pixelart.studio.": "Proyek game ini bukan milik timmu di pixelart.studio.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io masih memproses kiriman terakhirmu. Coba lagi sebentar lagi.",
  "{1} for {2}": "{1} untuk {2}",
  "{1} is being packed.": "{1} sedang dikemas.",
- "{1} is on its way to itch.io: {2} %": "{1} sedang menuju itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} sedang menuju itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Game ini juga muncul di Discord kami, dengan gambar dan namamu."
 }

@@ -1,0 +1,32 @@
+{
+  "game": { "slug": "siphon-garden", "title": "Siphon Garden", "url": "https://pixelart.studio/games/siphon-garden" },
+  "art": {
+    "file": "packages/px-siphon-garden/art.ts",
+    "lines": 1218,
+    "drawingFunctions": 5,
+    "helpers": 3,
+    "sprites": 12
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "water-basin", "kind": "function", "of": "drawWaterBasin", "size": [172, 88], "lines": 490 }],
+  "folded": {
+    "SPR_ORCHID_BUD": { "into": ["water-basin"], "why": "rows a drawing function draws" },
+    "SPR_ORCHID_FULL_A": { "into": ["water-basin"], "why": "rows a drawing function draws" },
+    "SPR_ORCHID_FULL_B": { "into": ["water-basin"], "why": "rows a drawing function draws" },
+    "SPR_ORCHID_HALF": { "into": ["water-basin"], "why": "rows a drawing function draws" },
+    "SPR_SPOUT": { "into": ["water-basin"], "why": "rows a drawing function draws" },
+    "buildSiphonCurve": { "into": [], "why": "a helper without a surface that no example needs" },
+    "makeOrchidPalette": { "into": ["water-basin"], "why": "a helper without a surface" },
+    "samplePolyline": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawGlassSiphon", "why": "only water is taken from this game" },
+    { "name": "drawGreenhouseBackdrop", "why": "only water is taken from this game" },
+    { "name": "drawParapetWall", "why": "only water is taken from this game" },
+    { "name": "drawTerracePlatform", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

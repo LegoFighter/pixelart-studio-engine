@@ -1,0 +1,32 @@
+{
+  "background": "#143652",
+  "skip": {
+    "drawCrate": "only water is taken from this game",
+    "drawDawnBackdrop": "only water is taken from this game",
+    "drawSteelBoom": "only water is taken from this game",
+    "drawCraneTower": "only water is taken from this game",
+    "drawHookAndCable": "only water is taken from this game",
+    "drawCargoShip": "only water is taken from this game",
+    "drawHudBar": "only water is taken from this game",
+    "drawStarIcon": "only water is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_CAB",
+      "SPR_HOOK_OPEN",
+      "SPR_HOOK_CLOSED",
+      "SPR_GULL_UP",
+      "SPR_GULL_DOWN",
+      "SPR_ANCHOR",
+      "SPR_STAR",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawForegroundSea": {"args": [[15.8333333333337]], "also": [[0], [2.65], [-3.7], [41.0166667]]},
+    "drawDockAndJetty": {
+      "args": [[7.066666666666647, [24, 54, 84]]],
+      "also": [[0, []], [12.35, [30.5, 70.25]], [-4.2, [24, 54, 84]]]
+    }
+  }
+}

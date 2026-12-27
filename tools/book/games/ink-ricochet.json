@@ -1,0 +1,49 @@
+{
+  "background": "#d9c9a5",
+  "names": {"drawScribe": "straw-hat-walker"},
+  "skip": {
+    "drawStonePillar": "only the walking person is taken from this game",
+    "drawGoldBumper": "only the walking person is taken from this game",
+    "drawInkWallGrid": "only the walking person is taken from this game",
+    "drawHankoStamp": "only the walking person is taken from this game",
+    "drawInkDrop": "only the walking person is taken from this game",
+    "drawAimPreview": "only the walking person is taken from this game",
+    "drawHudIcons": "only the walking person is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_INKLING_1",
+      "SPR_INKLING_2",
+      "SPR_DASHER_1",
+      "SPR_DASHER_2",
+      "SPR_ONI_1",
+      "SPR_ONI_2",
+      "SPR_WRAITH_1",
+      "SPR_WRAITH_2",
+      "SPR_HANKO_BIG",
+      "SPR_HANKO_SMALL",
+      "SPR_HEART_FULL",
+      "SPR_HEART_EMPTY",
+      "SPR_DROP_FULL",
+      "SPR_DROP_EMPTY",
+      "only the walking person is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawScribe": {
+      "args": [
+        [24, 30, 0.5, 0, false, 0, 0, false],
+        [54, 30, 0.2, 0.02, true, 0, 0, false],
+        [84, 30, -0.3, 0.15, true, 0, 0, false],
+        [114, 30, 2.6, 0.3, true, 0, 0, true],
+        [144, 30, -1.38, 0, false, 0, 0.3, false]
+      ],
+      "also": [
+        [125.98477631085018, 124.18477631085015, -0.649997243364635, 1.1, false, 0, 0, false],
+        [92.7, 70, -0.02585, 7.9, true, 0.2833, 0.12667, false],
+        [60.5, 80.5, 3.9, 2.4, true, 0, 0, true],
+        [40, 40, 1.57, 5.06, true, 0.08, 0, true]
+      ]
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "example": "morse-lighthouse/headland-and-harbor",
+  "kind": "function",
+  "function": "drawHeadlandAndHarbor",
+  "params": ["time", "shutterOpen", "isDash", "heat", "overheated", "beamAngle", "dawnMix"],
+  "calls": [[4.4499999999999895, true, true, 0.11611999999999999, false, 0.39999999999999925, 0]],
+  "surface": [384, 216],
+  "background": "#183956",
+  "at": [0, 20],
+  "size": [96, 196],
+  "also": [
+    {
+      "calls": [[0, false, false, 0, false, 0, 0]],
+      "at": [0, 20],
+      "size": [95, 196],
+      "picture": "headland-and-harbor.2.png"
+    },
+    {
+      "calls": [[12.7, true, false, 0.8, false, -2.2, 0]],
+      "at": [0, 18],
+      "size": [96, 198],
+      "picture": "headland-and-harbor.3.png"
+    },
+    {
+      "calls": [[31.45, false, false, 0.75, false, 1.9, 0.6]],
+      "at": [0, 20],
+      "size": [95, 196],
+      "picture": "headland-and-harbor.4.png"
+    },
+    {
+      "calls": [[-1.9, false, true, 1, true, 3.1, 1]],
+      "at": [0, 20],
+      "size": [95, 196],
+      "picture": "headland-and-harbor.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-morse-lighthouse/art.ts", "lines": [529, 714] },
+  "needs": {
+    "functions": ["headlandCoastX"],
+    "constants": [
+      "HUD_H",
+      "SEA_TOP",
+      "SEA_BOTTOM",
+      "LANTERN_X",
+      "LANTERN_Y",
+      "SPRITE_PAL",
+      "BUOY_HARBOR",
+      "LIGHTHOUSE_TOWER",
+      "KEEPERS_COTTAGE"
+    ],
+    "palette": {
+      "PAL": [
+        "beamAmber",
+        "beamCore",
+        "beamGold",
+        "beamHot",
+        "beamRed",
+        "brass",
+        "brassDark",
+        "buoyGreen",
+        "buoyGreenDim",
+        "cliffDark",
+        "cliffLight",
+        "cliffMid",
+        "cliffMoss",
+        "cliffMossHi",
+        "cliffOutline",
+        "cliffRim",
+        "copper",
+        "copperHi",
+        "cottageRoof",
+        "deck",
+        "dotCyan",
+        "foam",
+        "foamBright",
+        "harborDeep",
+        "harborLight",
+        "harborMid",
+        "hullDark",
+        "hullMid",
+        "hullOutline",
+        "reefLight",
+        "reefMid",
+        "seaAbyss",
+        "towerDark",
+        "towerRed",
+        "towerRedDark",
+        "towerShade",
+        "towerWhite",
+        "windowWarm"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "px": 14545, "rectBlend": 10, "rect": 32, "glow": 6, "sprite": 4, "circle": 8 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,47 @@
+{
+  "background": "#0a274a",
+  "skip": {
+    "drawArcticBackdrop": "only water is taken from this game",
+    "drawFjordShoresAndHuts": "only water is taken from this game",
+    "drawWaterSurfaceOverlay": "only water is taken from this game",
+    "drawCrimsonBridge": "only water is taken from this game",
+    "drawIcebergParts": "only water is taken from this game",
+    "drawThermalWedge": "only water is taken from this game",
+    "drawFaultCrystal": "only water is taken from this game",
+    "drawPredictionHint": "only water is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_POLAR_HUT_LARGE",
+      "SPR_POLAR_HUT_SMALL",
+      "SPR_ARCTIC_PINE",
+      "SPR_BEACON_TOWER",
+      "SPR_GULL_A",
+      "SPR_GULL_B",
+      "SPR_WEDGE_ICON_ON",
+      "SPR_WEDGE_ICON_OFF",
+      "SPR_BRIDGE_HEART_ON",
+      "SPR_BRIDGE_HEART_OFF",
+      "SPR_BUOY",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawDeepSapphireWater": {
+      "args": [[126, 204, 3.766666666666658, []]],
+      "also": [
+        [126, 204, 3.766666666666658, [{"xLeft": 248, "xRight": 306, "topY": 164, "endangered": true}]],
+        [
+          118,
+          198,
+          21.4,
+          [
+            {"xLeft": 70.5, "xRight": 92.25, "topY": 170.5, "endangered": false},
+            {"xLeft": 300, "xRight": 380, "topY": 150, "endangered": false}
+          ]
+        ],
+        [40, 190, -2.3, []]
+      ]
+    }
+  }
+}

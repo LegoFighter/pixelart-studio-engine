@@ -1,0 +1,131 @@
+{
+  "example": "paper-alibi/passer-by",
+  "kind": "function",
+  "function": "drawSuspectSprite",
+  "params": ["id", "coat", "x", "feetY", "pose", "flipX", "opts"],
+  "calls": [
+    ["vera", "red", 20, 34, "idle", false, {}],
+    ["vera", "red", 45, 34, "walkA", false, {}],
+    ["vera", "red", 70, 34, "walkB", false, {}],
+    ["vera", "red", 95, 34, "sit", false, {}],
+    ["otto", "blue", 128, 34, "idle", false, {}],
+    ["otto", "blue", 153, 34, "walkA", false, {}],
+    ["otto", "blue", 178, 34, "walkB", false, {}],
+    ["otto", "blue", 203, 34, "sit", false, {}],
+    ["iris", "green", 20, 70, "idle", false, {}],
+    ["iris", "green", 45, 70, "walkA", false, {}],
+    ["iris", "green", 70, 70, "walkB", false, {}],
+    ["iris", "green", 95, 70, "sit", false, {}],
+    ["max", "gold", 128, 70, "idle", false, {}],
+    ["max", "gold", 153, 70, "walkA", false, {}],
+    ["max", "gold", 178, 70, "walkB", false, {}],
+    ["max", "gold", 203, 70, "sit", false, {}]
+  ],
+  "surface": [384, 216],
+  "background": "#172030",
+  "at": [13, 15],
+  "size": [196, 61],
+  "also": [
+    {
+      "calls": [
+        [
+          "max",
+          "gold",
+          253.62893894447618,
+          95.9470186009144,
+          "walkB",
+          true,
+          { "highlighted": true, "carrying": null }
+        ]
+      ],
+      "at": [246, 77],
+      "size": [17, 27],
+      "picture": "passer-by.2.png"
+    },
+    {
+      "calls": [["vera", "green", 139.65, 96.84, "walkA", true, { "carrying": "satchel" }]],
+      "at": [130, 78],
+      "size": [15, 25],
+      "picture": "passer-by.3.png"
+    },
+    {
+      "calls": [["otto", "red", 80.5, 60.5, "idle", false, { "carrying": "parcel", "reflection": false }]],
+      "at": [76, 42],
+      "size": [15, 19],
+      "picture": "passer-by.4.png"
+    },
+    {
+      "calls": [["iris", "blue", 100, 120, "walkB", false, { "carrying": "key", "highlighted": true }]],
+      "at": [92, 101],
+      "size": [17, 27],
+      "picture": "passer-by.5.png"
+    },
+    {
+      "calls": [["otto", "gold", 60, 90, "idle", true, { "clipBehindLocker": true, "carrying": "satchel" }]],
+      "at": [50, 71],
+      "size": [15, 25],
+      "picture": "passer-by.6.png"
+    },
+    {
+      "calls": [["iris", "red", 60.2, 90.7, "walkA", false, { "alpha": 0.5, "carrying": "parcel" }]],
+      "at": [53, 72],
+      "size": [17, 18],
+      "picture": "passer-by.7.png"
+    },
+    {
+      "calls": [["max", "blue", 60, 90, "sit", true, { "carrying": "key", "alpha": 0.8 }]],
+      "at": [52, 72],
+      "size": [14, 24],
+      "picture": "passer-by.8.png"
+    }
+  ],
+  "source": { "file": "packages/px-paper-alibi/art.ts", "lines": [677, 745] },
+  "needs": {
+    "functions": ["suspectPalette"],
+    "constants": [
+      "COAT_SWATCHES",
+      "VERA_SPRITES",
+      "OTTO_SPRITES",
+      "IRIS_SPRITES",
+      "MAX_SPRITES",
+      "SPRITE_SETS",
+      "SPRITE_SATCHEL",
+      "SPRITE_KEY",
+      "SPRITE_PARCEL"
+    ],
+    "palette": {
+      "PAL": [
+        "amber",
+        "blue0",
+        "blue1",
+        "blue2",
+        "brassLight",
+        "cream",
+        "gold0",
+        "gold1",
+        "gold2",
+        "green0",
+        "green1",
+        "green2",
+        "hairBrown",
+        "hairDark",
+        "ink",
+        "leatherLight",
+        "paper1",
+        "paper2",
+        "red0",
+        "red1",
+        "red2",
+        "skin",
+        "slate0",
+        "slate2",
+        "wood1"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "rectBlend": 96, "sprite": 16 },
+  "notes": { "rectBlend at a fraction": 96 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

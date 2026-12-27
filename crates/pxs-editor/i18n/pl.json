@@ -510,7 +510,7 @@
  "Open Cursor": "Otwórz Cursor",
  "Open Plugins to decide": "Otwórz Wtyczki, aby zdecydować",
  "Open a file": "Otwórz plik",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Otwórz moją grę „{1}” w pixelart.studio Engine. Zbuduj jej pierwszy mały krok i zapytaj mnie, co sprawi, że będzie naprawdę moja.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Otwórz moją grę „{1}” w pixelart.studio Engine. Zapytaj mnie, jak ma wyglądać, a potem zbuduj pierwszy mały krok.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Otwórz moją grę „{1}” w pixelart.studio Engine. Mam na nią pomysł.",
  "Open pixelart.studio": "Otwórz pixelart.studio",
  "Open the browser": "Otwórz przeglądarkę",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Trwa pakowanie gry ({1}).",
  "The game for {1} is here: {2}": "Gra ({1}) jest tutaj: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Gra nie jest zapisana na pixelart.studio, a publikuje się to, co jest tam zapisane.",
- "The game is too big (at most 200 MB).": "Gra jest za duża (maksymalnie 200 MB).",
+ "The game is too big (at most 100 MB).": "Gra jest za duża (maksymalnie 100 MB).",
  "The game keeps to its rules.": "Gra trzyma się swoich reguł.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Gra działa jak wcześniej. Tam, gdzie odtworzyłaby jeden z tych dźwięków, nic nie usłyszysz.",
  "The game's project is not one of your team's on pixelart.studio.": "Projekt tej gry nie należy do twojego zespołu na pixelart.studio.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io wciąż pracuje nad tym, co ostatnio wysłano. Spróbuj ponownie za minutę.",
  "{1} for {2}": "{1} na {2}",
  "{1} is being packed.": "Trwa pakowanie: {1}.",
- "{1} is on its way to itch.io: {2} %": "{1} jest w drodze na itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} jest w drodze na itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Pojawi się też na naszym Discordzie, z obrazem i twoim imieniem."
 }

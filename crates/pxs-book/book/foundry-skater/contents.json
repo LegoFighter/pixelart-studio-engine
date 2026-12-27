@@ -1,0 +1,43 @@
+{
+  "game": {
+    "slug": "foundry-skater",
+    "title": "Foundry Skater",
+    "url": "https://pixelart.studio/games/foundry-skater"
+  },
+  "art": {
+    "file": "packages/px-foundry-skater/art.ts",
+    "lines": 1089,
+    "drawingFunctions": 10,
+    "helpers": 0,
+    "sprites": 18
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "molten-pour",
+      "kind": "function",
+      "of": "drawCrucibleAndWaterfall",
+      "size": [188, 151],
+      "lines": 157
+    },
+    { "name": "molten-river", "kind": "function", "of": "drawMoltenRiver", "size": [384, 48], "lines": 87 }
+  ],
+  "folded": {
+    "SPR_CRUCIBLE_IDLE": { "into": ["molten-pour"], "why": "rows a drawing function draws" },
+    "SPR_CRUCIBLE_POUR": { "into": ["molten-pour"], "why": "rows a drawing function draws" }
+  },
+  "open": [
+    { "name": "drawAnvilRamp", "why": "only fire is taken from this game" },
+    { "name": "drawBoilingSlagCell", "why": "only fire is taken from this game" },
+    { "name": "drawCatwalk", "why": "only fire is taken from this game" },
+    { "name": "drawCrustSegment", "why": "only fire is taken from this game" },
+    { "name": "drawFoundryBackground", "why": "only fire is taken from this game" },
+    { "name": "drawHud", "why": "only fire is taken from this game" },
+    { "name": "drawMoltenTrough", "why": "only fire is taken from this game" },
+    { "name": "drawQuenchGate", "why": "only fire is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only fire is taken from this game"
+    }
+  ]
+}

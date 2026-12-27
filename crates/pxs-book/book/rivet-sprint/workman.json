@@ -1,0 +1,47 @@
+{
+  "example": "rivet-sprint/workman",
+  "kind": "sprites",
+  "frames": [
+    { "frame": "idle", "constant": "SPR_WORKER_IDLE", "size": [14, 16] },
+    { "frame": "run1", "constant": "SPR_WORKER_RUN1", "size": [14, 16] },
+    { "frame": "run2", "constant": "SPR_WORKER_RUN2", "size": [14, 16] },
+    { "frame": "jump", "constant": "SPR_WORKER_JUMP", "size": [14, 16] },
+    { "frame": "fall", "constant": "SPR_WORKER_FALL", "size": [14, 16] },
+    { "frame": "throw", "constant": "SPR_WORKER_TOSS", "size": [14, 16] },
+    { "frame": "strike", "constant": "SPR_WORKER_SLAM", "size": [14, 16] }
+  ],
+  "palette": "WORKER_PAL",
+  "params": ["x", "y", "frame", "opts"],
+  "calls": [
+    [6, 6, "idle"],
+    [25, 6, "run1"],
+    [44, 6, "run2"],
+    [63, 6, "jump"],
+    [82, 6, "fall"],
+    [101, 6, "throw"],
+    [120, 6, "strike"]
+  ],
+  "outline": { "$color": "#1a0c0c", "name": "PAL.ink" },
+  "surface": [384, 216],
+  "background": "#7d5a6b",
+  "at": [7, 5],
+  "size": [128, 17],
+  "source": { "file": "packages/px-rivet-sprint/art.ts", "lines": [114, 252] },
+  "colours": {
+    "c": { "$color": "#8a4e1c", "name": "capDark" },
+    "g": { "$color": "#e6a439", "name": "capGold" },
+    "y": { "$color": "#ffe07d", "name": "capLit" },
+    "k": { "$color": "#1a0c0c", "name": "ink" },
+    "s": { "$color": "#f0b282", "name": "skin" },
+    "h": { "$color": "#c7ab89", "name": "shirtShade" },
+    "w": { "$color": "#f5e3c6", "name": "shirt" },
+    "m": { "$color": "#9fb5cc", "name": "tongSteel" },
+    "i": { "$color": "#f2faff", "name": "tongGlint" },
+    "b": { "$color": "#37537d", "name": "denimMid" },
+    "t": { "$color": "#455263", "name": "tongDark" },
+    "l": { "$color": "#658abf", "name": "denimLight" },
+    "r": { "$color": "#6e3b16", "name": "brassDark" },
+    "d": { "$color": "#1f2f4a", "name": "denimDark" }
+  },
+  "notes": {}
+}

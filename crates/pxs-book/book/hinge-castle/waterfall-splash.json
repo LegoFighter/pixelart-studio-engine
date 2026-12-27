@@ -1,0 +1,52 @@
+{
+  "example": "hinge-castle/waterfall-splash",
+  "kind": "function",
+  "function": "drawWaterfallSplash",
+  "params": ["x", "topY", "botY", "intensity", "time", "superheated"],
+  "calls": [
+    [160, 120, 204, 1, 13.183333333333568, false],
+    [205, 120, 204, 1, 13.24, true],
+    [240, 120, 204, 0.45, 13.183333333333568, false]
+  ],
+  "surface": [384, 216],
+  "background": "#332f36",
+  "at": [144, 120],
+  "size": [103, 95],
+  "also": [
+    {
+      "calls": [[203, 63, 204, 1, 2.749, false]],
+      "at": [186, 63],
+      "size": [35, 152],
+      "picture": "waterfall-splash.2.png"
+    },
+    {
+      "calls": [[203.4, 171.5, 204, 1, 13.183333333333568, true]],
+      "at": [188, 172],
+      "size": [33, 43],
+      "picture": "waterfall-splash.3.png"
+    },
+    {
+      "calls": [[60, 20.2, 204, 1.7, -0.35, false]],
+      "at": [32, 20],
+      "size": [57, 196],
+      "picture": "waterfall-splash.4.png"
+    },
+    {
+      "calls": [[60, 204, 204, 1, 0, false]],
+      "at": [44, 182],
+      "size": [33, 33],
+      "picture": "waterfall-splash.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-hinge-castle/art.ts", "lines": [1301, 1321] },
+  "needs": {
+    "functions": ["drawWaterStream"],
+    "constants": [],
+    "palette": { "PAL": ["brassBright", "brassGleam", "waterBright", "waterDeep", "waterFoam", "waterMid"] },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "px": 2295, "circle": 12, "glow": 3 },
+  "notes": { "px at a fraction (the surface rounds, gfx.pixel floors)": 2295 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,71 @@
+{
+  "example": "echo-duelist/moonlit-courtyard",
+  "kind": "function",
+  "function": "drawCourtyardBackdrop",
+  "params": ["time"],
+  "calls": [[8.65]],
+  "surface": [384, 216],
+  "background": "#20182e",
+  "at": [0, 0],
+  "size": [384, 216],
+  "also": [
+    { "calls": [[0]], "at": [0, 0], "size": [384, 216], "picture": "moonlit-courtyard.2.png" },
+    {
+      "calls": [[3.3166666666666664]],
+      "at": [0, 0],
+      "size": [384, 216],
+      "picture": "moonlit-courtyard.3.png"
+    },
+    { "calls": [[-2.4]], "at": [0, 0], "size": [384, 216], "picture": "moonlit-courtyard.4.png" }
+  ],
+  "source": { "file": "packages/px-echo-duelist/art.ts", "lines": [882, 901] },
+  "needs": {
+    "functions": ["drawBambooStalk", "drawPlumCluster", "drawPlumBranch", "drawBambooLeafCanopy", "buildCourtyardBackdrop"],
+    "constants": [
+      "ARENA_X0",
+      "ARENA_X1",
+      "ARENA_Y0",
+      "ARENA_Y1",
+      "ARENA_CX",
+      "ARENA_CY",
+      "LANTERN_SPOTS",
+      "SPR_LANTERN",
+      "LANTERN_PAL",
+      "cachedBackdrop"
+    ],
+    "palette": {
+      "PAL": [
+        "bamboo0",
+        "bamboo1",
+        "bamboo2",
+        "bamboo3",
+        "bamboo4",
+        "crimson1",
+        "echo2",
+        "gold1",
+        "gold2",
+        "indigo0",
+        "ink",
+        "moonWhite",
+        "night0",
+        "night1",
+        "plum1",
+        "plum2",
+        "plum3",
+        "steel1",
+        "steel2",
+        "stone0",
+        "stone1",
+        "stone2",
+        "stone3",
+        "wood0",
+        "wood1"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "mixColor (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "glow": 5, "px": 2 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

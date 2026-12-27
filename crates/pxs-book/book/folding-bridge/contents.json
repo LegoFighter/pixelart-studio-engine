@@ -1,0 +1,33 @@
+{
+  "game": {
+    "slug": "folding-bridge",
+    "title": "Folding Bridge",
+    "url": "https://pixelart.studio/games/folding-bridge"
+  },
+  "art": {
+    "file": "packages/px-folding-bridge/art.ts",
+    "lines": 1179,
+    "drawingFunctions": 10,
+    "helpers": 0,
+    "sprites": 7
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "pine-hills", "kind": "function", "of": "drawGorgeBackdrop", "size": [384, 175], "lines": 177 }],
+  "folded": {
+    "drawPineTree": { "into": ["pine-hills"], "why": "drawn only from inside other functions of art.ts" },
+    "drawStonePier": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawBoulderTelegraph", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawBridgePanel", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawEngineer", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawGatehouse", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawSuspensionTowers", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawTurquoiseRapids", "why": "only the hills with their trees are taken from this game" },
+    { "name": "drawWindBanner", "why": "only the hills with their trees are taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the hills with their trees are taken from this game"
+    }
+  ]
+}

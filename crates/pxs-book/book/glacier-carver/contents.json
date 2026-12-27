@@ -1,0 +1,43 @@
+{
+  "game": {
+    "slug": "glacier-carver",
+    "title": "Glacier Carver",
+    "url": "https://pixelart.studio/games/glacier-carver"
+  },
+  "art": {
+    "file": "packages/px-glacier-carver/art.ts",
+    "lines": 1158,
+    "drawingFunctions": 10,
+    "helpers": 2,
+    "sprites": 11
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "deep-sapphire-water",
+      "kind": "function",
+      "of": "drawDeepSapphireWater",
+      "size": [384, 90],
+      "lines": 116
+    }
+  ],
+  "folded": {
+    "bayerThresh": { "into": [], "why": "a helper without a surface that no example needs" },
+    "clipPolyHorizontal": { "into": [], "why": "a helper without a surface that no example needs" },
+    "fillIcePoly": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawArcticBackdrop", "why": "only water is taken from this game" },
+    { "name": "drawCrimsonBridge", "why": "only water is taken from this game" },
+    { "name": "drawFaultCrystal", "why": "only water is taken from this game" },
+    { "name": "drawFjordShoresAndHuts", "why": "only water is taken from this game" },
+    { "name": "drawIcebergParts", "why": "only water is taken from this game" },
+    { "name": "drawPredictionHint", "why": "only water is taken from this game" },
+    { "name": "drawThermalWedge", "why": "only water is taken from this game" },
+    { "name": "drawWaterSurfaceOverlay", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

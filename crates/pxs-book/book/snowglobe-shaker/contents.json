@@ -1,0 +1,49 @@
+{
+  "game": {
+    "slug": "snowglobe-shaker",
+    "title": "Snowglobe Shaker",
+    "url": "https://pixelart.studio/games/snowglobe-shaker"
+  },
+  "art": {
+    "file": "packages/px-snowglobe-shaker/art.ts",
+    "lines": 1458,
+    "drawingFunctions": 9,
+    "helpers": 4,
+    "sprites": 17
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "snowy-cottage",
+      "kind": "function",
+      "of": "drawPorcelainCottage",
+      "size": [137, 45],
+      "lines": 258
+    }
+  ],
+  "folded": {
+    "SPR_CHALET_CRACKED": { "into": ["snowy-cottage"], "why": "rows a drawing function draws" },
+    "SPR_CHALET_INTACT": { "into": ["snowy-cottage"], "why": "rows a drawing function draws" },
+    "SPR_CHAPEL_CRACKED": { "into": ["snowy-cottage"], "why": "rows a drawing function draws" },
+    "SPR_CHAPEL_INTACT": { "into": ["snowy-cottage"], "why": "rows a drawing function draws" },
+    "SPR_COTTAGE_RUIN": { "into": ["snowy-cottage"], "why": "rows a drawing function draws" },
+    "globeToScreen": { "into": [], "why": "a helper without a surface that no example needs" },
+    "isInsideDome": { "into": [], "why": "a helper without a surface that no example needs" },
+    "screenToGlobe": { "into": [], "why": "a helper without a surface that no example needs" },
+    "valleyFloorLocalY": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawAlpineValleyAndBanks", "why": "only the house is taken from this game" },
+    { "name": "drawAvalancheWave", "why": "only the house is taken from this game" },
+    { "name": "drawCrystalDomeGlass", "why": "only the house is taken from this game" },
+    { "name": "drawDomeInteriorBackdrop", "why": "only the house is taken from this game" },
+    { "name": "drawMusicBoxBase", "why": "only the house is taken from this game" },
+    { "name": "drawNutcracker", "why": "only the house is taken from this game" },
+    { "name": "drawParlorBackdrop", "why": "only the house is taken from this game" },
+    { "name": "drawSnowflakes", "why": "only the house is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the house is taken from this game"
+    }
+  ]
+}

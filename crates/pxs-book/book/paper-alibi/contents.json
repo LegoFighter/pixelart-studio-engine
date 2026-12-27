@@ -1,0 +1,39 @@
+{
+  "game": { "slug": "paper-alibi", "title": "Paper Alibi", "url": "https://pixelart.studio/games/paper-alibi" },
+  "art": {
+    "file": "packages/px-paper-alibi/art.ts",
+    "lines": 1456,
+    "drawingFunctions": 16,
+    "helpers": 1,
+    "sprites": 8
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "passer-by", "kind": "function", "of": "drawSuspectSprite", "size": [196, 61], "lines": 550 }],
+  "folded": {
+    "SPRITE_KEY": { "into": ["passer-by"], "why": "rows a drawing function draws" },
+    "SPRITE_PARCEL": { "into": ["passer-by"], "why": "rows a drawing function draws" },
+    "SPRITE_SATCHEL": { "into": ["passer-by"], "why": "rows a drawing function draws" },
+    "suspectPalette": { "into": ["passer-by"], "why": "a helper without a surface" }
+  },
+  "open": [
+    { "name": "drawAcousticRipple", "why": "only the people are taken from this game" },
+    { "name": "drawDeskBackground", "why": "only the people are taken from this game" },
+    { "name": "drawGasLamps", "why": "only the people are taken from this game" },
+    { "name": "drawNightBackdrop", "why": "only the people are taken from this game" },
+    { "name": "drawParchmentCard", "why": "only the people are taken from this game" },
+    { "name": "drawPhoneBoothFrontGlass", "why": "only the people are taken from this game" },
+    { "name": "drawPlatformFloor", "why": "only the people are taken from this game" },
+    { "name": "drawPortrait", "why": "only the people are taken from this game" },
+    { "name": "drawRainOverlay", "why": "only the people are taken from this game" },
+    { "name": "drawRubberStamp", "why": "only the people are taken from this game" },
+    { "name": "drawStar", "why": "only the people are taken from this game" },
+    { "name": "drawStationClock", "why": "only the people are taken from this game" },
+    { "name": "drawStationPropsBack", "why": "only the people are taken from this game" },
+    { "name": "drawTram", "why": "only the people are taken from this game" },
+    { "name": "drawTramTicket", "why": "only the people are taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the people are taken from this game"
+    }
+  ]
+}

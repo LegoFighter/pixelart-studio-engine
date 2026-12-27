@@ -245,7 +245,7 @@ impl Editor {
             }
             let words = match crate::newgame::own_idea(&self.work.files) {
                 true => tr("Open my game “{1}” in the pixelart.studio Engine. I have an idea for it."),
-                false => tr("Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine."),
+                false => tr("Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it."),
             }
             .replace("{1}", &name);
             self.sentence(ui, &words, if small { 21.0 } else { 26.0 });

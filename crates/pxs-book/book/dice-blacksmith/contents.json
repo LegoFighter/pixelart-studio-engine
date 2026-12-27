@@ -1,0 +1,36 @@
+{
+  "game": {
+    "slug": "dice-blacksmith",
+    "title": "Dice Blacksmith",
+    "url": "https://pixelart.studio/games/dice-blacksmith"
+  },
+  "art": {
+    "file": "packages/px-dice-blacksmith/art.ts",
+    "lines": 1446,
+    "drawingFunctions": 6,
+    "helpers": 0,
+    "sprites": 24
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "forge-hearth",
+      "kind": "function",
+      "of": "drawForgeBackground",
+      "size": [384, 216],
+      "lines": 196
+    }
+  ],
+  "folded": {},
+  "open": [
+    { "name": "drawDieFaceTile", "why": "only fire is taken from this game" },
+    { "name": "drawGiantAnvil", "why": "only fire is taken from this game" },
+    { "name": "drawLightningBolt", "why": "only fire is taken from this game" },
+    { "name": "drawPixelButton", "why": "only fire is taken from this game" },
+    { "name": "drawSteelDie3D", "why": "only fire is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only fire is taken from this game"
+    }
+  ]
+}

@@ -291,7 +291,7 @@ fn said(kind: &str, file: &str) -> String {
         "state" => "The project changed on pixelart.studio while the game was being posted. Try again.".into(),
         "gamejson" => "game.json could not be read, or the game has no name.".into(),
         "toobig" if !file.is_empty() => format!("This file is too big for a posted game: {file}"),
-        "toobig" => "The game is too big (at most 200 MB).".into(),
+        "toobig" => "The game is too big (at most 100 MB).".into(),
         "script" => format!("This file cannot be posted as it is: {file}"),
         "draw" => format!("pixelart.studio could not draw this asset just now: {file}"),
         "sound" => "A posted game holds no sound files: it makes its sounds in code with the synthesizer.".into(),
@@ -792,7 +792,7 @@ mod tests {
         all.sort();
         all.dedup();
         assert_eq!(all.len(), 23, "{all:?}");
-        assert_eq!(always(413, "application/json", r#"{"error":"toobig"}"#).0.post_game(None, &POST).unwrap_err().words, "The game is too big (at most 200 MB).");
+        assert_eq!(always(413, "application/json", r#"{"error":"toobig"}"#).0.post_game(None, &POST).unwrap_err().words, "The game is too big (at most 100 MB).");
         // an answer that names no kind: what its status says
         for (status, kind) in [(401, "key"), (403, "key"), (429, "often"), (502, "server"), (400, "")] {
             let (base, _) = stub(move |_| (status, "text/html", "<html>".into(), vec![]));

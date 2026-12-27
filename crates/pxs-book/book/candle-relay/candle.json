@@ -1,0 +1,183 @@
+{
+  "example": "candle-relay/candle",
+  "kind": "function",
+  "function": "drawCandlePlayer",
+  "params": ["opts"],
+  "calls": [
+    [
+      {
+        "sx": 76,
+        "feetY": 100,
+        "wax": 100,
+        "facing": 1,
+        "vx": 0,
+        "vy": 0,
+        "onGround": true,
+        "drippingTimer": 0,
+        "inDraftDir": 0,
+        "invulnTimer": 0,
+        "dead": false,
+        "time": 10.733
+      }
+    ],
+    [
+      {
+        "sx": 136,
+        "feetY": 100,
+        "wax": 70,
+        "facing": 1,
+        "vx": 88,
+        "vy": 0,
+        "onGround": true,
+        "drippingTimer": 0,
+        "inDraftDir": 0,
+        "invulnTimer": 0,
+        "dead": false,
+        "time": 5.26
+      }
+    ],
+    [
+      {
+        "sx": 190,
+        "feetY": 100,
+        "wax": 42,
+        "facing": 1,
+        "vx": 0,
+        "vy": 0,
+        "onGround": true,
+        "drippingTimer": 0,
+        "inDraftDir": 1,
+        "invulnTimer": 0,
+        "dead": false,
+        "time": 3.4
+      }
+    ],
+    [
+      {
+        "sx": 232,
+        "feetY": 100,
+        "wax": 0,
+        "facing": -1,
+        "vx": 0,
+        "vy": 0,
+        "onGround": true,
+        "drippingTimer": 0,
+        "inDraftDir": 0,
+        "invulnTimer": 0,
+        "dead": true,
+        "time": 8.933
+      }
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#231510",
+  "at": [8, 8],
+  "size": [230, 137],
+  "also": [
+    {
+      "calls": [
+        [
+          {
+            "sx": 118.76666666666664,
+            "feetY": 144.25,
+            "wax": 98.63749999999993,
+            "facing": 1,
+            "vx": 106,
+            "vy": 63,
+            "onGround": false,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0.3833333333333323,
+            "dead": false,
+            "time": 22.43333333333334
+          }
+        ]
+      ],
+      "at": [52, 52],
+      "size": [137, 137],
+      "picture": "candle.2.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "sx": 204.6,
+            "feetY": 60.4,
+            "wax": 18,
+            "facing": -1,
+            "vx": -88.5,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0.2,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 2.01
+          }
+        ]
+      ],
+      "at": [168, 8],
+      "size": [75, 75],
+      "picture": "candle.3.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "sx": 90,
+            "feetY": 120,
+            "wax": 80,
+            "facing": -1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0.3,
+            "inDraftDir": -1,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 7.77
+          }
+        ]
+      ],
+      "at": [28, 36],
+      "size": [125, 125],
+      "picture": "candle.4.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "sx": 90,
+            "feetY": 120,
+            "wax": 61,
+            "facing": 1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 10.02
+          }
+        ]
+      ],
+      "at": [36, 44],
+      "size": [109, 113],
+      "picture": "candle.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-candle-relay/art.ts", "lines": [727, 898] },
+  "needs": {
+    "functions": ["candleBodyHeight"],
+    "constants": [],
+    "palette": {
+      "PAL": ["ember1", "fire1", "fire2", "fire3", "ink", "stone2", "vault2", "wax0", "wax1", "wax2", "wax3"]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "glow": 6, "rect": 48, "px": 384 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

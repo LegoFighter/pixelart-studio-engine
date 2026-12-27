@@ -1,0 +1,73 @@
+{
+  "example": "ink-ricochet/straw-hat-walker",
+  "kind": "function",
+  "function": "drawScribe",
+  "params": ["x", "y", "aimAngle", "walkPhase", "moving", "invulnTimer", "washPulseTimer", "facingLeft"],
+  "calls": [
+    [24, 30, 0.5, 0, false, 0, 0, false],
+    [54, 30, 0.2, 0.02, true, 0, 0, false],
+    [84, 30, -0.3, 0.15, true, 0, 0, false],
+    [114, 30, 2.6, 0.3, true, 0, 0, true],
+    [144, 30, -1.38, 0, false, 0, 0.3, false]
+  ],
+  "surface": [384, 216],
+  "background": "#d9c9a5",
+  "at": [18, 19],
+  "size": [132, 19],
+  "also": [
+    {
+      "calls": [[125.98477631085018, 124.18477631085015, -0.649997243364635, 1.1, false, 0, 0, false]],
+      "at": [120, 116],
+      "size": [17, 15],
+      "picture": "straw-hat-walker.2.png"
+    },
+    {
+      "calls": [[92.7, 70, -0.02585, 7.9, true, 0.2833, 0.12667, false]],
+      "at": [87, 62],
+      "size": [18, 15],
+      "picture": "straw-hat-walker.3.png"
+    },
+    {
+      "calls": [[60.5, 80.5, 3.9, 2.4, true, 0, 0, true]],
+      "at": [52, 72],
+      "size": [15, 16],
+      "picture": "straw-hat-walker.4.png"
+    },
+    {
+      "calls": [[40, 40, 1.57, 5.06, true, 0.08, 0, true]],
+      "at": [34, 32],
+      "size": [12, 21],
+      "picture": "straw-hat-walker.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-ink-ricochet/art.ts", "lines": [805, 847] },
+  "needs": {
+    "functions": [],
+    "constants": ["SCRIBE_PAL", "SPR_SCRIBE_IDLE", "SPR_SCRIBE_WALK1", "SPR_SCRIBE_WALK2"],
+    "palette": {
+      "PAL": [
+        "gold2",
+        "gold3",
+        "ink0",
+        "ink1",
+        "ink2",
+        "jade2",
+        "jade3",
+        "paper3",
+        "seal1",
+        "seal2",
+        "wood2",
+        "wood3"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "rectBlend": 5, "sprite": 5, "line": 5, "px": 10, "circle": 5 },
+  "notes": {
+    "line between fractions (the surface rounds, gfx.line floors)": 5,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 10,
+    "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 5
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

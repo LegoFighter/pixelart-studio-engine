@@ -1,0 +1,36 @@
+{
+  "game": {
+    "slug": "morse-lighthouse",
+    "title": "Morse Lighthouse",
+    "url": "https://pixelart.studio/games/morse-lighthouse"
+  },
+  "art": {
+    "file": "packages/px-morse-lighthouse/art.ts",
+    "lines": 714,
+    "drawingFunctions": 1,
+    "helpers": 1,
+    "sprites": 20
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "headland-and-harbor",
+      "kind": "function",
+      "of": "drawHeadlandAndHarbor",
+      "size": [96, 196],
+      "lines": 359
+    }
+  ],
+  "folded": {
+    "BUOY_HARBOR": { "into": ["headland-and-harbor"], "why": "rows a drawing function draws" },
+    "KEEPERS_COTTAGE": { "into": ["headland-and-harbor"], "why": "rows a drawing function draws" },
+    "LIGHTHOUSE_TOWER": { "into": ["headland-and-harbor"], "why": "rows a drawing function draws" },
+    "headlandCoastX": { "into": ["headland-and-harbor"], "why": "a helper without a surface" }
+  },
+  "open": [
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

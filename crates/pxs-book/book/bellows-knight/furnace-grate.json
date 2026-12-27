@@ -1,0 +1,60 @@
+{
+  "example": "bellows-knight/furnace-grate",
+  "kind": "function",
+  "function": "drawIronGrate",
+  "params": ["g", "time", "heat"],
+  "calls": [
+    [{ "id": 0, "x": 24, "y": 46, "w": 66, "h": 36, "cx": 57, "cy": 64 }, 1.3, 0],
+    [{ "id": 1, "x": 112, "y": 46, "w": 66, "h": 36, "cx": 145, "cy": 64 }, 2.3, 0.4],
+    [{ "id": 2, "x": 200, "y": 46, "w": 66, "h": 36, "cx": 233, "cy": 64 }, 3.1, 1]
+  ],
+  "surface": [384, 216],
+  "background": "#281513",
+  "at": [22, 22],
+  "size": [255, 85],
+  "also": [
+    {
+      "calls": [[{ "id": 3, "x": 272, "y": 148, "w": 66, "h": 36, "cx": 305, "cy": 166 }, 17.45, 0.75]],
+      "at": [268, 128],
+      "size": [77, 77],
+      "picture": "furnace-grate.2.png"
+    },
+    {
+      "calls": [[{ "id": 5, "x": 40, "y": 30, "w": 37, "h": 21, "cx": 58, "cy": 40 }, 0, 0.32]],
+      "at": [28, 8],
+      "size": [61, 65],
+      "picture": "furnace-grate.3.png"
+    },
+    {
+      "calls": [[{ "id": 1, "x": 300, "y": 90, "w": 120, "h": 80, "cx": 360, "cy": 130 }, 41.2, 0.1]],
+      "at": [298, 88],
+      "size": [86, 84],
+      "picture": "furnace-grate.4.png"
+    }
+  ],
+  "source": { "file": "packages/px-bellows-knight/art.ts", "lines": [634, 689] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brass3",
+        "iron0",
+        "iron2",
+        "magma0",
+        "magma1",
+        "magma2",
+        "magma3",
+        "magma4",
+        "magma5",
+        "soot0",
+        "whiteHot"
+      ]
+    },
+    "outside": ["mixColor (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 66, "frame": 3, "px": 6540, "glow": 3 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

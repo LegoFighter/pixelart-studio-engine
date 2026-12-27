@@ -1,0 +1,46 @@
+{
+  "background": "#332f36",
+  "skip": {
+    "drawFortressBackdrop": "only water is taken from this game",
+    "drawHingedRoom": "only water is taken from this game",
+    "drawRoomCursor": "only water is taken from this game",
+    "drawWaterStream": "only water is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_KNIGHT_WALK1",
+      "SPR_KNIGHT_WALK2",
+      "SPR_KNIGHT_CLIMB1",
+      "SPR_KNIGHT_CLIMB2",
+      "SPR_BUCKET",
+      "SPR_CAULDRON",
+      "SPR_BOILER",
+      "SPR_HINGE_PIN",
+      "SPR_HINGE_PIN_LIT",
+      "SPR_RAM_TIMBER",
+      "SPR_RAM_SWIFT",
+      "SPR_RAM_IRON",
+      "SPR_RAM_FIRE",
+      "SPR_RAM_TOWER",
+      "SPR_SHIELD_FULL",
+      "SPR_SHIELD_EMPTY",
+      "SPR_DROP",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawWaterfallSplash": {
+      "args": [
+        [160, 120, 204, 1, 13.183333333333568, false],
+        [205, 120, 204, 1, 13.24, true],
+        [240, 120, 204, 0.45, 13.183333333333568, false]
+      ],
+      "also": [
+        [203, 63, 204, 1, 2.749, false],
+        [203.4, 171.5, 204, 1, 13.183333333333568, true],
+        [60, 20.2, 204, 1.7, -0.35, false],
+        [60, 204, 204, 1, 0, false]
+      ]
+    }
+  }
+}

@@ -436,7 +436,7 @@
  "Open Cursor": "Otevřít Cursor",
  "Open Plugins to decide": "Otevřít pluginy a rozhodnout",
  "Open a file": "Otevřít soubor",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Otevři v pixelart.studio Engine moji hru „{1}“. Postav z ní první malý krok a zeptej se mě, čím bude opravdu moje.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Otevři v pixelart.studio Engine moji hru „{1}“. Zeptej se mě, jak má vypadat, a pak z ní postav první malý krok.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Otevři v pixelart.studio Engine moji hru „{1}“. Mám pro ni nápad.",
  "Open pixelart.studio": "Otevřít pixelart.studio",
  "Open the browser": "Otevřít prohlížeč",
@@ -500,7 +500,7 @@
  "The game for {1} is being packed.": "Hra pro {1} se balí.",
  "The game for {1} is here: {2}": "Hra pro {1} je tady: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Hra není uložená na pixelart.studio a zveřejňuje se to, co je uložené tam.",
- "The game is too big (at most 200 MB).": "Hra je příliš velká (nejvýš 200 MB).",
+ "The game is too big (at most 100 MB).": "Hra je příliš velká (nejvýš 100 MB).",
  "The game keeps to its rules.": "Hra dodržuje svá pravidla.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Hra běží jako dřív. Jen tam, kde by některý z nich zazněl, neuslyšíš nic.",
  "The game's project is not one of your team's on pixelart.studio.": "Projekt této hry nepatří na pixelart.studio k projektům tvého týmu.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io ještě zpracovává, co bylo posláno naposledy. Zkus to znovu za minutu.",
  "{1} for {2}": "{1} pro {2}",
  "{1} is being packed.": "{1} se balí.",
- "{1} is on its way to itch.io: {2} %": "{1} je na cestě na itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} je na cestě na itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Objeví se také na našem Discordu, s obrázkem a tvým jménem."
 }

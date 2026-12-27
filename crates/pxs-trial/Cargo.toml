@@ -1,0 +1,12 @@
+[package]
+name = "pxs-trial"
+description = "Starts a game for a moment, without a window and shut in, and says whether it runs: for the server, when an AI saves"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+libc = "0.2"
+pxs-runtime = { path = "../pxs-runtime" }
+serde_json.workspace = true

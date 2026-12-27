@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/pxs-runtime", "crates/pxs-player", "crates/pxs-tv", "crates/pxs-api", "crates/pxs-export", "crates/pxs-editor", "crates/pxs-web", "crates/pxs-sound", "crates/pxs-pad", "crates/pxs-model", "crates/pxs-pxge", "crates/pxs-book", "crates/pxs-port", "crates/pxs-deck"]
+members = ["crates/pxs-runtime", "crates/pxs-player", "crates/pxs-tv", "crates/pxs-api", "crates/pxs-export", "crates/pxs-editor", "crates/pxs-web", "crates/pxs-sound", "crates/pxs-pad", "crates/pxs-model", "crates/pxs-pxge", "crates/pxs-book", "crates/pxs-port", "crates/pxs-deck", "crates/pxs-trial"]
 
 [workspace.package]
 version = "0.1.0-alpha"

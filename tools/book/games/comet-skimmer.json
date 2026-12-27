@@ -1,0 +1,49 @@
+{
+  "background": "#121b38",
+  "names": {"drawSolarFlareBand": "flame-wave"},
+  "skip": {
+    "drawSpaceBackdrop": "only fire is taken from this game",
+    "drawCometNucleus": "only fire is taken from this game",
+    "drawNucleusCrystal": "only fire is taken from this game",
+    "drawBoulderUmbra": "only fire is taken from this game",
+    "drawBoulder": "only fire is taken from this game",
+    "drawCrystalShard": "only fire is taken from this game",
+    "drawSkimmerWake": "only fire is taken from this game",
+    "drawSkimmer": "only fire is taken from this game",
+    "drawPickSlash": "only fire is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_SKIMMER_LEVEL",
+      "SPR_SKIMMER_UP",
+      "SPR_SKIMMER_DOWN",
+      "SPR_SKIMMER_SWING",
+      "SPR_BOULDER_FROST",
+      "SPR_BOULDER_MED",
+      "SPR_BOULDER_LARGE",
+      "SPR_BOULDER_SCORCH",
+      "SPR_SHARD_CYAN",
+      "SPR_SHARD_PRISM",
+      "SPR_SHARD_FLARE",
+      "SPR_VEIN_CYAN",
+      "SPR_VEIN_PRISM",
+      "SPR_SHIELD_FULL",
+      "SPR_SHIELD_EMPTY",
+      "SPR_HUD_CRYSTAL",
+      "only fire is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawSolarFlareBand": {
+      "args": [[60, 140, "sweep", 0.55, 6.416666666666649]],
+      "also": [
+        [142, 204, "sweep", 0.2181818181818182, 2.199999999999997],
+        [125, 205, "warn", 0.6, 4.416666666666656],
+        [125, 205, "sweep", 0.9374999999999997, 7.1666666666666465],
+        [10, 51.6, "sweep", 0.4, 13.3],
+        [30.4, 70.2, "warn", 0, 0.1],
+        [180, 240, "sweep", 0.02, 9.9]
+      ]
+    }
+  }
+}

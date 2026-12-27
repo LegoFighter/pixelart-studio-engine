@@ -1,0 +1,50 @@
+{
+  "example": "domino-saboteur/plank-floor",
+  "kind": "function",
+  "function": "drawParlorFloor",
+  "params": ["time", "roomIndex"],
+  "calls": [[0.25, 0]],
+  "surface": [384, 216],
+  "background": "#2e221b",
+  "at": [0, 0],
+  "size": [384, 216],
+  "also": [
+    { "calls": [[4.216666666666667, 3]], "at": [0, 0], "size": [384, 216], "picture": "plank-floor.2.png" },
+    { "calls": [[33.3, 1]], "at": [0, 0], "size": [384, 216], "picture": "plank-floor.3.png" },
+    { "calls": [[-1.3, 0]], "at": [0, 0], "size": [384, 216], "picture": "plank-floor.4.png" }
+  ],
+  "source": { "file": "packages/px-domino-saboteur/art.ts", "lines": [440, 540] },
+  "needs": {
+    "functions": ["drawSunbeams"],
+    "constants": ["BOARD_COLS", "BOARD_ROWS", "TILE", "BOARD_X", "BOARD_Y", "BOARD_W", "BOARD_H"],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassDark",
+        "brassGold",
+        "brassMid",
+        "brassSpec",
+        "ink",
+        "mahogDark",
+        "mahogDeep",
+        "mahogLight",
+        "mahogMid",
+        "mahogSun",
+        "mahogVoid",
+        "mahogWarm",
+        "sunBeam",
+        "velvetDeep",
+        "velvetMid"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "mixColor (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "clear": 1, "rect": 26, "panel": 2, "px": 56532, "blendPx": 234, "frame": 2, "addPx": 22528 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 234,
+    "addPx (strength as a fraction: gfx.pixel's fourth argument under gfx.blend(\"add\"))": 22528,
+    "addPx at a fraction": 16
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

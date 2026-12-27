@@ -510,7 +510,7 @@
  "Open Cursor": "Mở Cursor",
  "Open Plugins to decide": "Mở Plugin để quyết định",
  "Open a file": "Mở một file",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Mở game “{1}” của tôi trong pixelart.studio Engine. Làm một bước nhỏ đầu tiên, rồi hỏi tôi điều gì khiến nó là của tôi.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Mở game “{1}” của tôi trong pixelart.studio Engine. Hỏi tôi muốn nó trông như thế nào, rồi làm một bước nhỏ đầu tiên.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Mở game “{1}” của tôi trong pixelart.studio Engine. Tôi có một ý tưởng cho nó.",
  "Open pixelart.studio": "Mở pixelart.studio",
  "Open the browser": "Mở trình duyệt",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Đang đóng gói game cho {1}.",
  "The game for {1} is here: {2}": "Game cho {1} nằm ở đây: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Game chưa được lưu trên pixelart.studio, mà bản được đăng chính là bản lưu ở đó.",
- "The game is too big (at most 200 MB).": "Game quá lớn (tối đa 200 MB).",
+ "The game is too big (at most 100 MB).": "Game quá lớn (tối đa 100 MB).",
  "The game keeps to its rules.": "Game tuân theo đúng quy tắc của nó.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Game vẫn chạy như trước. Chỗ nào game định phát một trong các file đó, bạn sẽ không nghe thấy gì.",
  "The game's project is not one of your team's on pixelart.studio.": "Dự án của game này không thuộc team của bạn trên pixelart.studio.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io vẫn đang xử lý lần gửi trước của bạn. Hãy thử lại sau một phút.",
  "{1} for {2}": "{1} cho {2}",
  "{1} is being packed.": "Đang đóng gói {1}.",
- "{1} is on its way to itch.io: {2} %": "{1} đang được gửi tới itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} đang được gửi tới itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Game cũng xuất hiện trên Discord của chúng tôi, kèm ảnh và tên bạn."
 }

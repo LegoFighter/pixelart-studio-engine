@@ -1,0 +1,45 @@
+{
+  "game": {
+    "slug": "domino-saboteur",
+    "title": "Domino Saboteur",
+    "url": "https://pixelart.studio/games/domino-saboteur"
+  },
+  "art": {
+    "file": "packages/px-domino-saboteur/art.ts",
+    "lines": 1377,
+    "drawingFunctions": 21,
+    "helpers": 1,
+    "sprites": 12
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "plank-floor", "kind": "function", "of": "drawParlorFloor", "size": [384, 216], "lines": 170 }],
+  "folded": {
+    "drawDominoPips": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawSunbeams": { "into": ["plank-floor"], "why": "drawn only from inside other functions of art.ts" },
+    "getScreenSize": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawBrassCable", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBrassChute", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBrassFork", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBrassLatch", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBrassMarble", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBrassVane", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawBridge", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawCatBell", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawCheeseSafe", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawClockworkMouse", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawCursorReticle", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawDomino", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawDominoSocket", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawHudButton", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawParlorProp", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawSabotageRing", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawTabbyCat", "why": "only the floor of planks is taken from this game" },
+    { "name": "drawTweakPip", "why": "only the floor of planks is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the floor of planks is taken from this game"
+    }
+  ]
+}

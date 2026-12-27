@@ -1,0 +1,30 @@
+{
+  "example": "kite-harvester/garden-pavilion",
+  "kind": "sprites",
+  "frames": [{ "frame": null, "constant": "SPR_PAVILION", "size": [28, 20] }],
+  "palette": "PAVILION_PAL",
+  "params": ["x", "y", "opts"],
+  "calls": [[6, 6]],
+  "outline": null,
+  "surface": [384, 216],
+  "background": "#3d6b45",
+  "at": [6, 6],
+  "size": [26, 20],
+  "source": { "file": "packages/px-kite-harvester/art.ts", "lines": [423, 444] },
+  "colours": {
+    "h": { "$color": "#e67c55", "name": "roof2" },
+    "t": { "$color": "#b54434", "name": "roof1" },
+    "r": { "$color": "#782824", "name": "roof0" },
+    "k": { "$color": "#091114", "name": "ink" },
+    "w": { "$color": "#3b2319", "name": "wood0" },
+    "c": { "$color": "#a86f44", "name": "wood2" },
+    "s": { "$color": "#ff3b65", "name": "crimson2" },
+    "g": { "$color": "#ffca3a", "name": "gold2" },
+    "y": { "$color": "#fff6c2", "name": "gold3" },
+    "b": { "$color": "#6b412a", "name": "wood1" },
+    "d": { "$color": "#c71d45", "name": "crimson1" },
+    "m": { "$color": "#1d3b2b", "name": "wall1" },
+    "n": { "$color": "#2c573c", "name": "wall2" }
+  },
+  "notes": { "1 of 1 frames were not drawn in the run": 1 }
+}

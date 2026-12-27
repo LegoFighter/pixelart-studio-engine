@@ -1,0 +1,39 @@
+{
+  "game": {
+    "slug": "windmill-telegraph",
+    "title": "Windmill Telegraph",
+    "url": "https://pixelart.studio/games/windmill-telegraph"
+  },
+  "art": {
+    "file": "packages/px-windmill-telegraph/art.ts",
+    "lines": 769,
+    "drawingFunctions": 6,
+    "helpers": 0,
+    "sprites": 11
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "meadow-and-canal",
+      "kind": "function",
+      "of": "drawPolderValleyBackdrop",
+      "size": [384, 196],
+      "lines": 291
+    }
+  ],
+  "folded": {
+    "CLOUD_SPRITE": { "into": ["meadow-and-canal"], "why": "rows a drawing function draws" },
+    "SKIFF_SPRITE": { "into": ["meadow-and-canal"], "why": "rows a drawing function draws" },
+    "drawTulipPatch": { "into": ["meadow-and-canal"], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawCopperVane", "why": "only the meadow is taken from this game" },
+    { "name": "drawHillock", "why": "only the meadow is taken from this game" },
+    { "name": "drawSignalEmblem", "why": "only the meadow is taken from this game" },
+    { "name": "drawWindmillSails", "why": "only the meadow is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the meadow is taken from this game"
+    }
+  ]
+}

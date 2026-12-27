@@ -1499,8 +1499,8 @@ end
 
 `require("pixelcore")` is the small engine our own pixel games were written on, for games of that kind: a picture of
 384 × 216 pixels, drawn anew by plain calls, 60 steps a second, everything in code and no asset at all. It is a tool
-beside `gfx`, not in its place: take it when a game shall look and feel like those games, or when you read one of them and
-want to write the next. A whole game, to copy and to change:
+beside `gfx`, not in its place, and its look is one of many: take it when the game's maker chose to have it look and feel
+like those games, or when you read one of them and want to write the next. A whole game, to copy and to change:
 
 ```lua
 -- Spark Catcher: a cart catches the sparks that fall from a night sky and stays clear of the hail.

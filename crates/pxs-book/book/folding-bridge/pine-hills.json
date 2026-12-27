@@ -1,0 +1,68 @@
+{
+  "example": "folding-bridge/pine-hills",
+  "kind": "function",
+  "function": "drawGorgeBackdrop",
+  "params": ["cameraX", "time", "spanIndex", "windForce"],
+  "calls": [[82, 5.4, 4, -1.9]],
+  "surface": [384, 216],
+  "background": "#448696",
+  "at": [0, 0],
+  "size": [384, 175],
+  "also": [
+    {
+      "calls": [[82, 5.4, 1, -1.8879323671000008]],
+      "at": [0, 0],
+      "size": [384, 175],
+      "picture": "pine-hills.2.png"
+    },
+    { "calls": [[0, 0, 1, 0]], "at": [0, 0], "size": [384, 175], "picture": "pine-hills.3.png" },
+    {
+      "calls": [[431.37, 22.9166666, 5, 24.6]],
+      "at": [0, 0],
+      "size": [384, 175],
+      "picture": "pine-hills.4.png"
+    },
+    { "calls": [[1210.5, 13.35, 3, -31.2]], "at": [0, 0], "size": [384, 175], "picture": "pine-hills.5.png" }
+  ],
+  "source": { "file": "packages/px-folding-bridge/art.ts", "lines": [450, 568] },
+  "needs": {
+    "functions": ["drawPineTree"],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "cliffDark",
+        "cliffMid",
+        "cliffRock",
+        "cloudLight",
+        "cloudShade",
+        "duskHorizon",
+        "duskLow",
+        "duskMid",
+        "duskTop",
+        "pineDark",
+        "pineLit",
+        "pineMid",
+        "pineTip",
+        "ridgeFar",
+        "ridgeMid",
+        "skyHorizon",
+        "skyLow",
+        "skyMid",
+        "skyTop",
+        "waterDeep",
+        "waterWhite",
+        "woodDark"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "mixColor (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 2, "rect": 2407, "rectBlend": 16, "blendPx": 61 },
+  "notes": {
+    "rect at a fraction (the surface rounds x and x + w, gfx.rect floors x and w)": 18,
+    "rectBlend at a fraction": 16,
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 61,
+    "blendPx at a fraction": 61
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

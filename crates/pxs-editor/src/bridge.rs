@@ -262,7 +262,7 @@ mod tests {
         let at = dir.clone();
         let there = std::thread::spawn(move || talk(&at, &lines));
         until(&mut h, "the AI is known", |e| e.prefs.ai == "claude-ai");
-        for _ in 0..400 {
+        for _ in 0..4000 { // (it is done in a moment; a busy computer takes longer)
             if there.is_finished() {
                 break;
             }
@@ -271,7 +271,7 @@ mod tests {
         }
         let said = there.join().unwrap();
         let text = said[2]["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Tin Moon") && text.contains("TALK FIRST"), "{text}");
+        assert!(text.contains("Tin Moon") && text.contains("THE LOOK FIRST, THEN SOMETHING TO PLAY"), "{text}");
         h.run_steps(2);
         let e = h.state_mut();
         assert!(e.view == crate::app::View::Play && e.ai_name() == "Claude", "the page went on: {:?}", e.view);

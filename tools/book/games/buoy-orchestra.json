@@ -1,0 +1,49 @@
+{
+  "background": "#102a40",
+  "skip": {
+    "drawBuoySprite": "only water is taken from this game",
+    "drawMiniBuoy": "only water is taken from this game",
+    "drawTwilightSkyAndHorizon": "only water is taken from this game",
+    "drawBayBackdrop": "only water is taken from this game",
+    "drawWaveFrontHighlight": "only water is taken from this game",
+    "drawHarmonicChordThreads": "only water is taken from this game",
+    "drawCrossCurrent": "only water is taken from this game",
+    "drawWhirlpool": "only water is taken from this game",
+    "drawWhalePod": "only water is taken from this game",
+    "drawChordBadge": "only water is taken from this game",
+    "drawDottedLine": "only water is taken from this game",
+    "drawColorDot": "only water is taken from this game",
+    "drawPodHeart": "only water is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_BUOY_A",
+      "SPR_BUOY_RING",
+      "SPR_MINI_BUOY",
+      "SPR_WHALE_A",
+      "SPR_WHALE_B",
+      "SPR_WHALE_TAIL",
+      "SPR_CALF_A",
+      "SPR_CALF_B",
+      "SPR_ROCK",
+      "SPR_GATE",
+      "SPR_PEARL",
+      "SPR_LIGHTHOUSE",
+      "SPR_HEART",
+      "only water is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawSilverSwellCrest": {
+      "args": [[2.510752688172043, [0, 1, 2, 1, 0], 48, 46, 32, 26, 5, 1.5833333333333326, true]],
+      "also": [
+        [1.0215053763440853, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 7.399999999999979, true],
+        [2.2525, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 4.05, false],
+        [-0.4975, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 39.75, false],
+        [9.6, [0, -1.5, 0.5], 20.5, 30.25, 34, 31, 3, -2.4, true],
+        [4, [1], 48, 46, 32, 26, 1, 0.7, true],
+        [4, [], 48, 46, 32, 26, 0, 0.7, true]
+      ]
+    }
+  }
+}

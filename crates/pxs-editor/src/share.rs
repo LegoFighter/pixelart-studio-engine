@@ -306,6 +306,9 @@ impl Editor {
             // (left empty, the server takes the name of the account)
             ui.add(egui::TextEdit::singleline(&mut self.prefs.posted_by).char_limit(40).hint_text(tr("the name of your account")).desired_width(240.0));
         });
+        if self.posted().is_none() && self.me.as_ref().is_some_and(|m| m.features.on_discord) {
+            ui.add(egui::Label::new(tr("It also appears on our Discord, with its picture and your name.")).wrap());
+        }
         ui.add_space(10.0);
         let yes = self.rules_accepted();
         let r = ui.add_enabled_ui(yes && !self.unposting, |ui| theme::press(ui, "Share")).inner;

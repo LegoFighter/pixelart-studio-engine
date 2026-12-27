@@ -1,0 +1,36 @@
+{
+  "game": {
+    "slug": "kintsugi-brawler",
+    "title": "Kintsugi Brawler",
+    "url": "https://pixelart.studio/games/kintsugi-brawler"
+  },
+  "art": {
+    "file": "packages/px-kintsugi-brawler/art.ts",
+    "lines": 810,
+    "drawingFunctions": 6,
+    "helpers": 1,
+    "sprites": 13
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "paper-lantern",
+      "kind": "function",
+      "of": "drawHangingLantern",
+      "size": [147, 60],
+      "lines": 42
+    }
+  ],
+  "folded": { "bakeDojoBackdrop": { "into": [], "why": "a helper without a surface that no example needs" } },
+  "open": [
+    { "name": "drawArmorPip", "why": "only the lantern is taken from this game" },
+    { "name": "drawBrazier", "why": "only the lantern is taken from this game" },
+    { "name": "drawCoreHeart", "why": "only the lantern is taken from this game" },
+    { "name": "drawPetal", "why": "only the lantern is taken from this game" },
+    { "name": "drawShadow", "why": "only the lantern is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the lantern is taken from this game"
+    }
+  ]
+}

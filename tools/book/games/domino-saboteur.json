@@ -1,0 +1,42 @@
+{
+  "background": "#2e221b",
+  "names": {"drawParlorFloor": "plank-floor"},
+  "skip": {
+    "drawBrassCable": "only the floor of planks is taken from this game",
+    "drawSabotageRing": "only the floor of planks is taken from this game",
+    "drawDominoSocket": "only the floor of planks is taken from this game",
+    "drawDomino": "only the floor of planks is taken from this game",
+    "drawBrassChute": "only the floor of planks is taken from this game",
+    "drawBrassMarble": "only the floor of planks is taken from this game",
+    "drawBrassVane": "only the floor of planks is taken from this game",
+    "drawBrassFork": "only the floor of planks is taken from this game",
+    "drawBridge": "only the floor of planks is taken from this game",
+    "drawBrassLatch": "only the floor of planks is taken from this game",
+    "drawCatBell": "only the floor of planks is taken from this game",
+    "drawCheeseSafe": "only the floor of planks is taken from this game",
+    "drawTabbyCat": "only the floor of planks is taken from this game",
+    "drawParlorProp": "only the floor of planks is taken from this game",
+    "drawClockworkMouse": "only the floor of planks is taken from this game",
+    "drawCursorReticle": "only the floor of planks is taken from this game",
+    "drawTweakPip": "only the floor of planks is taken from this game",
+    "drawHudButton": "only the floor of planks is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_MOUSE_A",
+      "SPR_MOUSE_B",
+      "SPR_MOUSE_CHEER",
+      "SPR_CAT_SLEEP_A",
+      "SPR_CAT_SLEEP_B",
+      "SPR_CAT_AWAKE",
+      "SPR_TEACUP",
+      "SPR_WATCH",
+      "SPR_CANDLE",
+      "SPR_CHEESE_WEDGE",
+      "SPR_CRUMB",
+      "SPR_BELL",
+      "only the floor of planks is taken from this game"
+    ]
+  },
+  "calls": {"drawParlorFloor": {"args": [[0.25, 0]], "also": [[4.216666666666667, 3], [33.3, 1], [-1.3, 0]]}}
+}

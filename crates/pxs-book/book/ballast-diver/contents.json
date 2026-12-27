@@ -1,0 +1,23 @@
+{
+  "game": { "slug": "ballast-diver", "title": "Ballast Diver", "url": "https://pixelart.studio/games/ballast-diver" },
+  "art": {
+    "file": "packages/px-ballast-diver/art.ts",
+    "lines": 831,
+    "drawingFunctions": 5,
+    "helpers": 1,
+    "sprites": 17
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "air-pocket", "kind": "function", "of": "drawAirPocket", "size": [223, 69], "lines": 70 }],
+  "folded": { "getDepthTheme": { "into": [], "why": "a helper without a surface that no example needs" } },
+  "open": [
+    { "name": "drawDepthAirlock", "why": "only water is taken from this game" },
+    { "name": "drawGalleonRibShelf", "why": "only water is taken from this game" },
+    { "name": "drawTrenchBackground", "why": "only water is taken from this game" },
+    { "name": "drawTrenchWalls", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

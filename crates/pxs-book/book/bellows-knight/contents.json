@@ -1,0 +1,34 @@
+{
+  "game": {
+    "slug": "bellows-knight",
+    "title": "Bellows Knight",
+    "url": "https://pixelart.studio/games/bellows-knight"
+  },
+  "art": {
+    "file": "packages/px-bellows-knight/art.ts",
+    "lines": 1122,
+    "drawingFunctions": 11,
+    "helpers": 0,
+    "sprites": 24
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "furnace-grate", "kind": "function", "of": "drawIronGrate", "size": [255, 85], "lines": 81 }],
+  "folded": {
+    "drawSideWalls": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawSouthWall": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawBellowsWeapon", "why": "only fire is taken from this game" },
+    { "name": "drawBlastCone", "why": "only fire is taken from this game" },
+    { "name": "drawBossBar", "why": "never called in the cover script and 40 s of autopilot play" },
+    { "name": "drawCenterVent", "why": "only fire is taken from this game" },
+    { "name": "drawForgeHall", "why": "only fire is taken from this game" },
+    { "name": "drawHud", "why": "only fire is taken from this game" },
+    { "name": "drawInhaleCone", "why": "only fire is taken from this game" },
+    { "name": "drawNorthWall", "why": "only fire is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only fire is taken from this game"
+    }
+  ]
+}

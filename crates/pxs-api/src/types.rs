@@ -20,6 +20,9 @@ pub struct Features {
     pub free: bool,
     #[serde(default)]
     pub engine_open: bool,
+    /// A game that is new on the site is said on its Discord server too, with its maker's name: who posts reads it before.
+    #[serde(default)]
+    pub on_discord: bool,
 }
 
 /// The team's cloud storage: what is used of what the plan and add-ons give.

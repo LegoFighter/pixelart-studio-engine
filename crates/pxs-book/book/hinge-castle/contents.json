@@ -1,0 +1,38 @@
+{
+  "game": { "slug": "hinge-castle", "title": "Hinge Castle", "url": "https://pixelart.studio/games/hinge-castle" },
+  "art": {
+    "file": "packages/px-hinge-castle/art.ts",
+    "lines": 1321,
+    "drawingFunctions": 11,
+    "helpers": 0,
+    "sprites": 17
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "waterfall-splash",
+      "kind": "function",
+      "of": "drawWaterfallSplash",
+      "size": [103, 95],
+      "lines": 79
+    }
+  ],
+  "folded": {
+    "blitDirect": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "blitRotated": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawCauldronInRoom": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawCitadelGatehouse": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawPennant": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawSiegeTent": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawFortressBackdrop", "why": "only water is taken from this game" },
+    { "name": "drawHingedRoom", "why": "only water is taken from this game" },
+    { "name": "drawRoomCursor", "why": "only water is taken from this game" },
+    { "name": "drawWaterStream", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

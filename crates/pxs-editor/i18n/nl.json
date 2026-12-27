@@ -510,7 +510,7 @@
  "Open Cursor": "Cursor openen",
  "Open Plugins to decide": "Open Plugins om te beslissen",
  "Open a file": "Een bestand openen",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Open mijn spel ‘{1}’ in de pixelart.studio Engine. Bouw er een eerste kleine stap van en vraag me wat het echt van mij maakt.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Open mijn spel ‘{1}’ in de pixelart.studio Engine. Vraag me hoe het eruit moet zien, en bouw er dan een eerste kleine stap van.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Open mijn spel ‘{1}’ in de pixelart.studio Engine. Ik heb er een idee voor.",
  "Open pixelart.studio": "pixelart.studio openen",
  "Open the browser": "Browser openen",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Het spel voor {1} wordt ingepakt.",
  "The game for {1} is here: {2}": "Het spel voor {1} staat hier: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Het spel is niet opgeslagen op pixelart.studio, en alleen wat daar is opgeslagen, wordt geplaatst.",
- "The game is too big (at most 200 MB).": "Het spel is te groot (maximaal 200 MB).",
+ "The game is too big (at most 100 MB).": "Het spel is te groot (maximaal 100 MB).",
  "The game keeps to its rules.": "Het spel houdt zich aan zijn regels.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Het spel werkt zoals eerst. Waar het een van deze geluiden zou afspelen, hoor je niets.",
  "The game's project is not one of your team's on pixelart.studio.": "Het project van dit spel hoort op pixelart.studio niet bij je team.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io is nog bezig met wat je het laatst hebt verstuurd. Probeer het over een minuut opnieuw.",
  "{1} for {2}": "{1} voor {2}",
  "{1} is being packed.": "{1} wordt ingepakt.",
- "{1} is on its way to itch.io: {2} %": "{1} is onderweg naar itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} is onderweg naar itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Het komt ook op onze Discord, met de afbeelding en je naam."
 }

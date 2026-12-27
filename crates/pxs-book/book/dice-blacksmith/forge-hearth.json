@@ -1,0 +1,65 @@
+{
+  "example": "dice-blacksmith/forge-hearth",
+  "kind": "function",
+  "function": "drawForgeBackground",
+  "params": ["time", "wave", "anvilMode"],
+  "calls": [[19.75000000000016, 1, true]],
+  "surface": [384, 216],
+  "background": "#2a1914",
+  "at": [0, 0],
+  "size": [384, 216],
+  "also": [
+    {
+      "calls": [[2.966666666666661, 6, false]],
+      "at": [0, 12],
+      "size": [384, 173],
+      "picture": "forge-hearth.2.png"
+    },
+    {
+      "calls": [[23.349999999999955, 2, false]],
+      "at": [0, 12],
+      "size": [384, 173],
+      "picture": "forge-hearth.3.png"
+    },
+    { "calls": [[0, 4, true]], "at": [0, 0], "size": [384, 216], "picture": "forge-hearth.4.png" },
+    {
+      "calls": [[39.54999999999904, 3, false]],
+      "at": [0, 12],
+      "size": [384, 173],
+      "picture": "forge-hearth.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-dice-blacksmith/art.ts", "lines": [965, 1132] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brassDark",
+        "emberBright",
+        "emberDeep",
+        "emberGold",
+        "emberOrange",
+        "emberRed",
+        "emberWhite",
+        "ink",
+        "ironDark",
+        "ironMid",
+        "ironShadow",
+        "rubyBright",
+        "soot",
+        "steelMid",
+        "stoneDark",
+        "stoneLit",
+        "stoneMid",
+        "stoneRim",
+        "stoneWarm"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 3, "rect": 420, "frame": 3, "px": 54, "glow": 4 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

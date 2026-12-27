@@ -1,0 +1,33 @@
+{
+  "example": "crane-ballet/foreground-sea",
+  "kind": "function",
+  "function": "drawForegroundSea",
+  "params": ["time"],
+  "calls": [[15.8333333333337]],
+  "surface": [384, 216],
+  "background": "#143652",
+  "at": [124, 178],
+  "size": [260, 38],
+  "also": [
+    { "calls": [[0]], "at": [124, 182], "size": [260, 34], "picture": "foreground-sea.2.png" },
+    { "calls": [[2.65]], "at": [124, 178], "size": [260, 38], "picture": "foreground-sea.3.png" },
+    { "calls": [[-3.7]], "at": [124, 182], "size": [260, 34], "picture": "foreground-sea.4.png" },
+    { "calls": [[41.0166667]], "at": [124, 181], "size": [260, 35], "picture": "foreground-sea.5.png" }
+  ],
+  "source": { "file": "packages/px-crane-ballet/art.ts", "lines": [490, 528] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": ["crm1", "crm2", "foam", "sea0", "sea1", "sea2", "sea3", "sky6", "white", "ylw0", "ylw2", "ylw3"]
+    },
+    "outside": ["SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 1, "rect": 72, "rectBlend": 15, "px": 1, "glow": 1 },
+  "notes": {
+    "rect at a fraction (the surface rounds x and x + w, gfx.rect floors x and w)": 66,
+    "rectBlend at a fraction": 15
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,46 @@
+{
+  "background": "#2a1914",
+  "names": {"drawForgeBackground": "forge-hearth"},
+  "skip": {
+    "drawSteelDie3D": "only fire is taken from this game",
+    "drawDieFaceTile": "only fire is taken from this game",
+    "drawGiantAnvil": "only fire is taken from this game",
+    "drawLightningBolt": "only fire is taken from this game",
+    "drawPixelButton": "only fire is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_DWARF_IDLE_A",
+      "SPR_DWARF_IDLE_B",
+      "SPR_DWARF_STRIKE",
+      "SPR_BRAZIER_A",
+      "SPR_BRAZIER_B",
+      "SPR_HAMMER_LARGE",
+      "SPR_BEETLE_A",
+      "SPR_BEETLE_B",
+      "SPR_KOBOLD_A",
+      "SPR_KOBOLD_B",
+      "SPR_STALKER_A",
+      "SPR_STALKER_B",
+      "SPR_IMP_A",
+      "SPR_IMP_B",
+      "SPR_GOLEM_A",
+      "SPR_GOLEM_B",
+      "SPR_WYRM_A",
+      "SPR_WYRM_B",
+      "ICO_SWORD",
+      "ICO_SHIELD",
+      "ICO_FLAME",
+      "ICO_HEART",
+      "ICO_SPARK",
+      "ICO_STAR",
+      "only fire is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawForgeBackground": {
+      "args": [[19.75000000000016, 1, true]],
+      "also": [[2.966666666666661, 6, false], [23.349999999999955, 2, false], [0, 4, true], [39.54999999999904, 3, false]]
+    }
+  }
+}

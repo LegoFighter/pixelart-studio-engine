@@ -1,0 +1,271 @@
+{
+  "example": "siphon-garden/water-basin",
+  "kind": "function",
+  "function": "drawWaterBasin",
+  "params": ["o"],
+  "calls": [
+    [
+      {
+        "x": 20,
+        "y": 46,
+        "w": 62,
+        "h": 44,
+        "kind": "cistern",
+        "fillRatio": 0.5736362020937287,
+        "time": 7.383333333333312,
+        "label": "WEST",
+        "rainActive": true,
+        "lowIntakeWarn": false,
+        "backwashFlash": 0,
+        "highlight": false
+      }
+    ],
+    [
+      {
+        "x": 112,
+        "y": 46,
+        "w": 66,
+        "h": 44,
+        "kind": "orchid",
+        "fillRatio": 0.8284444444444423,
+        "time": 7.98333333333331,
+        "label": "GOLD",
+        "targetFill": 0.72,
+        "bloomProgress": 1,
+        "bloomed": true,
+        "species": "gold",
+        "rainActive": false,
+        "backwashFlash": 0,
+        "highlight": false
+      }
+    ]
+  ],
+  "surface": [384, 216],
+  "background": "#13292d",
+  "at": [13, 22],
+  "size": [172, 88],
+  "also": [
+    {
+      "calls": [
+        [
+          {
+            "x": 250,
+            "y": 136,
+            "w": 66,
+            "h": 42,
+            "kind": "orchid",
+            "fillRatio": 0.8284444444444423,
+            "time": 7.98333333333331,
+            "label": "GOLD",
+            "targetFill": 0.72,
+            "bloomProgress": 0.352,
+            "bloomed": false,
+            "species": "gold",
+            "backwashFlash": 0,
+            "highlight": false
+          }
+        ]
+      ],
+      "at": [243, 115],
+      "size": [80, 83],
+      "picture": "water-basin.2.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "x": 158,
+            "y": 88,
+            "w": 66,
+            "h": 44,
+            "kind": "basin",
+            "fillRatio": 0.6098212036750928,
+            "time": 3.6999999999999917,
+            "label": "RELAY",
+            "highlight": true,
+            "backwashFlash": 0.6
+          }
+        ]
+      ],
+      "at": [151, 88],
+      "size": [80, 64],
+      "picture": "water-basin.3.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "x": 218,
+            "y": 102,
+            "w": 62,
+            "h": 42,
+            "kind": "basin",
+            "fillRatio": 0.47898635585496985,
+            "time": 39.599999999999035,
+            "label": "RELAY",
+            "shallowCollarRatio": 0.52,
+            "lowIntakeWarn": true
+          }
+        ]
+      ],
+      "at": [211, 102],
+      "size": [76, 62],
+      "picture": "water-basin.4.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "x": 300.6,
+            "y": 60.2,
+            "w": 58,
+            "h": 50,
+            "kind": "cistern",
+            "fillRatio": 0.2,
+            "time": 0.31,
+            "rainActive": true
+          }
+        ]
+      ],
+      "at": [294, 50],
+      "size": [72, 80],
+      "picture": "water-basin.5.png"
+    },
+    {
+      "calls": [[{ "x": 60, "y": 100, "w": 60, "h": 60, "kind": "basin", "fillRatio": 0, "time": 1.5 }]],
+      "at": [53, 100],
+      "size": [74, 80],
+      "picture": "water-basin.6.png"
+    },
+    {
+      "calls": [[{ "x": 140, "y": 100, "w": 60, "h": 60, "kind": "basin", "fillRatio": 1.2, "time": 1.5 }]],
+      "at": [133, 100],
+      "size": [74, 80],
+      "picture": "water-basin.7.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "x": 220,
+            "y": 100,
+            "w": 60,
+            "h": 60,
+            "kind": "orchid",
+            "fillRatio": 0.3,
+            "time": 11.2,
+            "targetFill": 0.5,
+            "bloomProgress": 0.1,
+            "label": "VIOLET"
+          }
+        ]
+      ],
+      "at": [213, 79],
+      "size": [74, 101],
+      "picture": "water-basin.8.png"
+    },
+    {
+      "calls": [
+        [
+          {
+            "x": 300,
+            "y": 100,
+            "w": 60,
+            "h": 60,
+            "kind": "orchid",
+            "fillRatio": 0.5,
+            "time": 12.1,
+            "targetFill": 0.5,
+            "bloomProgress": 1,
+            "bloomed": true,
+            "species": "coral"
+          }
+        ]
+      ],
+      "at": [293, 76],
+      "size": [74, 104],
+      "picture": "water-basin.9.png"
+    }
+  ],
+  "source": { "file": "packages/px-siphon-garden/art.ts", "lines": [693, 896] },
+  "needs": {
+    "functions": ["makeOrchidPalette", "drawTerracePlatform"],
+    "constants": [
+      "ORCHID_PALS",
+      "SPR_ORCHID_BUD",
+      "SPR_ORCHID_HALF",
+      "SPR_ORCHID_FULL_A",
+      "SPR_ORCHID_FULL_B",
+      "SPR_SPOUT",
+      "SPOUT_PAL"
+    ],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassDeep",
+        "brassGold",
+        "brassMid",
+        "glassDark",
+        "glassMid",
+        "glassRim",
+        "ink",
+        "ironDark",
+        "ironMid",
+        "leafBright",
+        "leafDark",
+        "leafDeep",
+        "leafLime",
+        "leafMid",
+        "mortar",
+        "orchidCoral",
+        "orchidCoralDark",
+        "orchidCoralLight",
+        "orchidCrimson",
+        "orchidCrimsonDark",
+        "orchidCrimsonLight",
+        "orchidGold",
+        "orchidGoldDark",
+        "orchidGoldLight",
+        "orchidViolet",
+        "orchidVioletDark",
+        "orchidVioletLight",
+        "sunBright",
+        "sunGold",
+        "tealDeep",
+        "terraBright",
+        "terraDark",
+        "terraDeep",
+        "terraLight",
+        "terraMid",
+        "terraWarm",
+        "warnAmber",
+        "warnCoral",
+        "waterBright",
+        "waterDeep",
+        "waterFoam",
+        "waterMid",
+        "waterSpec",
+        "white"
+      ]
+    },
+    "outside": ["hash2d (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": {
+    "rect": 124,
+    "frame": 7,
+    "px": 244,
+    "sprite": 2,
+    "rectBlend": 8,
+    "blendPx": 20,
+    "drawTiny": 2,
+    "line": 3,
+    "glow": 1
+  },
+  "notes": {
+    "rect at a fraction (the surface rounds x and x + w, gfx.rect floors x and w)": 4,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 4,
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 20
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

@@ -1,0 +1,39 @@
+{
+  "example": "kintsugi-brawler/paper-lantern",
+  "kind": "function",
+  "function": "drawHangingLantern",
+  "params": ["x", "y", "time", "phase"],
+  "calls": [[34, 34, 0.75, 0], [70, 46, 0.75, 1.7], [106, 38, 0.75, 3.4], [142, 50, 0.75, 5.1]],
+  "surface": [384, 216],
+  "background": "#261c16",
+  "at": [16, 11],
+  "size": [147, 60],
+  "also": [
+    { "calls": [[52, 24, 5.3, 0]], "at": [32, 6], "size": [39, 39], "picture": "paper-lantern.2.png" },
+    { "calls": [[200.5, 24, 2.12, 1.3]], "at": [182, 6], "size": [37, 39], "picture": "paper-lantern.3.png" },
+    { "calls": [[90.4, 60.6, -1.7, 2]], "at": [70, 11], "size": [39, 70], "picture": "paper-lantern.4.png" }
+  ],
+  "source": { "file": "packages/px-kintsugi-brawler/art.ts", "lines": [671, 698] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "cedar",
+        "crimson",
+        "crimsonBright",
+        "crimsonGlow",
+        "gold",
+        "goldBright",
+        "goldHot",
+        "lacquerDark",
+        "paperWarm"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "line": 8, "glow": 8, "rect": 40 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

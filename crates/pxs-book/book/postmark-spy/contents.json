@@ -1,0 +1,30 @@
+{
+  "game": { "slug": "postmark-spy", "title": "Postmark Spy", "url": "https://pixelart.studio/games/postmark-spy" },
+  "art": {
+    "file": "packages/px-postmark-spy/art.ts",
+    "lines": 1033,
+    "drawingFunctions": 11,
+    "helpers": 0,
+    "sprites": 12
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "steam-train", "kind": "function", "of": "drawExpressTrain", "size": [183, 36], "lines": 108 }],
+  "folded": {
+    "drawAlpsScene": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawMountain": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawNiceScene": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawPine": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawValeScene": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawVeniceScene": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawNordicScene", "why": "never called in the cover script and 40 s of autopilot play" },
+    { "name": "drawPostageStamp", "why": "only smoke is taken from this game" },
+    { "name": "drawPostcardScene", "why": "only smoke is taken from this game" },
+    { "name": "drawPragueScene", "why": "never called in the cover script and 40 s of autopilot play" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only smoke is taken from this game"
+    }
+  ]
+}

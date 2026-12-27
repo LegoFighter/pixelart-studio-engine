@@ -1,0 +1,27 @@
+{
+  "background": "#3694d6",
+  "names": {"drawPolderValleyBackdrop": "meadow-and-canal"},
+  "skip": {
+    "drawSignalEmblem": "only the meadow is taken from this game",
+    "drawWindmillSails": "only the meadow is taken from this game",
+    "drawCopperVane": "only the meadow is taken from this game",
+    "drawHillock": "only the meadow is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "WINDMILL_TOWER_SPRITE",
+      "BEACON_TOWER_SPRITE",
+      "WIND_GATE_SPRITE",
+      "EMBLEM_SUN",
+      "EMBLEM_TULIP",
+      "EMBLEM_WAVE",
+      "CROWN_SPRITE",
+      "BELL_ICON_SPRITE",
+      "BELL_ICON_EMPTY",
+      "only the meadow is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawPolderValleyBackdrop": {"args": [[0, 2.65]], "also": [[1, 7.316666666666666], [2, 0], [3, 41.3], [5, -1.55]]}
+  }
+}

@@ -510,7 +510,7 @@
  "Open Cursor": "Cursor'ı aç",
  "Open Plugins to decide": "Karar vermek için Eklentiler'i açın",
  "Open a file": "Bir dosya aç",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "“{1}” oyunumu pixelart.studio Engine'de aç. Küçük bir ilk adımını yap ve bana onu benim yapan şeyin ne olduğunu sor.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "“{1}” oyunumu pixelart.studio Engine'de aç. Bana nasıl görünmesini istediğimi sor, sonra ilk küçük adımını yap.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "“{1}” oyunumu pixelart.studio Engine'de aç. Onun için bir fikrim var.",
  "Open pixelart.studio": "pixelart.studio'yu aç",
  "Open the browser": "Tarayıcıyı aç",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Oyun paketleniyor ({1}).",
  "The game for {1} is here: {2}": "Oyun burada ({1}): {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Oyun pixelart.studio'da kayıtlı değil; yayımlanan da orada kayıtlı olandır.",
- "The game is too big (at most 200 MB).": "Oyun çok büyük (en fazla 200 MB).",
+ "The game is too big (at most 100 MB).": "Oyun çok büyük (en fazla 100 MB).",
  "The game keeps to its rules.": "Oyun kendi kurallarına uyuyor.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Oyun eskisi gibi çalışır. Bu seslerden birini çalacağı yerde hiçbir şey duymazsınız.",
  "The game's project is not one of your team's on pixelart.studio.": "Bu oyunun projesi, pixelart.studio'da takımınızın projeleri arasında değil.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io son gönderdiğiniz şey üzerinde hâlâ çalışıyor. Bir dakika sonra tekrar deneyin.",
  "{1} for {2}": "{1} ({2})",
  "{1} is being packed.": "{1} paketleniyor.",
- "{1} is on its way to itch.io: {2} %": "{1} itch.io yolunda: %{2}"
+ "{1} is on its way to itch.io: {2} %": "{1} itch.io yolunda: %{2}",
+ "It also appears on our Discord, with its picture and your name.": "Oyun, resmi ve adınızla birlikte Discord sunucumuzda da görünür."
 }

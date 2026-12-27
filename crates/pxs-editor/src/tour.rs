@@ -121,12 +121,12 @@ fn a_maker_comes_all_the_way() {
     ai(&mut h, "initialize", json!({ "protocolVersion": "2025-06-18", "clientInfo": { "name": "claude-ai", "version": "1" } }));
     until(&mut h, "the page goes on by itself", |e| e.view == View::Play);
     h.run_steps(2);
-    let say = tr("Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.").replace("{1}", &name);
+    let say = tr("Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.").replace("{1}", &name);
     assert!(shown(&h, &say), "the sentence for the AI is not there");
     shot(&h, "05-tell");
     // the AI looks: it has the cards, and is told how to begin
     let game = text(&tool(&mut h, "game", json!({})));
-    assert!(game.contains("begun_with") && game.contains("SOMETHING TO PLAY AND TWO QUESTIONS"), "{game}");
+    assert!(game.contains("begun_with") && game.contains("THE LOOK FIRST, THEN SOMETHING TO PLAY"), "{game}");
     shot(&h, "06-at-work");
     tool(&mut h, "design", json!({ "part": "art", "with": { "mood": "Dusk over cold water, one warm lamp.", "view": "side", "never": "Pure black", "palette": ["night #1a2342 the sky", "sea #10304a", "lamp #ffd66b", "stone #e8dcc8"] } }));
     let mut def: Value = serde_json::from_slice(&h.state().work.files["game.json"]).unwrap();

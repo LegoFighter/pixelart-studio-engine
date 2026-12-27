@@ -1,0 +1,36 @@
+{
+  "game": { "slug": "crane-ballet", "title": "Crane Ballet", "url": "https://pixelart.studio/games/crane-ballet" },
+  "art": {
+    "file": "packages/px-crane-ballet/art.ts",
+    "lines": 981,
+    "drawingFunctions": 10,
+    "helpers": 0,
+    "sprites": 7
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    { "name": "dock-and-jetty", "kind": "function", "of": "drawDockAndJetty", "size": [384, 64], "lines": 97 },
+    {
+      "name": "foreground-sea",
+      "kind": "function",
+      "of": "drawForegroundSea",
+      "size": [260, 38],
+      "lines": 57
+    }
+  ],
+  "folded": {},
+  "open": [
+    { "name": "drawCargoShip", "why": "only water is taken from this game" },
+    { "name": "drawCraneTower", "why": "only water is taken from this game" },
+    { "name": "drawCrate", "why": "only water is taken from this game" },
+    { "name": "drawDawnBackdrop", "why": "only water is taken from this game" },
+    { "name": "drawHookAndCable", "why": "only water is taken from this game" },
+    { "name": "drawHudBar", "why": "only water is taken from this game" },
+    { "name": "drawStarIcon", "why": "only water is taken from this game" },
+    { "name": "drawSteelBoom", "why": "only water is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only water is taken from this game"
+    }
+  ]
+}

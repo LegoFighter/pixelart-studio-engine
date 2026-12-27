@@ -1,0 +1,93 @@
+{
+  "example": "snowglobe-shaker/snowy-cottage",
+  "kind": "function",
+  "function": "drawPorcelainCottage",
+  "params": ["sx", "sy", "variant", "hp", "roofSnow", "damageFlash", "dangerGlow", "repairFlash", "time"],
+  "calls": [
+    [40, 60, "chalet", 3, 0.6, 0, 0, 0, 3.55],
+    [78, 60, "chapel", 3, 0.6, 0, 0, 0, 2.4],
+    [116, 60, "chalet", 1, 0, 0, 0, 0, 5.2],
+    [152, 60, "chalet", 0, 0, 0, 0, 0, 5.2]
+  ],
+  "surface": [384, 216],
+  "background": "#192e46",
+  "at": [24, 24],
+  "size": [137, 45],
+  "also": [
+    {
+      "calls": [[235.8049535592436, 146.64915663110781, "chalet", 3, 0.2, 0, 0, 0, 3.55]],
+      "at": [220, 113],
+      "size": [33, 44],
+      "picture": "snowy-cottage.2.png"
+    },
+    {
+      "calls": [[100.5, 80.5, "chapel", 2, 1, 0, 0.6, 0, 7.31]],
+      "at": [86, 44],
+      "size": [31, 47],
+      "picture": "snowy-cottage.3.png"
+    },
+    {
+      "calls": [[60, 90, "chalet", 2, 0.3, 0.1, 0, 0, 0.4]],
+      "at": [44, 59],
+      "size": [33, 40],
+      "picture": "snowy-cottage.4.png"
+    },
+    {
+      "calls": [[60, 90, "chapel", 1, 0, 0.13, 0, 0, 0]],
+      "at": [44, 52],
+      "size": [33, 47],
+      "picture": "snowy-cottage.5.png"
+    },
+    {
+      "calls": [[60.4, 90.2, "chalet", 3, 0, 0, 0.2, 0, 1.9]],
+      "at": [44, 57],
+      "size": [33, 42],
+      "picture": "snowy-cottage.6.png"
+    },
+    {
+      "calls": [[60, 90, "chapel", 3, 0, 0, 0.27, 0, 1.17]],
+      "at": [44, 52],
+      "size": [33, 47],
+      "picture": "snowy-cottage.7.png"
+    }
+  ],
+  "source": { "file": "packages/px-snowglobe-shaker/art.ts", "lines": [953, 1036] },
+  "needs": {
+    "functions": [],
+    "constants": [
+      "COTTAGE_PAL",
+      "SPR_CHALET_INTACT",
+      "SPR_CHALET_CRACKED",
+      "SPR_CHAPEL_INTACT",
+      "SPR_CHAPEL_CRACKED",
+      "SPR_COTTAGE_RUIN"
+    ],
+    "palette": {
+      "PAL": [
+        "brassGold",
+        "dangerRed",
+        "hearthGold",
+        "hearthHot",
+        "hearthOrange",
+        "ink",
+        "parlorDeep",
+        "porcelainBlue",
+        "porcelainBody",
+        "porcelainShade",
+        "roofBright",
+        "roofDark",
+        "roofMid",
+        "snowLight",
+        "snowMid",
+        "snowPure",
+        "timberDark",
+        "timberMid"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "glow": 3, "blendPx": 16, "sprite": 4, "rect": 11 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 16, "blendPx at a fraction": 16 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

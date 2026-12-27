@@ -250,6 +250,9 @@ pub fn own_idea(files: &BTreeMap<String, Vec<u8>>) -> bool {
 
 const HOW_TO_TALK: &str = "Your person may never have made a game and does not program: use their language, everyday words and no technical ones, and ask no more than two things in a turn. ";
 
+/// How a game looks is its maker's to choose, and they are asked: the words of the site's MCP (rules.go there).
+const ASK_THE_LOOK: &str = "THE LOOK: offer three that fit this game and are far apart, a line each in everyday words: where one sees it from (the side, above, a corner), how fine its pixels are, with the numbers in brackets (few big ones, 240 × 135; small and clear, 384 × 216; finely painted, 640 × 360), its colours and its light, what it feels like. Say which one you would take, and draw nothing before they have chosen; only when they named one, or leave it to you, take it and say so. What they have said already you do not ask again: “seen from above” leaves open how fine it is. Write what they choose with `design` (part art) and draw everything after it that way. THEN DRAW FROM WHAT IS THERE, NOT FROM MEMORY: search `examples` for every kind of thing the scene needs before you draw it, one plain word for each. ";
+
 /// What `game` says of the beginning of a game, as pixelart.studio's own MCP does: the three
 /// cards with the mechanics behind them, or that its maker has an idea of their own. As long as nothing is written it
 /// also says how to begin. None: the game was not begun here.
@@ -269,14 +272,15 @@ pub fn begun_with(files: &BTreeMap<String, Vec<u8>>, name: &str, begun: bool) ->
     if begun {
         out["about"] = json!("What your person began this game with. Keep to it when you change the game, unless they want something else.");
     } else if out.get("cards").is_some() {
-        out["how_to_begin"] = json!(format!("SOMETHING TO PLAY AND TWO QUESTIONS, IN ONE TURN. Your person drew these three cards to begin a game that nobody has made before; name all three, they may only remember the place. {HOW_TO_TALK}Say in one sentence what the three make together, and build that as a small first step they can play: the place, what one does there, and the catch. It is a proposal, everything in it may still change. Play it yourself (`play`) before you say that it is there, and offer to play it through while they watch. Then your two questions. The first: which game should it become? Give two or three quite different ones, a line each (what one does, what goes wrong, what is new about it), or whatever they see before them. The second: what makes it theirs? Somebody in it, a memory, a joke, a rule of their own. The mechanics are only suggestions for how a card can be built. When it is a known game under another name, say so and turn it into something else. Go on from what they say."));
+        out["how_to_begin"] = json!(format!("THE LOOK FIRST, THEN SOMETHING TO PLAY. Your person drew these three cards to begin a game that nobody has made before; name all three, they may only remember the place. {HOW_TO_TALK}Your first answer: say in one sentence what the three make together, and ask for the look. {ASK_THE_LOOK}Then build it as a small first step they can play: the place, what one does there, and the catch. It is a proposal and everything in it may still change: say so. Play it yourself (`play`) before you say that it is there, and offer to play it through while they watch. Your question then: which game should it become? Give two or three quite different ones, a line each (what one does, what goes wrong, what is new about it), or whatever they see before them. What makes it theirs comes later: somebody in it, a memory, a joke, a rule of their own. The mechanics are only suggestions for how a card can be built. When it is a known game under another name, say so and turn it into something else. Go on from what they say."));
     } else {
-        out["how_to_begin"] = json!(format!("TALK FIRST. Your person has an idea of their own for this game. {HOW_TO_TALK}Ask what it is, if neither it nor their message says so, and write nothing before you know. Once you know, say it back in one sentence, and in the same turn build the one thing at its heart as a small first step they can play: a proposal, everything in it may still change. Play it yourself (`play`) before you say that it is there, and offer to play it through while they watch. Beside it ask what makes it their own: what is in it that no other game has. When it is a known game under another name, say so kindly, build nothing of it, and find with them the one rule that makes it something else. Go on from what they say."));
+        out["how_to_begin"] = json!(format!("THE LOOK FIRST, THEN SOMETHING TO PLAY. Your person has an idea of their own for this game. {HOW_TO_TALK}Ask what it is, if neither it nor their message says so, and write nothing before you know. Once you know, say it back in one sentence and ask for the look. {ASK_THE_LOOK}Then build the one thing at its heart as a small first step they can play: a proposal, everything in it may still change: say so. Play it yourself (`play`) before you say that it is there, and offer to play it through while they watch. What makes it their own you ask after that: what is in it that no other game has. When it is a known game under another name, say so kindly, build nothing of it, and find with them the one rule that makes it something else. Go on from what they say."));
     }
     if !begun {
         out["questions"] = json!([
+            { "id": "the_look", "question": "Which look, and how fine are its pixels? (Your first answer, before you draw: three looks that fit this game and are far apart, a line each with the resolution. Not when they have named one.)" },
             { "id": "the_game", "question": "Which of these games is it (your two or three proposals), or what do you see before you?" },
-            { "id": "its_own", "question": "What makes it yours: who is in it, what has to happen, what would nobody else put in?" },
+            { "id": "its_own", "question": "Later, once they have seen it: what makes it yours: who is in it, what has to happen, what would nobody else put in?" },
         ]);
     }
     if d.title == name {
@@ -339,7 +343,7 @@ mod tests {
         assert!(e.unsaved().is_empty() && !e.to_save());
         let told = begun_with(&e.work.files, &drawn.title, false).unwrap();
         assert_eq!(told["cards"].as_array().unwrap().len(), 3);
-        assert!(told["how_to_begin"].as_str().unwrap().starts_with("SOMETHING TO PLAY") && told["name"].is_string() && told["cards"][1]["how_it_can_be_built"].is_string());
+        assert!(told["how_to_begin"].as_str().unwrap().starts_with("THE LOOK FIRST") && told["how_to_begin"].as_str().unwrap().contains("THE LOOK: offer three") && told["name"].is_string() && told["cards"][1]["how_it_can_be_built"].is_string());
         let later = begun_with(&e.work.files, "Another name", true).unwrap();
         assert!(later["about"].is_string() && later.get("how_to_begin").is_none() && later.get("name").is_none());
 
@@ -355,7 +359,7 @@ mod tests {
         h.run_steps(3);
         let e = h.state();
         let told = begun_with(&e.work.files, "My game", false).unwrap();
-        assert!(e.project.as_ref().unwrap().name == "My game" && told["how_to_begin"].as_str().unwrap().contains("an idea of their own") && told.get("cards").is_none());
+        assert!(e.project.as_ref().unwrap().name == "My game" && told["how_to_begin"].as_str().unwrap().contains("an idea of their own") && told["how_to_begin"].as_str().unwrap().contains("THE LOOK: offer three") && told.get("cards").is_none());
         // its file is called as the game is once it has a name, and keeps that name when the game gets another
         let first = e.file.as_ref().unwrap().path.clone();
         assert_eq!(first.file_name().unwrap(), "My game.pxge");

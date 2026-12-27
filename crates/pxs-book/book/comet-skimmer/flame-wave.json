@@ -1,0 +1,54 @@
+{
+  "example": "comet-skimmer/flame-wave",
+  "kind": "function",
+  "function": "drawSolarFlareBand",
+  "params": ["yMin", "yMax", "phase", "progress", "time"],
+  "calls": [[60, 140, "sweep", 0.55, 6.416666666666649]],
+  "surface": [384, 216],
+  "background": "#121b38",
+  "at": [109, 57],
+  "size": [168, 91],
+  "also": [
+    {
+      "calls": [[142, 204, "sweep", 0.2181818181818182, 2.199999999999997]],
+      "at": [0, 139],
+      "size": [93, 71],
+      "picture": "flame-wave.2.png"
+    },
+    {
+      "calls": [[125, 205, "warn", 0.6, 4.416666666666656]],
+      "at": [0, 125],
+      "size": [384, 81],
+      "picture": "flame-wave.3.png"
+    },
+    {
+      "calls": [[125, 205, "sweep", 0.9374999999999997, 7.1666666666666465]],
+      "at": [323, 131],
+      "size": [61, 73],
+      "picture": "flame-wave.4.png"
+    },
+    {
+      "calls": [[10, 51.6, "sweep", 0.4, 13.3]],
+      "at": [26, 17],
+      "size": [168, 43],
+      "picture": "flame-wave.5.png"
+    },
+    {
+      "calls": [[30.4, 70.2, "warn", 0, 0.1]],
+      "at": [0, 30],
+      "size": [384, 41],
+      "picture": "flame-wave.6.png"
+    }
+  ],
+  "source": { "file": "packages/px-comet-skimmer/art.ts", "lines": [1019, 1146] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["flareAmber", "flareCore", "flareGold", "flareOrange", "flareRed", "rockInk"] },
+    "outside": ["SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "blendPx": 8957, "px": 1047, "rect": 20 },
+  "notes": { "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 8957 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

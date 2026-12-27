@@ -1,0 +1,45 @@
+{
+  "background": "#241c1a",
+  "names": {"drawSteamShaft": "steam-jet"},
+  "skip": {
+    "drawCog": "only smoke is taken from this game",
+    "drawChamberBackdrop": "only smoke is taken from this game",
+    "drawBulkheads": "only smoke is taken from this game",
+    "drawOilSump": "only smoke is taken from this game",
+    "drawOilDrip": "only smoke is taken from this game",
+    "drawExitHatch": "only smoke is taken from this game",
+    "drawBeetle": "only smoke is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_BEETLE_RIGHT",
+      "SPR_BEETLE_UP",
+      "SPR_BEETLE_DIAG",
+      "SPR_BEETLE_FLY1",
+      "SPR_BEETLE_FLY2",
+      "SPR_BEETLE_SNAP",
+      "SPR_PINION_A",
+      "SPR_PINION_B",
+      "SPR_PEARL",
+      "SPR_HP_FULL",
+      "SPR_HP_EMPTY",
+      "only smoke is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawSteamShaft": {
+      "args": [
+        [20, 30, 1, 0, 110, "off", false, 9.3],
+        [20, 54, 1, 0, 110, "warn", false, 9.3],
+        [20, 78, 1, 0, 110, "on", false, 9.75],
+        [160, 84, 0, -1, 64, "on", true, 3.3]
+      ],
+      "also": [
+        [372, 108, -1, 0, 74, "on", false, 9.750000000000064],
+        [200, 20, 0, 1, 60, "warn", true, 1.2],
+        [372.4, 60.6, -1, 0, 74, "off", true, 9.900000000000041],
+        [200, 20, 0, 1, 90, "on", false, 22.21]
+      ]
+    }
+  }
+}

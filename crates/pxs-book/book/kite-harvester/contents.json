@@ -1,0 +1,36 @@
+{
+  "game": {
+    "slug": "kite-harvester",
+    "title": "Kite Harvester",
+    "url": "https://pixelart.studio/games/kite-harvester"
+  },
+  "art": {
+    "file": "packages/px-kite-harvester/art.ts",
+    "lines": 1161,
+    "drawingFunctions": 9,
+    "helpers": 3,
+    "sprites": 17
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "garden-pavilion", "kind": "sprites", "of": ["SPR_PAVILION"], "size": [26, 20], "lines": 56 }],
+  "folded": {
+    "bakeTerraceBackdrop": { "into": [], "why": "a helper without a surface that no example needs" },
+    "drawBillowingCloud": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "getTerraceBandAt": { "into": [], "why": "a helper without a surface that no example needs" },
+    "getTerraceBoundaryY": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawKiteString", "why": "only the pavilion is taken from this game" },
+    { "name": "drawKiteTail", "why": "only the pavilion is taken from this game" },
+    { "name": "drawLightningBolt", "why": "only the pavilion is taken from this game" },
+    { "name": "drawLightningTelegraph", "why": "only the pavilion is taken from this game" },
+    { "name": "drawMonsoonRain", "why": "only the pavilion is taken from this game" },
+    { "name": "drawStormClouds", "why": "only the pavilion is taken from this game" },
+    { "name": "drawTerraceLife", "why": "only the pavilion is taken from this game" },
+    { "name": "drawWindRibbons", "why": "only the pavilion is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the pavilion is taken from this game"
+    }
+  ]
+}

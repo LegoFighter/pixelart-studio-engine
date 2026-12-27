@@ -1,0 +1,28 @@
+{
+  "game": { "slug": "gear-parasite", "title": "Gear Parasite", "url": "https://pixelart.studio/games/gear-parasite" },
+  "art": {
+    "file": "packages/px-gear-parasite/art.ts",
+    "lines": 964,
+    "drawingFunctions": 11,
+    "helpers": 0,
+    "sprites": 11
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "steam-jet", "kind": "function", "of": "drawSteamShaft", "size": [152, 71], "lines": 85 }],
+  "folded": { "drawBgWheel": { "into": [], "why": "drawn only from inside other functions of art.ts" } },
+  "open": [
+    { "name": "drawBeetle", "why": "only smoke is taken from this game" },
+    { "name": "drawBulkheads", "why": "only smoke is taken from this game" },
+    { "name": "drawChamberBackdrop", "why": "only smoke is taken from this game" },
+    { "name": "drawCog", "why": "only smoke is taken from this game" },
+    { "name": "drawExitHatch", "why": "only smoke is taken from this game" },
+    { "name": "drawOilDrip", "why": "only smoke is taken from this game" },
+    { "name": "drawOilSump", "why": "only smoke is taken from this game" },
+    { "name": "drawPendulum", "why": "never called in the cover script and 40 s of autopilot play" },
+    { "name": "drawValvePipe", "why": "never called in the cover script and 40 s of autopilot play" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only smoke is taken from this game"
+    }
+  ]
+}

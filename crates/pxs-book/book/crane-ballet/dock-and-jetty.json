@@ -1,0 +1,52 @@
+{
+  "example": "crane-ballet/dock-and-jetty",
+  "kind": "function",
+  "function": "drawDockAndJetty",
+  "params": ["time", "bayXPositions"],
+  "calls": [[7.066666666666647, [24, 54, 84]]],
+  "surface": [384, 216],
+  "background": "#143652",
+  "at": [0, 152],
+  "size": [384, 64],
+  "also": [
+    { "calls": [[0, []]], "at": [0, 152], "size": [384, 64], "picture": "dock-and-jetty.2.png" },
+    {
+      "calls": [[12.35, [30.5, 70.25]]],
+      "at": [0, 152],
+      "size": [384, 64],
+      "picture": "dock-and-jetty.3.png"
+    },
+    { "calls": [[-4.2, [24, 54, 84]]], "at": [0, 152], "size": [384, 64], "picture": "dock-and-jetty.4.png" }
+  ],
+  "source": { "file": "packages/px-crane-ballet/art.ts", "lines": [415, 488] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "crm2",
+        "ink",
+        "quay0",
+        "quay1",
+        "quay2",
+        "sea0",
+        "sea1",
+        "sea2",
+        "sea3",
+        "sky6",
+        "sky7",
+        "steel0",
+        "steel1",
+        "steel2",
+        "ylw1",
+        "ylw2",
+        "ylw3"
+      ]
+    },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "ditherGradV": 1, "rectBlend": 114, "rect": 88, "px": 6 },
+  "notes": { "rectBlend at a fraction": 34 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

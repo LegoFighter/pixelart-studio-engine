@@ -1,0 +1,31 @@
+{
+  "background": "#448696",
+  "names": {"drawGorgeBackdrop": "pine-hills"},
+  "skip": {
+    "drawSuspensionTowers": "only the hills with their trees are taken from this game",
+    "drawTurquoiseRapids": "only the hills with their trees are taken from this game",
+    "drawBridgePanel": "only the hills with their trees are taken from this game",
+    "drawGatehouse": "only the hills with their trees are taken from this game",
+    "drawEngineer": "only the hills with their trees are taken from this game",
+    "drawBoulderTelegraph": "only the hills with their trees are taken from this game",
+    "drawWindBanner": "only the hills with their trees are taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "ENGINEER_IDLE",
+      "ENGINEER_JUMP",
+      "ENGINEER_SNAP",
+      "TIMBER_SPRITE",
+      "RELIC_SPRITE",
+      "HEART_FULL",
+      "HEART_EMPTY",
+      "only the hills with their trees are taken from this game"
+    ]
+  },
+  "calls": {
+    "drawGorgeBackdrop": {
+      "args": [[82, 5.4, 4, -1.9]],
+      "also": [[82, 5.4, 1, -1.8879323671000008], [0, 0, 1, 0], [431.37, 22.9166666, 5, 24.6], [1210.5, 13.35, 3, -31.2]]
+    }
+  }
+}

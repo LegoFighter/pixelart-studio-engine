@@ -1,0 +1,62 @@
+{
+  "background": "#301812",
+  "names": {"drawCrucibleAndWaterfall": "molten-pour"},
+  "skip": {
+    "drawFoundryBackground": "only fire is taken from this game",
+    "drawCatwalk": "only fire is taken from this game",
+    "drawAnvilRamp": "only fire is taken from this game",
+    "drawMoltenTrough": "only fire is taken from this game",
+    "drawCrustSegment": "only fire is taken from this game",
+    "drawBoilingSlagCell": "only fire is taken from this game",
+    "drawQuenchGate": "only fire is taken from this game",
+    "drawHud": "only fire is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_SKATER_IDLE",
+      "SPR_SKATER_SKATE1",
+      "SPR_SKATER_SKATE2",
+      "SPR_SKATER_BRAKE",
+      "SPR_SKATER_JUMP",
+      "SPR_SKATER_FALL",
+      "SPR_SKATER_DASH",
+      "SPR_SKATER_HURT",
+      "SPR_INGOT_1",
+      "SPR_INGOT_2",
+      "SPR_CRYO_1",
+      "SPR_CRYO_2",
+      "SPR_DRIFTER_1",
+      "SPR_DRIFTER_2",
+      "SPR_SHIELD_FULL",
+      "SPR_SHIELD_EMPTY",
+      "only fire is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawMoltenRiver": {
+      "args": [[176, 125, 3.0666666666666607, 8]],
+      "also": [
+        [178, 290, 3.9666666666666575, 8],
+        [178, 61, 9.183333333333369, 0],
+        [120, -40.5, 7.3, 60],
+        [205, 1234.75, 31.1, 24],
+        [216, 0, 1, 0]
+      ]
+    },
+    "drawCrucibleAndWaterfall": {
+      "args": [
+        [40, 32, 150, false, false, 0, 0, 2.05],
+        [92, 32, 150, false, true, 0, 0, 11.65],
+        [150, 32, 150, true, false, 0, 0, 3.183],
+        [208, 32, 150, false, false, 0.4, 0, 5]
+      ],
+      "also": [
+        [250, 24, 178, true, false, 0, 129, 3.183333333333327],
+        [1020, 24, 178, false, true, 0, 862, 11.650000000000158],
+        [300.4, 50, 170.6, true, false, 0, 20.25, 21.37],
+        [100, 24, 178, true, false, 0.12, 0, 6.1],
+        [60, 90, 95, true, false, 0, 0, 1.5]
+      ]
+    }
+  }
+}

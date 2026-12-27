@@ -1,0 +1,36 @@
+{
+  "game": { "slug": "candle-relay", "title": "Candle Relay", "url": "https://pixelart.studio/games/candle-relay" },
+  "art": {
+    "file": "packages/px-candle-relay/art.ts",
+    "lines": 1114,
+    "drawingFunctions": 10,
+    "helpers": 2,
+    "sprites": 12
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    { "name": "brazier", "kind": "function", "of": "drawBrazier", "size": [169, 93], "lines": 122 },
+    { "name": "candle", "kind": "function", "of": "drawCandlePlayer", "size": [230, 137], "lines": 215 }
+  ],
+  "folded": {
+    "SPR_BRAZIER_LIT0": { "into": ["brazier"], "why": "rows a drawing function draws" },
+    "SPR_BRAZIER_LIT1": { "into": ["brazier"], "why": "rows a drawing function draws" },
+    "SPR_BRAZIER_UNLIT": { "into": ["brazier"], "why": "rows a drawing function draws" },
+    "candleBodyHeight": { "into": ["candle"], "why": "a helper without a surface" },
+    "candleTotalHeight": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawCathedralBackdrop", "why": "only fire is taken from this game" },
+    { "name": "drawFlameHeart", "why": "only fire is taken from this game" },
+    { "name": "drawGargoyleAndDraft", "why": "only fire is taken from this game" },
+    { "name": "drawPlatform", "why": "only fire is taken from this game" },
+    { "name": "drawSanctuaryAltar", "why": "none of its recorded calls drew a pixel when replayed alone" },
+    { "name": "drawSootMotes", "why": "only fire is taken from this game" },
+    { "name": "drawTallowDrop", "why": "only fire is taken from this game" },
+    { "name": "drawWaxBridge", "why": "only fire is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only fire is taken from this game"
+    }
+  ]
+}

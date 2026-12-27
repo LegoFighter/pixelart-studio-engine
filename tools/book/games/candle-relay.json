@@ -1,0 +1,172 @@
+{
+  "background": "#231510",
+  "names": {"drawCandlePlayer": "candle"},
+  "skip": {
+    "drawCathedralBackdrop": "only fire is taken from this game",
+    "drawPlatform": "only fire is taken from this game",
+    "drawWaxBridge": "only fire is taken from this game",
+    "drawGargoyleAndDraft": "only fire is taken from this game",
+    "drawTallowDrop": "only fire is taken from this game",
+    "drawSootMotes": "only fire is taken from this game",
+    "drawFlameHeart": "only fire is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_GARGOYLE_CALM",
+      "SPR_GARGOYLE_TELEGRAPH",
+      "SPR_GARGOYLE_GUST",
+      "SPR_VENT_GRATE",
+      "SPR_ALTAR_UNLIT",
+      "SPR_ALTAR_LIT",
+      "SPR_TALLOW0",
+      "SPR_TALLOW1",
+      "SPR_FLAME_EMPTY",
+      "only fire is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawCandlePlayer": {
+      "args": [
+        [
+          {
+            "sx": 76,
+            "feetY": 100,
+            "wax": 100,
+            "facing": 1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 10.733
+          }
+        ],
+        [
+          {
+            "sx": 136,
+            "feetY": 100,
+            "wax": 70,
+            "facing": 1,
+            "vx": 88,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 5.26
+          }
+        ],
+        [
+          {
+            "sx": 190,
+            "feetY": 100,
+            "wax": 42,
+            "facing": 1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 1,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 3.4
+          }
+        ],
+        [
+          {
+            "sx": 232,
+            "feetY": 100,
+            "wax": 0,
+            "facing": -1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": true,
+            "time": 8.933
+          }
+        ]
+      ],
+      "also": [
+        [
+          {
+            "sx": 118.76666666666664,
+            "feetY": 144.25,
+            "wax": 98.63749999999993,
+            "facing": 1,
+            "vx": 106,
+            "vy": 63,
+            "onGround": false,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0.3833333333333323,
+            "dead": false,
+            "time": 22.43333333333334
+          }
+        ],
+        [
+          {
+            "sx": 204.6,
+            "feetY": 60.4,
+            "wax": 18,
+            "facing": -1,
+            "vx": -88.5,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0.2,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 2.01
+          }
+        ],
+        [
+          {
+            "sx": 90,
+            "feetY": 120,
+            "wax": 80,
+            "facing": -1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0.3,
+            "inDraftDir": -1,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 7.77
+          }
+        ],
+        [
+          {
+            "sx": 90,
+            "feetY": 120,
+            "wax": 61,
+            "facing": 1,
+            "vx": 0,
+            "vy": 0,
+            "onGround": true,
+            "drippingTimer": 0,
+            "inDraftDir": 0,
+            "invulnTimer": 0,
+            "dead": false,
+            "time": 10.02
+          }
+        ]
+      ]
+    },
+    "drawBrazier": {
+      "args": [[40, 80, false, 0, 4.65], [90, 80, true, 0, 0.3], [150, 80, true, 0.4, 12.233]],
+      "also": [
+        [348, 144, false, 0, 4.649999999999989],
+        [61.6, 100.4, true, 0.2, 3.77],
+        [-20.3, 152, true, 0, 7.05],
+        [392, 144, false, 0, 5.316666666666653]
+      ]
+    }
+  }
+}

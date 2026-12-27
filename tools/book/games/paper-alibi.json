@@ -1,0 +1,70 @@
+{
+  "background": "#172030",
+  "names": {"drawSuspectSprite": "passer-by"},
+  "skip": {
+    "drawPortrait": "only the people are taken from this game",
+    "drawStar": "only the people are taken from this game",
+    "drawNightBackdrop": "only the people are taken from this game",
+    "drawTram": "only the people are taken from this game",
+    "drawPlatformFloor": "only the people are taken from this game",
+    "drawStationPropsBack": "only the people are taken from this game",
+    "drawPhoneBoothFrontGlass": "only the people are taken from this game",
+    "drawGasLamps": "only the people are taken from this game",
+    "drawAcousticRipple": "only the people are taken from this game",
+    "drawRainOverlay": "only the people are taken from this game",
+    "drawStationClock": "only the people are taken from this game",
+    "drawDeskBackground": "only the people are taken from this game",
+    "drawParchmentCard": "only the people are taken from this game",
+    "drawTramTicket": "only the people are taken from this game",
+    "drawRubberStamp": "only the people are taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "ICON_WHISTLE",
+      "ICON_BELL",
+      "ICON_SHATTER",
+      "ICON_SLAM",
+      "SPRITE_STAR",
+      "only the people are taken from this game"
+    ]
+  },
+  "calls": {
+    "drawSuspectSprite": {
+      "args": [
+        ["vera", "red", 20, 34, "idle", false, {}],
+        ["vera", "red", 45, 34, "walkA", false, {}],
+        ["vera", "red", 70, 34, "walkB", false, {}],
+        ["vera", "red", 95, 34, "sit", false, {}],
+        ["otto", "blue", 128, 34, "idle", false, {}],
+        ["otto", "blue", 153, 34, "walkA", false, {}],
+        ["otto", "blue", 178, 34, "walkB", false, {}],
+        ["otto", "blue", 203, 34, "sit", false, {}],
+        ["iris", "green", 20, 70, "idle", false, {}],
+        ["iris", "green", 45, 70, "walkA", false, {}],
+        ["iris", "green", 70, 70, "walkB", false, {}],
+        ["iris", "green", 95, 70, "sit", false, {}],
+        ["max", "gold", 128, 70, "idle", false, {}],
+        ["max", "gold", 153, 70, "walkA", false, {}],
+        ["max", "gold", 178, 70, "walkB", false, {}],
+        ["max", "gold", 203, 70, "sit", false, {}]
+      ],
+      "also": [
+        [
+          "max",
+          "gold",
+          253.62893894447618,
+          95.9470186009144,
+          "walkB",
+          true,
+          {"highlighted": true, "carrying": null}
+        ],
+        ["vera", "green", 139.65, 96.84, "walkA", true, {"carrying": "satchel"}],
+        ["otto", "red", 80.5, 60.5, "idle", false, {"carrying": "parcel", "reflection": false}],
+        ["iris", "blue", 100, 120, "walkB", false, {"carrying": "key", "highlighted": true}],
+        ["otto", "gold", 60, 90, "idle", true, {"clipBehindLocker": true, "carrying": "satchel"}],
+        ["iris", "red", 60.2, 90.7, "walkA", false, {"alpha": 0.5, "carrying": "parcel"}],
+        ["max", "blue", 60, 90, "sit", true, {"carrying": "key", "alpha": 0.8}]
+      ]
+    }
+  }
+}

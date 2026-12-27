@@ -1,0 +1,58 @@
+{
+  "example": "buoy-orchestra/silver-swell-crest",
+  "kind": "function",
+  "function": "drawSilverSwellCrest",
+  "params": ["beatPos", "rowShift", "gridX", "gridY", "cellW", "cellH", "rows", "time", "isMaster"],
+  "calls": [[2.510752688172043, [0, 1, 2, 1, 0], 48, 46, 32, 26, 5, 1.5833333333333326, true]],
+  "surface": [384, 216],
+  "background": "#102a40",
+  "at": [126, 46],
+  "size": [89, 130],
+  "also": [
+    {
+      "calls": [[1.0215053763440853, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 7.399999999999979, true]],
+      "at": [78, 46],
+      "size": [25, 130],
+      "picture": "silver-swell-crest.2.png"
+    },
+    {
+      "calls": [[2.2525, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 4.05, false]],
+      "at": [123, 46],
+      "size": [17, 130],
+      "picture": "silver-swell-crest.3.png"
+    },
+    {
+      "calls": [[-0.4975, [0, 0, 0, 0, 0], 48, 46, 32, 26, 5, 39.75, false]],
+      "at": [35, 46],
+      "size": [17, 130],
+      "picture": "silver-swell-crest.4.png"
+    },
+    {
+      "calls": [[9.6, [0, -1.5, 0.5], 20.5, 30.25, 34, 31, 3, -2.4, true]],
+      "at": [294, 30],
+      "size": [90, 93],
+      "picture": "silver-swell-crest.5.png"
+    },
+    {
+      "calls": [[4, [1], 48, 46, 32, 26, 1, 0.7, true]],
+      "at": [205, 46],
+      "size": [26, 26],
+      "picture": "silver-swell-crest.6.png"
+    }
+  ],
+  "source": { "file": "packages/px-buoy-orchestra/art.ts", "lines": [872, 934] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["bioBright", "swellCyan", "swellShadow", "swellSilver", "swellTeal", "swellWhite"] },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rectBlend": 390, "blendPx": 459, "addPx": 45 },
+  "notes": {
+    "rectBlend at a fraction": 390,
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 459,
+    "addPx (strength as a fraction: gfx.pixel's fourth argument under gfx.blend(\"add\"))": 45
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

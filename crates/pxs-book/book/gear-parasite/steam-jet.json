@@ -1,0 +1,60 @@
+{
+  "example": "gear-parasite/steam-jet",
+  "kind": "function",
+  "function": "drawSteamShaft",
+  "params": ["x", "y", "dx", "dy", "length", "state", "valveControlled", "time"],
+  "calls": [
+    [20, 30, 1, 0, 110, "off", false, 9.3],
+    [20, 54, 1, 0, 110, "warn", false, 9.3],
+    [20, 78, 1, 0, 110, "on", false, 9.75],
+    [160, 84, 0, -1, 64, "on", true, 3.3]
+  ],
+  "surface": [384, 216],
+  "background": "#241c1a",
+  "at": [16, 18],
+  "size": [152, 71],
+  "also": [
+    {
+      "calls": [[372, 108, -1, 0, 74, "on", false, 9.750000000000064]],
+      "at": [294, 101],
+      "size": [83, 15],
+      "picture": "steam-jet.2.png"
+    },
+    {
+      "calls": [[200, 20, 0, 1, 60, "warn", true, 1.2]],
+      "at": [195, 16],
+      "size": [11, 62],
+      "picture": "steam-jet.3.png"
+    },
+    {
+      "calls": [[372.4, 60.6, -1, 0, 74, "off", true, 9.900000000000041]],
+      "at": [360, 56],
+      "size": [17, 11],
+      "picture": "steam-jet.4.png"
+    },
+    {
+      "calls": [[200, 20, 0, 1, 90, "on", false, 22.21]],
+      "at": [193, 16],
+      "size": [15, 98],
+      "picture": "steam-jet.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-gear-parasite/art.ts", "lines": [721, 791] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": ["bronze3", "copper1", "ember2", "ember3", "jade2", "steam0", "steam1", "steam2", "steam3", "void"]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "panel": 4, "rect": 4, "blendPx": 1, "px": 38, "circle": 120 },
+  "notes": {
+    "blendPx (alpha as a fraction: gfx.pixel's fourth argument)": 1,
+    "blendPx at a fraction": 1,
+    "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 3,
+    "px at a fraction (the surface rounds, gfx.pixel floors)": 3
+  },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

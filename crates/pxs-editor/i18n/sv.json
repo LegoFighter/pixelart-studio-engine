@@ -510,7 +510,7 @@
  "Open Cursor": "Öppna Cursor",
  "Open Plugins to decide": "Öppna Plugins och bestäm dig",
  "Open a file": "Öppna en fil",
- "Open my game “{1}” in the pixelart.studio Engine. Build a first small step of it, and ask me what makes it mine.": "Öppna mitt spel ”{1}” i pixelart.studio Engine. Bygg ett första litet steg av det och fråga mig vad som gör det till mitt.",
+ "Open my game “{1}” in the pixelart.studio Engine. Ask me how it should look, then build a first small step of it.": "Öppna mitt spel ”{1}” i pixelart.studio Engine. Fråga mig hur det ska se ut, och bygg sedan ett första litet steg av det.",
  "Open my game “{1}” in the pixelart.studio Engine. I have an idea for it.": "Öppna mitt spel ”{1}” i pixelart.studio Engine. Jag har en idé till det.",
  "Open pixelart.studio": "Öppna pixelart.studio",
  "Open the browser": "Öppna webbläsaren",
@@ -556,7 +556,7 @@
  "The game for {1} is being packed.": "Spelet för {1} packas.",
  "The game for {1} is here: {2}": "Spelet för {1} finns här: {2}",
  "The game is not saved on pixelart.studio, and what is posted is what is saved there.": "Spelet är inte sparat på pixelart.studio, och det som publiceras är det som är sparat där.",
- "The game is too big (at most 200 MB).": "Spelet är för stort (högst 200 MB).",
+ "The game is too big (at most 100 MB).": "Spelet är för stort (högst 100 MB).",
  "The game keeps to its rules.": "Spelet håller sig till sina regler.",
  "The game runs as before. Where it would play one of them, you hear nothing.": "Spelet fungerar som förut. Där det skulle ha spelat upp något av ljuden hör du ingenting.",
  "The game's project is not one of your team's on pixelart.studio.": "Spelets projekt hör inte till ditt team på pixelart.studio.",
@@ -707,5 +707,6 @@
  "itch.io is still working on what you sent last. Try again in a minute.": "itch.io arbetar fortfarande med det du skickade senast. Försök igen om en minut.",
  "{1} for {2}": "{1} för {2}",
  "{1} is being packed.": "{1} packas.",
- "{1} is on its way to itch.io: {2} %": "{1} är på väg till itch.io: {2} %"
+ "{1} is on its way to itch.io: {2} %": "{1} är på väg till itch.io: {2} %",
+ "It also appears on our Discord, with its picture and your name.": "Det visas också på vår Discord, med sin bild och ditt namn."
 }

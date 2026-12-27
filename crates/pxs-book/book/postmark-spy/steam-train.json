@@ -1,0 +1,59 @@
+{
+  "example": "postmark-spy/steam-train",
+  "kind": "function",
+  "function": "drawExpressTrain",
+  "params": ["x", "y", "wheelPhase", "time", "moving"],
+  "calls": [[150, 40, 71.19999999999982, 12.150000000000183, true]],
+  "surface": [384, 216],
+  "background": "#1c2747",
+  "at": [18, 23],
+  "size": [183, 36],
+  "also": [
+    {
+      "calls": [[56, 5, 21.60000000000002, 1.5999999999999992, false]],
+      "at": [0, 0],
+      "size": [107, 24],
+      "picture": "steam-train.2.png"
+    },
+    {
+      "calls": [[83.19999999999982, 5, 71.19999999999982, 12.150000000000183, true]],
+      "at": [0, 0],
+      "size": [134, 24],
+      "picture": "steam-train.3.png"
+    },
+    {
+      "calls": [[300.4, 60.6, 262.86666666666787, 39.34999999999905, true]],
+      "at": [168, 42],
+      "size": [183, 38],
+      "picture": "steam-train.4.png"
+    },
+    { "calls": [[200, 30, 0, 0, false]], "at": [68, 15], "size": [183, 34], "picture": "steam-train.5.png" }
+  ],
+  "source": { "file": "packages/px-postmark-spy/art.ts", "lines": [486, 576] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": {
+      "PAL": [
+        "brassBright",
+        "brassGold",
+        "brassSpec",
+        "lampGlow",
+        "skyDusk",
+        "steamBright",
+        "steamMid",
+        "trainBody",
+        "trainBrass",
+        "trainTrim",
+        "woodDeep",
+        "woodLight",
+        "woodVoid"
+      ]
+    },
+    "outside": [],
+    "unsteady": []
+  },
+  "uses": { "rect": 72, "px": 16, "glow": 1, "line": 2, "circle": 14 },
+  "notes": { "circle round a fraction (gfx.circle keeps the fraction too: the centre goes on unrounded)": 6 },
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

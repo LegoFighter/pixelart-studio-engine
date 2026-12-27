@@ -1,0 +1,76 @@
+{
+  "example": "foundry-skater/molten-pour",
+  "kind": "function",
+  "function": "drawCrucibleAndWaterfall",
+  "params": ["worldX", "crucibleY", "targetY", "pouring", "warning", "quenchTimer", "camX", "time"],
+  "calls": [
+    [40, 32, 150, false, false, 0, 0, 2.05],
+    [92, 32, 150, false, true, 0, 0, 11.65],
+    [150, 32, 150, true, false, 0, 0, 3.183],
+    [208, 32, 150, false, false, 0.4, 0, 5]
+  ],
+  "surface": [384, 216],
+  "background": "#301812",
+  "at": [30, 16],
+  "size": [188, 151],
+  "also": [
+    {
+      "calls": [[250, 24, 178, true, false, 0, 129, 3.183333333333327]],
+      "at": [104, 16],
+      "size": [35, 179],
+      "picture": "molten-pour.2.png"
+    },
+    {
+      "calls": [[1020, 24, 178, false, true, 0, 862, 11.650000000000158]],
+      "at": [148, 16],
+      "size": [20, 162],
+      "picture": "molten-pour.3.png"
+    },
+    {
+      "calls": [[300.4, 50, 170.6, true, false, 0, 20.25, 21.37]],
+      "at": [264, 16],
+      "size": [33, 173],
+      "picture": "molten-pour.4.png"
+    },
+    {
+      "calls": [[100, 24, 178, true, false, 0.12, 0, 6.1]],
+      "at": [88, 16],
+      "size": [25, 162],
+      "picture": "molten-pour.5.png"
+    },
+    {
+      "calls": [[60, 90, 95, true, false, 0, 0, 1.5]],
+      "at": [48, 16],
+      "size": [25, 93],
+      "picture": "molten-pour.6.png"
+    }
+  ],
+  "source": { "file": "packages/px-foundry-skater/art.ts", "lines": [866, 953] },
+  "needs": {
+    "functions": [],
+    "constants": ["CRUCIBLE_PAL", "SPR_CRUCIBLE_IDLE", "SPR_CRUCIBLE_POUR"],
+    "palette": {
+      "PAL": [
+        "bronze0",
+        "cryo2",
+        "cryo3",
+        "gold0",
+        "gold1",
+        "iron0",
+        "iron1",
+        "iron2",
+        "iron3",
+        "iron4",
+        "slag1",
+        "slag2",
+        "void",
+        "whiteHot"
+      ]
+    },
+    "outside": ["SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rect": 96, "sprite": 4, "rectBlend": 4, "px": 39, "glow": 3 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

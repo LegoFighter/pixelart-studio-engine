@@ -46,6 +46,7 @@ change something. The formats and the Lua API have documents of their own:
 | `pxs-book` | The book of examples: drawing code of our own games in the Engine's Lua, each held to the picture of its original. |
 | `pxs-editor` | The desktop app (egui): games, play, slides, sharing, export, plugins, settings, and the local MCP. |
 | `pxs-port` | Holds the games in `examples/` that came from our browser games to what the originals did, step by step. |
+| `pxs-trial` | For the server: starts a stranger's game for ten seconds without a window, shut in, and says whether it stops (`scripts/build-trial.sh`). |
 
 Beside them:
 

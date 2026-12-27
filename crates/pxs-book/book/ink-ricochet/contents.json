@@ -1,0 +1,33 @@
+{
+  "game": { "slug": "ink-ricochet", "title": "Ink Ricochet", "url": "https://pixelart.studio/games/ink-ricochet" },
+  "art": {
+    "file": "packages/px-ink-ricochet/art.ts",
+    "lines": 895,
+    "drawingFunctions": 10,
+    "helpers": 1,
+    "sprites": 17
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [{ "name": "straw-hat-walker", "kind": "function", "of": "drawScribe", "size": [132, 19], "lines": 129 }],
+  "folded": {
+    "SPR_SCRIBE_IDLE": { "into": ["straw-hat-walker"], "why": "rows a drawing function draws" },
+    "SPR_SCRIBE_WALK1": { "into": ["straw-hat-walker"], "why": "rows a drawing function draws" },
+    "SPR_SCRIBE_WALK2": { "into": ["straw-hat-walker"], "why": "rows a drawing function draws" },
+    "buildScrollBackdrop": { "into": [], "why": "a helper without a surface that no example needs" },
+    "drawScrollRoller": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawScrollWatermark": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawAimPreview", "why": "only the walking person is taken from this game" },
+    { "name": "drawGoldBumper", "why": "only the walking person is taken from this game" },
+    { "name": "drawHankoStamp", "why": "only the walking person is taken from this game" },
+    { "name": "drawHudIcons", "why": "only the walking person is taken from this game" },
+    { "name": "drawInkDrop", "why": "only the walking person is taken from this game" },
+    { "name": "drawInkWallGrid", "why": "only the walking person is taken from this game" },
+    { "name": "drawStonePillar", "why": "only the walking person is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the walking person is taken from this game"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "example": "foundry-skater/molten-river",
+  "kind": "function",
+  "function": "drawMoltenRiver",
+  "params": ["riverY", "camX", "time", "flowSpeed"],
+  "calls": [[176, 125, 3.0666666666666607, 8]],
+  "surface": [384, 216],
+  "background": "#301812",
+  "at": [0, 168],
+  "size": [384, 48],
+  "also": [
+    {
+      "calls": [[178, 290, 3.9666666666666575, 8]],
+      "at": [0, 170],
+      "size": [384, 46],
+      "picture": "molten-river.2.png"
+    },
+    {
+      "calls": [[178, 61, 9.183333333333369, 0]],
+      "at": [0, 170],
+      "size": [384, 46],
+      "picture": "molten-river.3.png"
+    },
+    { "calls": [[120, -40.5, 7.3, 60]], "at": [0, 112], "size": [384, 104], "picture": "molten-river.4.png" },
+    {
+      "calls": [[205, 1234.75, 31.1, 24]],
+      "at": [0, 197],
+      "size": [384, 19],
+      "picture": "molten-river.5.png"
+    }
+  ],
+  "source": { "file": "packages/px-foundry-skater/art.ts", "lines": [686, 760] },
+  "needs": {
+    "functions": [],
+    "constants": [],
+    "palette": { "PAL": ["bronze0", "gold0", "gold1", "slag0", "slag1", "slag2", "whiteHot"] },
+    "outside": ["hash2d (pixel-core)", "SCREEN_H (pixel-core)", "SCREEN_W (pixel-core)"],
+    "unsteady": []
+  },
+  "uses": { "rectBlend": 2, "rect": 461, "px": 94 },
+  "notes": {},
+  "picked": { "rule": "arguments written by hand in tools/book/games" }
+}

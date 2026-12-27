@@ -55,6 +55,8 @@ canvas.card { pointer-events: none; }
 .pxs[data-stick] .dpad[data-dirs]:not([data-dirs=""]) .knob { background: #6cb6ff; box-shadow: 0 3px 0 #3f7fbf; }
 /* (a game that draws its own buttons on the picture: these two only where there is room under it) */
 .pxs[data-thumbs]:not([data-room]) .acts { display: none; }
+/* (and its stick lies over the picture there: at rest what is under it can be read, until a thumb leans it) */
+.pxs[data-thumbs]:not([data-room]) .dpad:is(:not([data-dirs]), [data-dirs=""]) { opacity: 0.38; }
 .acts { right: max(14px, env(safe-area-inset-right)); display: flex; align-items: flex-end; gap: 14px; }
 .round { width: 64px; height: 64px; border: 0; border-radius: 50%; background: #272c3f; color: #e8e6df; font: 800 18px/1 system-ui, sans-serif; box-shadow: 0 3px 0 #161924; touch-action: none; opacity: 0.92; }
 .round.act { width: 72px; height: 72px; background: #ffd75e; color: #1a1400; box-shadow: 0 3px 0 #b8901f; }

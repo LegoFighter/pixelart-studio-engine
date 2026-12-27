@@ -1,0 +1,51 @@
+{
+  "game": { "slug": "rivet-sprint", "title": "Rivet Sprint", "url": "https://pixelart.studio/games/rivet-sprint" },
+  "art": {
+    "file": "packages/px-rivet-sprint/art.ts",
+    "lines": 1068,
+    "drawingFunctions": 15,
+    "helpers": 0,
+    "sprites": 13
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "workman",
+      "kind": "sprites",
+      "of": [
+        "SPR_WORKER_IDLE",
+        "SPR_WORKER_RUN1",
+        "SPR_WORKER_RUN2",
+        "SPR_WORKER_JUMP",
+        "SPR_WORKER_FALL",
+        "SPR_WORKER_TOSS",
+        "SPR_WORKER_SLAM"
+      ],
+      "size": [128, 17],
+      "lines": 175
+    }
+  ],
+  "folded": {
+    "drawArtDecoBuilding": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawCloudPuff": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawMiniChevrons": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "drawSideColumn": { "into": [], "why": "drawn only from inside other functions of art.ts" }
+  },
+  "open": [
+    { "name": "drawAimArc", "why": "only the person is taken from this game" },
+    { "name": "drawBaseDeck", "why": "only the person is taken from this game" },
+    { "name": "drawCraneHook", "why": "only the person is taken from this game" },
+    { "name": "drawForgeBrazier", "why": "only the person is taken from this game" },
+    { "name": "drawHud", "why": "only the person is taken from this game" },
+    { "name": "drawSunsetBackdrop", "why": "only the person is taken from this game" },
+    { "name": "drawTongSlash", "why": "only the person is taken from this game" },
+    { "name": "drawTruss", "why": "only the person is taken from this game" },
+    { "name": "drawUpdraft", "why": "only the person is taken from this game" },
+    { "name": "drawWeldArc", "why": "only the person is taken from this game" },
+    { "name": "drawWindRibbons", "why": "only the person is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the person is taken from this game"
+    }
+  ]
+}

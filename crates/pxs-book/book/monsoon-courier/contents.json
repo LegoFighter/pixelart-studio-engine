@@ -1,0 +1,42 @@
+{
+  "game": {
+    "slug": "monsoon-courier",
+    "title": "Monsoon Courier",
+    "url": "https://pixelart.studio/games/monsoon-courier"
+  },
+  "art": {
+    "file": "packages/px-monsoon-courier/art.ts",
+    "lines": 1048,
+    "drawingFunctions": 9,
+    "helpers": 1,
+    "sprites": 16
+  },
+  "run": { "cover": 21, "autopilotSeconds": 40, "errors": [] },
+  "examples": [
+    {
+      "name": "tiled-roof",
+      "kind": "function",
+      "of": "drawEastAsianRooftop",
+      "size": [189, 70],
+      "lines": 163
+    }
+  ],
+  "folded": {
+    "SPR_LANTERN": { "into": ["tiled-roof"], "why": "rows a drawing function draws" },
+    "drawNeonGlyph": { "into": [], "why": "drawn only from inside other functions of art.ts" },
+    "makeClothPalette": { "into": [], "why": "a helper without a surface that no example needs" }
+  },
+  "open": [
+    { "name": "drawClothesline", "why": "only the roof is taken from this game" },
+    { "name": "drawDiagonalRain", "why": "only the roof is taken from this game" },
+    { "name": "drawFlankingTowers", "why": "only the roof is taken from this game" },
+    { "name": "drawGaleBand", "why": "only the roof is taken from this game" },
+    { "name": "drawMonsoonBackdrop", "why": "only the roof is taken from this game" },
+    { "name": "drawNeonSign", "why": "only the roof is taken from this game" },
+    { "name": "drawStormDownwash", "why": "only the roof is taken from this game" },
+    {
+      "name": "other-sprites",
+      "why": "tools/book/games names rows that art.ts does not have: only the roof is taken from this game"
+    }
+  ]
+}

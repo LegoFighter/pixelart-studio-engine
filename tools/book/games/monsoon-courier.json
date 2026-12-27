@@ -1,0 +1,48 @@
+{
+  "background": "#18303b",
+  "names": {"drawEastAsianRooftop": "tiled-roof"},
+  "skip": {
+    "drawMonsoonBackdrop": "only the roof is taken from this game",
+    "drawFlankingTowers": "only the roof is taken from this game",
+    "drawClothesline": "only the roof is taken from this game",
+    "drawGaleBand": "only the roof is taken from this game",
+    "drawNeonSign": "only the roof is taken from this game",
+    "drawDiagonalRain": "only the roof is taken from this game",
+    "drawStormDownwash": "only the roof is taken from this game"
+  },
+  "sprites": {
+    "other-sprites": [
+      "SPR_COURIER_OPEN_A",
+      "SPR_COURIER_OPEN_B",
+      "SPR_COURIER_SURF",
+      "SPR_COURIER_SHUT_A",
+      "SPR_COURIER_SHUT_B",
+      "SPR_COURIER_DIVE",
+      "SPR_PARCEL",
+      "SPR_HAIL",
+      "SPR_HAIL_PARRIED",
+      "SPR_HUD_UMB_FULL",
+      "SPR_HUD_UMB_EMPTY",
+      "CLOTH_SHIRT_A",
+      "CLOTH_SHIRT_B",
+      "CLOTH_TOWEL_A",
+      "CLOTH_TOWEL_B",
+      "only the roof is taken from this game"
+    ]
+  },
+  "calls": {
+    "drawEastAsianRooftop": {
+      "args": [
+        [60, 30, 120, 1.6, {"hasLanterns": true, "windDir": 0.4}],
+        [30, 70, 180, 2.75, {"hasLanterns": true, "windDir": 1.06}]
+      ],
+      "also": [
+        [30, 179, 324, 1.6, {"isRelay": true, "isSummit": false, "hasLanterns": true, "windDir": 1.062857142857143}],
+        [92.4, 120.6, 200.3, 4.47, {"isSummit": true, "hasLanterns": true, "windDir": -1}],
+        [10, 60, 90, 0.35, {}],
+        [300.5, 100, 90, 9.2, {"hasLanterns": true}],
+        [100, 100, 40, 3.9, {"hasLanterns": true}]
+      ]
+    }
+  }
+}

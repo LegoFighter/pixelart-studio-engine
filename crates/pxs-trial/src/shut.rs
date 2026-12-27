@@ -5,8 +5,10 @@ use std::os::unix::net::UnixListener;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// A game's process gets this long from its start to its answer, however slow the computer is.
-const PATIENCE: Duration = Duration::from_secs(8);
+/// A game's process gets this long from its start to its answer, however slow the computer is: less where it is only
+/// started, which `time` says to the processor's own clock.
+const PATIENCE: Duration = Duration::from_secs(15);
+const STARTED: u64 = 8;
 /// Its memory: the runtime takes 256 MB for Lua at the most, and the files and pictures come beside that.
 const MEMORY: u64 = 512 << 20;
 
@@ -20,11 +22,16 @@ pub fn limits() {
         unsafe { libc::setrlimit(what, &l) };
     };
     set(libc::RLIMIT_AS, MEMORY);
-    set(libc::RLIMIT_CPU, PATIENCE.as_secs());
     set(libc::RLIMIT_FSIZE, 0);
     set(libc::RLIMIT_CORE, 0);
     set(libc::RLIMIT_NOFILE, 8);
     unsafe { libc::nice(15) };
+}
+
+/// How long it may calculate, before the first line of the game: one that is played has more to do.
+pub fn time(played: bool) {
+    let most = if played { PATIENCE.as_secs() } else { STARTED };
+    unsafe { libc::setrlimit(libc::RLIMIT_CPU, &libc::rlimit { rlim_cur: most as _, rlim_max: most as _ }) };
 }
 
 #[cfg(target_arch = "x86_64")]

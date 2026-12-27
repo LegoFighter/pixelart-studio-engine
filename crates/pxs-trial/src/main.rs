@@ -20,9 +20,13 @@ fn main() {
             shut::limits();
             // (one game and its end: whatever comes behind it is not read)
             let game = pxs_trial::files(&mut std::io::BufReader::new(stdin().lock().take(pxs_trial::MOST as u64 * 2)));
-            let game = game.unwrap_or_else(|e| end(&e.to_string()));
+            let (game, asked) = game.unwrap_or_else(|e| end(&e.to_string()));
+            shut::time(asked.is_some());
             shut::shut_in().unwrap_or_else(|e| end(&format!("cannot shut the game in: {e}")));
-            let o = pxs_trial::attempt(game, env!("PXS_ENGINE"));
+            let o = match asked {
+                Some(steps) => pxs_trial::played(game, &steps, env!("PXS_ENGINE")),
+                None => pxs_trial::attempt(game, env!("PXS_ENGINE")),
+            };
             pxs_trial::tell(&mut stdout().lock(), &o).unwrap_or_else(|e| end(&e.to_string()));
         }
         ["serve", socket] => shut::serve(socket).unwrap_or_else(|e| end(&format!("{socket}: {e}"))),

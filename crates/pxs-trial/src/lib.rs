@@ -5,14 +5,21 @@
 //! What goes in: `PXT1`, then for each file the length of its name, the name, the length of its data and the data (lengths
 //! are four bytes, little end first), and a length of nought. What comes out: one line of JSON, and behind it the last
 //! picture as a PNG when the game ran. No answer means that nothing is known: never that the game is broken.
+//!
+//! `PXT2` is a game to be played: before the files stand the length of the steps and the steps, in the JSON the site's page
+//! is told of an AI's run too (`trialAsk` there, `tryIt` in its frame.js). They are played from the game's beginning, and
+//! the picture is of the moment they come to (`played`).
 
 use pxs_runtime::runtime::STEP;
 use pxs_runtime::{Frame, Input, MemSource, Runtime};
+use serde_json::Value as Json;
+use std::collections::BTreeSet;
 use std::io::{self, Read, Write};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub const MAGIC: &[u8; 4] = b"PXT1";
+pub const PLAYS: &[u8; 4] = b"PXT2";
 /// The most bytes a game may have to be tried, and the most files.
 pub const MOST: usize = 48 << 20;
 const FILES_MOST: usize = 4096;
@@ -23,6 +30,10 @@ const NAME_MOST: usize = 512;
 pub const STEPS: u32 = 600;
 pub const LONGEST: Duration = Duration::from_millis(3000);
 pub const IN_ALL: Duration = Duration::from_millis(6500);
+/// The same for one that is played: a minute of its own time, and longer by the clock, for somebody wants that moment.
+pub const PLAYED: u32 = 3600;
+pub const PLAYED_IN: Duration = Duration::from_millis(12500);
+const ASKED_MOST: usize = 256 << 10;
 /// Of so many steps one is drawn: drawing costs most, and what is wrong in it shows in any picture. The first ones are all.
 const DRAWN: u32 = 6;
 /// The last lines a game printed, and how long one may be.
@@ -39,12 +50,12 @@ pub struct Outcome {
     pub picture: Vec<u8>,
 }
 
-/// The files of a game as they come over the line.
-pub fn files(from: &mut impl Read) -> io::Result<MemSource> {
+/// The files of a game as they come over the line, and what is to be played of it; None: it is only started.
+pub fn files(from: &mut impl Read) -> io::Result<(MemSource, Option<Json>)> {
     let bad = |why: &str| io::Error::new(io::ErrorKind::InvalidData, why.to_string());
     let mut magic = [0; 4];
     from.read_exact(&mut magic)?;
-    if &magic != MAGIC {
+    if &magic != MAGIC && &magic != PLAYS {
         return Err(bad("not a game to try"));
     }
     let length = |from: &mut dyn Read| -> io::Result<usize> {
@@ -52,11 +63,21 @@ pub fn files(from: &mut impl Read) -> io::Result<MemSource> {
         from.read_exact(&mut n)?;
         Ok(u32::from_le_bytes(n) as usize)
     };
+    let mut asked = None;
+    if &magic == PLAYS {
+        let n = length(from)?;
+        if n > ASKED_MOST {
+            return Err(bad("too many steps"));
+        }
+        let mut raw = vec![0; n];
+        from.read_exact(&mut raw)?;
+        asked = Some(serde_json::from_slice(&raw).map_err(|_| bad("steps that are no JSON"))?);
+    }
     let (mut out, mut all) = (MemSource::default(), 0);
     loop {
         let n = length(from)?;
         if n == 0 {
-            return Ok(out);
+            return Ok((out, asked));
         }
         if n > NAME_MOST || out.0.len() == FILES_MOST {
             return Err(bad("too many files, or too long a name"));
@@ -112,7 +133,6 @@ pub fn attempt(game: MemSource, engine: &str) -> Outcome {
             }
         }
     };
-    let log: Vec<String> = log.iter().map(|l| l.chars().take(LINE_MOST).collect()).collect();
     let answer = serde_json::json!({
         "engine": engine,
         "runs": error.is_none(),
@@ -120,9 +140,149 @@ pub fn attempt(game: MemSource, engine: &str) -> Outcome {
         "seconds": (steps as f64 / 6.0).round() / 10.0,
         "pressed": pressed.unwrap_or_default(),
         "loading": (loading.as_secs_f64() * 100.0).round() / 100.0,
-        "log": log,
+        "log": last(&log),
     });
     Outcome { answer, picture }
+}
+
+/// What an AI holds of a game's keys, mouse and gamepads, from step to step.
+#[derive(Default)]
+struct Held {
+    keys: BTreeSet<String>,
+    pads: usize,
+}
+
+impl Held {
+    /// From now on exactly this is held (`Run.hold` of the page).
+    fn hold(&mut self, input: &mut Input, step: &Json) {
+        let now: BTreeSet<String> = step["keys"].as_array().into_iter().flatten().filter_map(|k| Some(k.as_str()?.to_string())).collect();
+        let number = |v: &Json| v.as_f64().unwrap_or(0.0) as f32;
+        let turn = |input: &mut Input, name: &str, on: bool| match (name.contains(':'), on) {
+            (true, _) => input.button(name, on),
+            (false, true) => input.key_down(name),
+            (false, false) => input.key_up(name),
+        };
+        for name in self.keys.difference(&now) {
+            turn(input, name, false);
+        }
+        // ([its number, right, down]; of a move only the two, and the first gamepad's)
+        let stick = step["stick"].as_array().map(|s| if s.len() == 3 { (number(&s[0]) as usize, number(&s[1]), number(&s[2])) } else { (1, number(&step["stick"][0]), number(&step["stick"][1])) });
+        self.pads = self.pads.max(stick.map_or(0, |s| s.0));
+        for n in 1..=self.pads {
+            input.pad(n, Some(stick.filter(|s| s.0 == n).map_or((0.0, 0.0), |s| (s.1, s.2))));
+        }
+        if step["mouse"].is_array() {
+            input.mouse = (number(&step["mouse"][0]), number(&step["mouse"][1]));
+        }
+        for name in now.difference(&self.keys) {
+            turn(input, name, true);
+        }
+        self.keys = now;
+    }
+}
+
+/// Plays what is asked for from the game's beginning on, and gives the picture of where that comes to. A step it does not
+/// come to, or not to the end of, is one of those left over (`undone`).
+pub fn played(game: MemSource, ask: &Json, engine: &str) -> Outcome {
+    let begun = Instant::now();
+    let (mut log, mut steps, mut undone) = (Vec::new(), 0, 0);
+    let (mut did, mut eyes) = (Vec::new(), Json::Null);
+    let (mut picture, mut quit) = (Vec::new(), false);
+    if let Some(day) = ask["day"].as_str() {
+        pxs_runtime::day::pretend(day);
+    }
+    let error = match Runtime::load_seeded(Rc::new(game), Some(ask["seed"].as_i64().unwrap_or(1))) {
+        Err(e) => Some(e),
+        Ok(mut rt) => {
+            if let Some(save) = ask["save"].as_str() {
+                rt.load_save(save);
+            }
+            let (mut input, mut held) = (Input::default(), Held::default());
+            held.pads = ask["pads"].as_u64().unwrap_or(0).min(4) as usize;
+            let (w, h, _) = rt.size();
+            let on = |rt: &Runtime, steps: u32| rt.error.is_none() && !rt.quit() && steps < PLAYED && begun.elapsed() < PLAYED_IN;
+            // (its init and first picture are there before the first key, as they are for whoever plays)
+            rt.frame(0.0, &mut input);
+            let mut step = |rt: &mut Runtime, input: &mut Input, steps: &mut u32| {
+                if *steps < DRAWN || *steps % DRAWN == 0 {
+                    rt.frame(STEP, input);
+                } else {
+                    rt.ahead(input);
+                }
+                rt.take_sounds();
+                log.extend(rt.take_log());
+                log.drain(..log.len().saturating_sub(LOG_MOST));
+                *steps += 1;
+            };
+            for s in ask["steps"].as_array().into_iter().flatten() {
+                if did.last().is_some_and(|d: &Json| d["error"].is_string()) || !on(&rt, steps) {
+                    undone += 1;
+                    continue;
+                }
+                let most = s["steps"].as_u64().unwrap_or(1).min(PLAYED as u64) as u32;
+                let Some(name) = s["move"].as_str() else {
+                    held.hold(&mut input, s);
+                    let mut left = most;
+                    while left > 0 && on(&rt, steps) {
+                        step(&mut rt, &mut input, &mut steps);
+                        left -= 1;
+                    }
+                    undone += (left > 0) as u32;
+                    continue;
+                };
+                let (mut n, mut over) = (0, None);
+                while n < most && on(&rt, steps) {
+                    let hands = rt.agent(&serde_json::json!({ "move": name, "with": s["with"], "t": n as f64 / 60.0 }));
+                    if hands["over"].is_boolean() || hands["error"].is_string() {
+                        over = Some(hands);
+                        break;
+                    }
+                    held.hold(&mut input, &hands);
+                    step(&mut rt, &mut input, &mut steps);
+                    n += 1;
+                }
+                held.hold(&mut input, &Json::Null);
+                undone += (over.is_none() && n < most) as u32;
+                let mut done = serde_json::json!({ "move": name, "seconds": (n as f64 / 6.0).round() / 10.0 });
+                match over {
+                    Some(o) if o["error"].is_string() => done["error"] = o["error"].clone(),
+                    Some(o) => done["said"] = o["said"].clone(),
+                    None => done["open"] = true.into(),
+                }
+                did.push(done);
+            }
+            if rt.error.is_none() {
+                eyes = rt.agent(&serde_json::json!({ "see": true }));
+            }
+            rt.redraw();
+            log.extend(rt.take_log());
+            quit = rt.quit();
+            if rt.error.is_none() {
+                let mut f = Frame::new(w, h);
+                rt.render(&mut f);
+                picture = f.image().to_png();
+            }
+            rt.error.clone()
+        }
+    };
+    let answer = serde_json::json!({
+        "engine": engine,
+        "played": true,
+        "runs": error.is_none(),
+        "error": error.unwrap_or_default(),
+        "seconds": (steps as f64 / 6.0).round() / 10.0,
+        "undone": undone,
+        "quit": quit,
+        "did": did,
+        "eyes": eyes,
+        "log": last(&log),
+    });
+    Outcome { answer, picture }
+}
+
+/// The last lines, none of them endless.
+fn last(log: &[String]) -> Vec<String> {
+    log[log.len().saturating_sub(LOG_MOST)..].iter().map(|l| l.chars().take(LINE_MOST).collect()).collect()
 }
 
 /// Presses what the moment has to press and lets go of it again; what it pressed.
@@ -219,12 +379,55 @@ mod tests {
             b
         };
         let good = line(&[("game.json", b"{}"), ("scripts/main.lua", b"")]);
-        assert_eq!(files(&mut &good[..]).unwrap().0.len(), 2);
+        let (game, asked) = files(&mut &good[..]).unwrap();
+        assert!(game.0.len() == 2 && asked.is_none());
         assert!(files(&mut &good[..good.len() - 1]).is_err(), "a line that breaks off");
         assert!(files(&mut &b"GET / HTTP/1.1\r\n"[..]).is_err());
         let mut large = line(&[("a", b"")]);
         large[9..13].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(files(&mut &large[..]).is_err(), "a length nobody sends");
         assert!(files(&mut &line(&[(&"n".repeat(600), b"")])[..]).is_err());
+        // one to be played says before its files what
+        let asks = |steps: &[u8]| [&PLAYS[..], &(steps.len() as u32).to_le_bytes(), steps, &good[4..]].concat();
+        let (game, asked) = files(&mut &asks(br#"{"steps":[]}"#)[..]).unwrap();
+        assert!(game.0.len() == 2 && asked.unwrap()["steps"].is_array());
+        assert!(files(&mut &asks(b"no")[..]).is_err());
+    }
+
+    // What an AI asks for is played as the page plays it: held as long as it says, the mouse where it says, one move of the
+    // game's own until that is over, a save and a day it begins with; and the picture is of where that comes to.
+    #[test]
+    fn what_is_asked_for_is_played() {
+        let play = |main: &str, ask: Json| {
+            let o = played(game(main), &ask, "e1");
+            (o.answer, o.picture)
+        };
+        let main = "local x, taps, held = 0, 0, 0
+             function init() x = save.get('x', 0) end
+             game.agent { see = function() return { x = x, taps = taps, held = held, day = game.date } end,
+               moves = { walk = function(how, t) if x < how.to then return 'right' end return nil, 'there' end } }
+             function update(dt)
+               if input.down('right') then x = x + 1 end
+               if input.down('key:z') then held = held + 1 end
+               local mx, my = input.mouse()
+               if input.pressed('mouse:left') and mx == 40 and my == 20 then taps = taps + 1 end
+             end
+             function draw() gfx.clear('#000000') gfx.rect(x, 0, 1, 1, '#ffffff') end";
+        let tap = serde_json::json!({ "keys": ["mouse:left"], "mouse": [40, 20], "steps": 3 });
+        let (a, png) = play(main, serde_json::json!({ "steps": [tap, { "steps": 3 }, tap, { "steps": 3 }, tap, { "keys": ["z"], "steps": 30 }, { "move": "walk", "with": { "to": 25 }, "steps": 600 }], "save": "{\"x\": 5}", "day": "2026-12-27" }));
+        assert_eq!(a["eyes"]["sees"], serde_json::json!({ "x": 25, "taps": 3, "held": 30, "day": "2026-12-27" }), "{a}");
+        assert!(a["played"] == true && a["runs"] == true && a["undone"] == 0 && a["did"][0]["said"] == "there" && !png.is_empty(), "{a}");
+        // the same steps are the same picture, and others are another
+        assert_eq!(play(main, serde_json::json!({ "steps": [{ "keys": ["right"], "steps": 9 }] })).1, play(main, serde_json::json!({ "steps": [{ "keys": ["right"], "steps": 9 }] })).1);
+        assert_ne!(play(main, serde_json::json!({ "steps": [{ "keys": ["right"], "steps": 9 }] })).1, play(main, serde_json::json!({ "steps": [{ "keys": ["right"], "steps": 19 }] })).1);
+        // nothing asked for: its first picture. A move it does not have, an error and too long a wish say so
+        let (a, png) = play(main, serde_json::json!({}));
+        assert!(a["runs"] == true && a["seconds"] == 0.0 && !png.is_empty(), "{a}");
+        let (a, _) = play(main, serde_json::json!({ "steps": [{ "move": "fly", "steps": 60 }, { "steps": 60 }] }));
+        assert!(a["did"][0]["error"].as_str().unwrap().contains("no move") && a["undone"] == 1, "{a}");
+        let (a, png) = play("function update() if input.down('key:z') then nothing.x = 1 end end", serde_json::json!({ "steps": [{ "steps": 5 }, { "keys": ["z"], "steps": 5 }, { "steps": 5 }] }));
+        assert!(a["runs"] == false && a["error"].as_str().unwrap().starts_with("scripts/main.lua:1: ") && a["undone"] == 2 && png.is_empty(), "{a}");
+        let (a, _) = play(main, serde_json::json!({ "steps": [{ "steps": 3000 }, { "steps": 3000 }] }));
+        assert!(a["seconds"] == 60.0 && a["undone"] == 1, "{a}");
     }
 }

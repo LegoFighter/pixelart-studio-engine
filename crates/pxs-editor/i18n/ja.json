@@ -609,7 +609,7 @@
  "Your AI drew a picture for this slide. You see it once you have pressed Play.": "AIがこのスライドの絵を描きました。一度「プレイ」を押すと見られます。",
  "Your account": "アカウント",
  "Your browser opens, and there you sign in to pixelart.studio.": "ブラウザーが開くので、そこで pixelart.studio にサインインします。",
- "Your browser shows this code. Is it the same? Then press Connect there.": "ブラウザーにこのコードが表示されています。同じですか？同じなら、そこで「接続」を押してください。",
+ "Sign in there first, if it asks you to. Then your browser shows this code, and you press Connect.": "サインインを求められたら、先にそこでサインインしてください。そのあとブラウザーにこのコードが表示されるので、「接続」を押してください。",
  "Your cloud save has these too: {1}. The next time you save, they are deleted there.": "クラウド保存にも同じものがあります: {1}。次に保存すると、そこからも削除されます。",
  "Your files": "あなたのファイル",
  "Your game appears": "もうすぐゲームが",

@@ -282,7 +282,7 @@ impl Editor {
                 }
                 Some(c) => {
                     let (code, url) = (c.code.clone(), c.verify_url.clone());
-                    ui.label(RichText::new(tr("Your browser shows this code. Is it the same? Then press Connect there.")).size(17.0));
+                    ui.label(RichText::new(tr("Sign in there first, if it asks you to. Then your browser shows this code, and you press Connect.")).size(17.0));
                     ui.add_space(8.0);
                     ui.label(RichText::new(code).font(egui::FontId::monospace(52.0)).color(theme::PRESS));
                     ui.add_space(8.0);

@@ -609,7 +609,7 @@
  "Your AI drew a picture for this slide. You see it once you have pressed Play.": "你的 AI 為這張投影片畫了一張圖。按一次「遊玩」就看得到。",
  "Your account": "你的帳號",
  "Your browser opens, and there you sign in to pixelart.studio.": "瀏覽器會開啟，你在那裡登入 pixelart.studio。",
- "Your browser shows this code. Is it the same? Then press Connect there.": "你的瀏覽器會顯示這組代碼。一樣嗎？一樣的話，就在那裡按「連結」。",
+ "Sign in there first, if it asks you to. Then your browser shows this code, and you press Connect.": "如果瀏覽器要求登入，請先在那裡登入。之後它會顯示這組代碼，你再按「連結」。",
  "Your cloud save has these too: {1}. The next time you save, they are deleted there.": "你的雲端儲存裡也有這些：{1}。下次儲存時，它們也會從那裡刪除。",
  "Your files": "你的檔案",
  "Your game appears": "你的遊戲會出現",

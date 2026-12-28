@@ -1,5 +1,6 @@
 // Checks that the web player makes the same samples as the desktop: it runs the built web player
-// (crates/pxs-export/web/) in Node, lets a game play the sixteen built-in effects, and holds each cue's samples
+// (crates/pxs-export/web/) in Node, lets a game play the sixteen effects of our small pixel games
+// (require("pixelcore").SOUNDS), and holds each cue's samples
 // against the golden hashes of crates/pxs-runtime/tests/synth.rs (which `cargo test` holds the native build against).
 //
 //   node crates/pxs-web/check-cues.mjs
@@ -40,6 +41,7 @@ file("game.json", JSON.stringify({ name: "Cues", width: 64, height: 32 }));
 file(
   "scripts/main.lua",
   `local names = { ${golden.map(([n]) => `"${n}"`).join(", ")} }
+   for n, voices in pairs(require("pixelcore").SOUNDS) do sound.define(n, voices) end
    function init() for _, n in ipairs(names) do sound.sfx(n) end end`,
 );
 if (M._pxs_start() !== 0) throw new Error("the game did not start");

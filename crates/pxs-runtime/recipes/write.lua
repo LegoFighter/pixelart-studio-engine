@@ -22,7 +22,8 @@
 -- write.update(dt)        true while it is open; call it in every step, so it knows whether somebody taps
 -- write.draw()
 -- write.close()           puts it away without calling done
--- write.letters()         A to Z, what the player's language has beyond them, - and '
+-- write.letters()         A to Z, what the player's language has beyond them (the letters of Russian or Ukrainian instead,
+--                         where that is it), - and '
 local hud = require("recipes.hud")
 
 local S = {}
@@ -31,7 +32,9 @@ local on                 -- what is open
 local tapped = false     -- the letters are shown: a finger, a click or a pad was there after the last typed letter
 local fingers = {}       -- those that were on the picture in the last step
 
--- what a language has beyond A to Z, and which small letter belongs to which capital
+-- the alphabet of a language that has one of its own, what others have beyond A to Z, and which small letter belongs to
+-- which capital
+local OWN = { ru = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", uk = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ" }
 local MORE = {
   de = "ÄÖÜẞ", fr = "ÀÂÇÈÉÊËÎÏÔŒÙÛ", es = "ÁÉÍÑÓÚÜ", pt = "ÀÁÂÃÇÉÊÍÓÔÕÚ", it = "ÀÈÉÌÒÙ", pl = "ĄĆĘŁŃÓŚŹŻ",
   cs = "ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ", sk = "ÁÄČĎÉÍĽŇÓÔŠŤÚÝŽ", hu = "ÁÉÍÓÖŐÚÜŰ", ro = "ÂĂÎȘȚ", tr = "ÇĞİÖŞÜ", vi = "ĂÂĐÊÔƠƯ",
@@ -39,6 +42,7 @@ local MORE = {
 }
 local PAIRS = "ÀàÁáÂâÃãÄäÅåÆæÇçÈèÉéÊêËëÌìÍíÎîÏïÐðÑñÒòÓóÔôÕõÖöØøÙùÚúÛûÜüÝýÞþŸÿĂăĄąĆćČčĎďĐđĘęĚěĞğĽľŁłŃńŇňŐőŒœŘřŚśŞşŠšŤť"
   .. "ŮůŰűŹźŻżŽžƠơƯưȘșȚțẞß"
+  .. "АаБбВвГгҐґДдЕеЁёЄєЖжЗзИиІіЇїЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЪъЫыЬьЭэЮюЯя"
 local SMALL, LARGE = {}, {}
 local function pair(text)
   local large
@@ -53,7 +57,10 @@ if game.language == "tr" then SMALL["I"], LARGE["ı"], SMALL["İ"], LARGE["i"] =
 local function small(c) return SMALL[c] or c:lower() end
 local function large(c) return LARGE[c] or c:upper() end
 
-function S.letters() return "ABCDEFGHIJKLMNOPQRSTUVWXYZ" .. (MORE[game.language] or "") .. "-'" end
+function S.letters()
+  local own = OWN[game.language]
+  return (own or "ABCDEFGHIJKLMNOPQRSTUVWXYZ" .. (MORE[game.language] or "")) .. "-'"
+end
 
 -- the keys to tap: as large as there is room for under the field, at most 28 pixels
 local function lay(o)
@@ -110,7 +117,7 @@ end
 
 local function add(c)
   if on.capitals then c = large(c) end
-  -- (what the font draws: the letters of every language in Latin letters, and signs)
+  -- (what the font draws: the letters of every language in Latin letters, those of Russian and Ukrainian, and signs)
   local n = utf8.codepoint(c)
   local known = n < 0x7F or n >= 0xC0 and n < 0x180 or n >= 0x1EA0 and n < 0x1EFA or SMALL[c] or LARGE[c]
     or ("‘’“”„«»–—…¿¡€£§°"):find(c, 1, true)

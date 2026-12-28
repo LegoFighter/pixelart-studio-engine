@@ -8,5 +8,6 @@ publish.workspace = true
 
 [dependencies]
 libc = "0.2"
+mlua.workspace = true
 pxs-runtime = { path = "../pxs-runtime" }
 serde_json.workspace = true

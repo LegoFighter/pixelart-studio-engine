@@ -30,6 +30,11 @@ fn size() -> (f32, f32) {
     std::env::var("PXS_PICTURES_SIZE").ok().and_then(|v| v.split_once('x').map(|(w, h)| (w.parse().unwrap(), h.parse().unwrap()))).unwrap_or((1400.0, 860.0))
 }
 
+/// How many pixels a picture has to a point of the window: 1, or what PXS_PICTURES_SCALE says.
+pub fn scale() -> f32 {
+    std::env::var("PXS_PICTURES_SCALE").ok().and_then(|k| k.parse().ok()).unwrap_or(1.0)
+}
+
 pub fn shot(h: &Harness, name: &str) -> Image {
     let s = h.ctx.content_rect().size() * h.ctx.pixels_per_point();
     let i = crate::raster::seen::picture(&h.ctx, h.output(), s.x.round() as u32, s.y.round() as u32);

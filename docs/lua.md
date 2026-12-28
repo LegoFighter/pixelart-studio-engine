@@ -540,9 +540,10 @@ the 5 × 7 font: capitals 7 high, small letters 5, and g hangs 2 below. The othe
 are for scores, names, titles and labels.
 
 Every language written in Latin letters works: `"book"` and the 5 × 7 font have their marks (`"Lösch das Licht"`), the
-tiny one Ä, Ö and Ü and the other letters without; ß is SS but in `"book"`, which has it. Cyrillic, Greek, Arabic and the scripts of
-Asia are not in the fonts: such a character is drawn as a space. A newline starts a new line (9 pixels further down in
-the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, times the size). `gfx.text` returns the width in pixels, `gfx.measure`
+tiny one Ä, Ö and Ü and the other letters without; ß is SS but in `"book"`, which has it. All three have the letters of
+Russian and Ukrainian too (in the tiny one, three pixels wide, И and Ш look much alike: single words only). Greek, Arabic
+and the scripts of Asia are not in the fonts: such a character is drawn as a space. A newline starts a new line (9 pixels
+further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, times the size). `gfx.text` returns the width in pixels, `gfx.measure`
 the width and the height (a line of n letters is n × 6 − 1 pixels wide in the 5 × 7 font; in `"book"` only measuring
 tells). `gfx.wrap(text, width, opts)` is the text as a list of lines no wider than that: words stay whole, one wider than
 a line is broken, a newline begins a new line, several spaces are one. The marks of a capital in `"book"` (Ä) lie 2
@@ -1040,13 +1041,13 @@ sound.sfx("hit", { pitch = 0.9, volume = 2, jitter = 0.06 })
 sound.sfx("hit", { side = (x - camera.x) / (game.width / 2) })  -- from where it is on the screen
 
 sound.synth({                                       -- a cue described right where it sounds
-  { wave = "triangle", freq = 920, to = 1380, dur = 0.05, vol = 0.075 },
-  { wave = "noise", dur = 0.03, vol = 0.04, filter = 2900 },
+  { wave = "triangle", freq = 920, to = 1380, dur = 0.09, vol = 0.05 },
+  { wave = "noise", dur = 0.06, vol = 0.08, attack = 0.008, filter = { freq = 900, q = 1.5 } },
 }, { pitch = 1.1 })
 
 sound.define("zap", {                               -- or once, under a name of the game's own ...
-  { wave = "sawtooth", freq = 880, to = 110, dur = 0.18, vol = 0.06 },
-  { wave = "square", freq = 1760, to = 220, dur = 0.12, vol = 0.03, delay = 0.02 },
+  { wave = "triangle", freq = 880, to = 220, dur = 0.2, vol = 0.05 },
+  { wave = "sine", freq = 1320, to = 330, dur = 0.14, vol = 0.02, delay = 0.02 },
 })
 sound.sfx("zap")                                    -- ... and from then on by that name, as often as you like
 ```
@@ -1059,11 +1060,11 @@ A voice is a table, and a cue is a list of up to 16 voices (or one voice by itse
 | `freq` | the pitch in Hz at its start, 40 to 20000 (440 is the A above middle C); noise takes none |
 | `to` | the pitch in Hz at its end: it slides there over its whole length (up for a jump or a pickup, down for a shot or a hit) |
 | `dur` | its length in seconds; a whole cue lasts up to 4 s |
-| `vol` | how loud it is at its loudest, 0 to 1 (default 0.09, for noise 0.06: as loud as the built-in effects) |
-| `attack` | seconds it rises from silence, in a straight line (default 0.012, or a quarter of a voice shorter than 0.048 s; noise 0: it begins at once) |
+| `vol` | how loud it is at its loudest, 0 to 1 (default 0.09, for noise 0.06). The tones of the built-in effects have at most 0.06; noise in a low band takes 0.06 to 0.14 to be heard, since the band lets little through |
+| `attack` | seconds it rises from silence, in a straight line (default 0.012, or a quarter of a voice shorter than 0.048 s; noise 0: it begins at once, which clicks; from 0.005 on it does not) |
 | `decay` | seconds it falls back to silence at its end, fast at first and then ever slower (default: all the rest; with less, the voice holds its loudness in between) |
 | `delay` | seconds before it starts (default 0): this is how a cue becomes a row of notes |
-| `filter` | a band-pass: the middle of its band in Hz (`filter = 1200`), or `{ freq = 1200, q = 1.2 }`; it makes noise a thud (300 to 700), a splash (1600) or a hiss (2400 and up) |
+| `filter` | a band-pass: the middle of its band in Hz (`filter = 1200`), or `{ freq = 1200, q = 1.2 }`; it makes noise a thud (300 to 700), water (about 1000) or, above 1700, a hiss |
 
 A voice is complete with a `dur` and, for a tone, a `freq`; everything else has the default our games use.
 
@@ -1072,28 +1073,30 @@ the cue, its filters' too, and leaves its length alone. `volume` (0 to 8, defaul
 louder than full scale, since one that would clip is turned down as a whole. `jitter` and `side` are those of
 `sound.play`. A number in place of the table is the pitch.
 
-The sixteen built-in effects are those of our own pixel games, with their numbers (wave and pitch, length, `vol`).
+**Soft** is what a sound of ours is, and the sixteen built-in effects are made that way: every voice takes 0.005 s or more
+to rise, tones are sines and triangles (a square or a sawtooth only through a filter), noise lies in a band of at most
+1700 Hz with a `q` of 1.3 or more, no tone is louder than 0.06. Here they are with their numbers (wave and pitch, length, `vol`).
 Each is written with `sound.define` just like `"zap"` above, so a game that defines one of these names anew has its
 own from then on:
 
 | name | voices |
 |---|---|
-| `jump` | square 240 → 560 Hz, 0.13 s, 0.05 |
-| `land` | noise in a band at 420 Hz, 0.05 s, 0.05; triangle 110 → 65 Hz, 0.06 s, 0.07 |
-| `shoot` | square 580 → 220 Hz, 0.08 s, 0.045 |
-| `hit` | noise in a band at 700 Hz, 0.09 s, 0.08; sawtooth 170 → 60 Hz, 0.11 s, 0.06 |
-| `parry` | triangle 720 → 1340 Hz, 0.11 s, 0.09; sine 1080 → 1620 Hz, 0.15 s, 0.07, after 0.02 s |
-| `pickup` | triangle 520 → 780 Hz, 0.07 s, 0.075; triangle 780 → 1040 Hz, 0.1 s, 0.075, after 0.055 s |
-| `chime` | sine 523.25 Hz, 0.34 s, 0.085; triangle 1046.5 Hz, 0.22 s, 0.035, after 0.01 s |
-| `powerup` | triangle 330 → 440 Hz, 0.08 s, 0.07; triangle 440 → 660 Hz, 0.09 s, 0.07, after 0.07 s; triangle 660 → 880 Hz, 0.16 s, 0.08, after 0.14 s |
-| `click` | triangle 420 → 320 Hz, 0.035 s, 0.06 |
-| `step` | noise in a band at 900 Hz, 0.025 s, 0.03 |
-| `splash` | noise in a band at 1600 Hz, 0.16 s, 0.07; sine 300 → 150 Hz, 0.12 s, 0.05 |
-| `shatter` | noise in a band at 2400 Hz, 0.14 s, 0.09; square 860 → 240 Hz, 0.09 s, 0.04; triangle 620 → 180 Hz, 0.12 s, 0.05, after 0.03 s |
-| `rewind` | sawtooth 240 → 740 Hz, 0.18 s, 0.045; triangle 360 → 920 Hz, 0.18 s, 0.05, after 0.03 s |
-| `alarm` | sawtooth 440 → 320 Hz, 0.1 s, 0.055; sawtooth 320 → 220 Hz, 0.12 s, 0.055, after 0.1 s |
-| `win` | triangle 523.25 Hz, 0.18 s, 0.08; triangle 659.25 Hz, 0.18 s, 0.08, after 0.085 s; triangle 783.99 Hz, 0.18 s, 0.08, after 0.17 s; triangle 1046.5 Hz, 0.18 s, 0.08, after 0.255 s |
-| `lose` | sawtooth 330 Hz, 0.18 s, 0.045; sawtooth 293.66 Hz, 0.18 s, 0.045, after 0.095 s; sawtooth 246.94 Hz, 0.18 s, 0.045, after 0.19 s; sawtooth 196 Hz, 0.18 s, 0.045, after 0.285 s |
+| `jump` | triangle 262 → 523 Hz, 0.17 s, 0.06; noise in a band at 620 Hz, 0.11 s, 0.08 |
+| `land` | sine 190 → 95 Hz, 0.12 s, 0.055; noise in a band at 420 Hz, 0.09 s, 0.11 |
+| `shoot` | triangle 622 → 262 Hz, 0.14 s, 0.055; noise in a band at 900 Hz, 0.07 s, 0.08 |
+| `hit` | sine 220 → 92 Hz, 0.16 s, 0.06; triangle 440 → 208 Hz, 0.09 s, 0.03; noise in a band at 520 Hz, 0.11 s, 0.14 |
+| `parry` | triangle 698 → 1047 Hz, 0.14 s, 0.055; sine 1047 → 1568 Hz, 0.24 s, 0.034, after 0.02 s |
+| `pickup` | triangle 523 → 784 Hz, 0.09 s, 0.055; triangle 784 → 1047 Hz, 0.17 s, 0.055, after 0.06 s |
+| `chime` | sine 523.25 Hz, 0.55 s, 0.045; sine 1046.5 Hz, 0.4 s, 0.02; sine 1567.98 Hz, 0.24 s, 0.007 |
+| `powerup` | triangle 330 → 440 Hz, 0.12 s, 0.045; triangle 440 → 660 Hz, 0.13 s, 0.045, after 0.075 s; triangle 660 → 880 Hz, 0.3 s, 0.05, after 0.15 s |
+| `click` | triangle 440 → 330 Hz, 0.045 s, 0.055 |
+| `step` | noise in a band at 480 Hz, 0.07 s, 0.06; sine 170 → 115 Hz, 0.06 s, 0.014 |
+| `splash` | noise in a band at 860 Hz, 0.2 s, 0.09; noise in a band at 480 Hz, 0.28 s, 0.12, after 0.03 s; sine 330 → 170 Hz, 0.13 s, 0.042; sine 390 → 660 Hz, 0.1 s, 0.028, after 0.11 s |
+| `shatter` | noise in a band at 1500 Hz, 0.12 s, 0.08; sine 260 → 110 Hz, 0.12 s, 0.045; triangle 1245 → 932 Hz, 0.12 s, 0.026; sine 1661 → 1319 Hz, 0.14 s, 0.017, after 0.045 s; sine 1109 → 831 Hz, 0.2 s, 0.022, after 0.085 s |
+| `rewind` | triangle 247 → 740 Hz, 0.26 s, 0.034; sine 370 → 1109 Hz, 0.26 s, 0.02, after 0.03 s |
+| `alarm` | triangle 494 → 466 Hz, 0.15 s, 0.05; triangle 349 → 330 Hz, 0.15 s, 0.05, after 0.1 s; triangle 494 → 466 Hz, 0.15 s, 0.05, after 0.2 s; triangle 349 → 330 Hz, 0.2 s, 0.05, after 0.3 s |
+| `win` | triangle 523.25 Hz, 0.26 s, 0.045; triangle 659.25 Hz, 0.26 s, 0.045, after 0.09 s; triangle 783.99 Hz, 0.26 s, 0.045, after 0.18 s; triangle 1046.5 Hz, 0.5 s, 0.045, after 0.27 s |
+| `lose` | triangle 329.63 Hz, 0.24 s, 0.045; triangle 293.66 Hz, 0.24 s, 0.045, after 0.115 s; triangle 246.94 Hz, 0.24 s, 0.045, after 0.23 s; triangle 196 → 185 Hz, 0.5 s, 0.045, after 0.345 s |
 
 **Sounds that are held.** Wind, rain, an engine, a hum: `sound.hold` begins a sound without a length, and gives back
 what the game moves it with while it sounds.
@@ -1296,7 +1299,7 @@ game.width, game.height  -- the screen in game pixels
 game.name                -- the game's name
 game.time                -- seconds of game time since the start (it stands still while paused)
 game.light               -- see "Models and light"
-game.language            -- the language of whoever plays, two or three letters: "de"; "en" when nobody says
+game.language            -- the language of whoever plays, two or three letters: "de"; "en" when nobody says; see "Languages"
 game.date                -- today, where the player is: "2026-12-26"; the puzzle of the day is math.rng(game.date)
 game.hour                -- the time of day there, from 0 up to 24: 13.5 is half past one
 game.quit()              -- ends the game (the desktop player closes)
@@ -1308,6 +1311,62 @@ print("hello", 3)        -- to the editor's log under Play (and what the MCP's l
 local util = require("util")      -- loads scripts/util.lua once and returns what it returns
 local lvl = require("levels.one") -- scripts/levels/one.lua
 ```
+
+## Languages: one game, several of them
+
+A new game has **all** its words in English, and beside that in the language its maker speaks with you, so that they
+understand their own game. More languages when they want them. Whoever plays reads their own language if the game has it,
+else English. Do not make a questionnaire of it: say in half a sentence which languages the game speaks ("It speaks English
+and German"), and ask about more once, at a good moment (before it is posted is one).
+
+All words stand in one file, `data/words.json`, a list by language with the same names in each:
+
+```json
+{ "en": { "goal": "Bring the fish home.", "begin": "%s to begin", "score": "%d fish" },
+  "de": { "goal": "Bring den Fisch heim.", "begin": "%s, um zu beginnen", "score": "%d Fische" } }
+```
+
+and `scripts/words.lua` finds the right one, word by word: what a language lacks is said in English, and a name that no
+language has is shown as it is, so that it is seen.
+
+```lua
+local all = game.data("words")
+local mine = all[game.language] or {}
+return function(name) return mine[name] or all.en[name] or name end
+```
+
+```lua
+local say = require("words")
+
+function draw()
+  gfx.text(192, 90, say("goal"), "ink", { font = "book", align = "center" })
+  gfx.text(192, 110, say("begin"):format(input.name("action")), "ink", { font = "book", align = "center" })
+end
+```
+
+- **No sentence is put together from pieces**: each language has another order. A number or a key goes in with `%d` or
+  `%s`, as above.
+- **Words are of different length**: a German sentence is often a third longer than the English one. `gfx.wrap` for what is
+  longer than a line, and `gfx.measure` for a plate that stands behind words.
+- **Not only the picture speaks.** What a key does, in game.json: `"action": { "en": "Jump", "de": "Springen" }`. The
+  sentence of `game.share`. The name of the game stays one and the same.
+- **Dialogues of `recipes.story`** have one text each: write them in English in `data/story.json`, the others in the list
+  of a language under the English sentence (`"The bell is silent.": "Die Glocke schweigt."`), and say them once, in `init()`:
+
+```lua
+for _, d in ipairs(game.data("story").dialogues) do
+  local own = require("recipes.story").dialogue(d.id)
+  for _, line in ipairs(own.lines or {}) do line.text = say(line.text) end
+  for _, answer in ipairs(own.answers or {}) do answer.text = say(answer.text) end
+end
+```
+
+**A language that the fonts cannot write** (the part "Text" says which they can) comes out as empty lines. Leave it out of
+the game altogether, also when it is the maker's own: whoever speaks it then plays in English. And say so to the maker, in
+their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Japanese yet."
+Do not write Japanese in Latin letters in its place.
+
+**A game that is there already** goes on as it is. Take its words into such a file when its maker wants another language.
 
 ## Sharing a result
 
@@ -1654,7 +1713,8 @@ hit holds the game still. `juice:shake(0.6)` (up to 1, with `s:setOffset(juice.s
 drawn), `juice:freeze(steps)`, `juice:burst(x, y, count, colour, { speed, gravity, life, size, angle, spread })`,
 `juice:popup(x, y, text, colour)`, `juice:draw(s)`, `juice:clear()`.
 
-**Sound.** `audio` comes with every step: `audio:play("pickup", pitch)` with one of the sixteen effects (see "Sound"),
+**Sound.** `audio` comes with every step: `audio:play("pickup", pitch)` with one of the sixteen effects of these games
+(the names of those under "Sound", but harder ones; `pc.SOUNDS` has their voices) or a cue the game defined,
 `audio:tone(freq, secs, wave, volume, slideTo, delay)` one voice, `audio:noise(secs, volume, freq, delay)` a burst of noise.
 **Best score.** `pc.loadBest(slug)` and `pc.saveBest(slug, score)`, from `init()` on.
 
@@ -1849,8 +1909,8 @@ end
   pixels large, with a key that deletes and one that is done; the arrows, the pad and a gamepad move a mark over them, and
   the action button takes the letter under it. `title` is what is asked for, `text` what stands there to begin with. `signs` is
   what it takes, in capitals (`"ABCDEF"`; small letters are the same, a space only if it is among them); without it every
-  letter the fonts have. `write.letters()` is A to Z with what the player's language has beyond them, for `signs =
-  write.letters() .. "0123456789"`. `capitals = true` makes all of it capitals, for a riddle. `words = {done = "Fertig",
+  letter the fonts have. `write.letters()` is A to Z with what the player's language has beyond them (Russian and
+  Ukrainian have their own alphabet there), for `signs = write.letters() .. "0123456789"`. `capitals = true` makes all of it capitals, for a riddle. `words = {done = "Fertig",
   delete = "Löschen", space = "Leer"}` are the words on the three keys (`OK` and signs without them), `colours = {bg,
   border, hi, bright, shadow, gold}` stand in for the HUD's. `write.close()` puts it away without an answer.
 
@@ -1886,6 +1946,19 @@ the editor's log shows it.
 There is one Engine, the newest, and every game runs on it. New things are added and old names go on working. Where that
 could not be kept, it stands here by its day, newest first, with what to change. Take up a game that was last worked on
 before the newest day here: read what is newer than the game, change what applies, and play it once.
+
+### 2026-12-28
+
+**What a game has to do.** Each only where it applies:
+
+- The sixteen built-in effects (`sound.sfx("jump")` and the others) are made anew: the same names, the same gestures, but soft. A
+  game that plays them sounds different without a change of its own. `step` could hardly be heard before and can be now: a game
+  that made up for it (`volume = 3` or more) takes that back. A game that wants one as it was defines it:
+  `sound.define("jump", require("pixelcore").SOUNDS.jump)`, and all of them with
+  `for name, voices in pairs(require("pixelcore").SOUNDS or {}) do sound.define(name, voices) end` at the top of a script. A game that
+  runs on `pixelcore`'s shell has them as they were, without doing anything.
+
+**New, and nothing to do for it:** all three fonts have the letters of Russian and Ukrainian.
 
 ### 2026-12-26
 

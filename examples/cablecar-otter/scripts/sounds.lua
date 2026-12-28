@@ -3,6 +3,9 @@
 -- higher than the first); here is what each name sounds like.
 local M = {}
 
+-- (the sixteen of our small pixel games, which this is one of: the Engine's own are softer)
+for name, voices in pairs(require("pixelcore").SOUNDS or {}) do sound.define(name, voices) end
+
 local function tone(wave, freq, to, dur, vol, delay)
   return { wave = wave, freq = freq, to = to, dur = dur, vol = vol, delay = delay }
 end

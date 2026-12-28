@@ -9,6 +9,11 @@
 //! `PXT2` is a game to be played: before the files stand the length of the steps and the steps, in the JSON the site's page
 //! is told of an AI's run too (`trialAsk` there, `tryIt` in its frame.js). They are played from the game's beginning, and
 //! the picture is of the moment they come to (`played`).
+//!
+//! What it says of the sounds of a game that ran is in `ears.rs`, and what of its words in `words.rs`.
+
+mod ears;
+mod words;
 
 use pxs_runtime::runtime::STEP;
 use pxs_runtime::{Frame, Input, MemSource, Runtime};
@@ -95,25 +100,47 @@ pub fn files(from: &mut impl Read) -> io::Result<(MemSource, Option<Json>)> {
     }
 }
 
+/// The files of a game that lies in a folder, for the tests and `examples/ears.rs`: nobody else may open one here.
+pub fn folder(dir: &std::path::Path, under: &str, into: &mut MemSource) -> io::Result<()> {
+    for e in std::fs::read_dir(dir)? {
+        let e = e?;
+        let name = format!("{under}{}", e.file_name().to_string_lossy());
+        if e.file_type()?.is_dir() {
+            folder(&e.path(), &format!("{name}/"), into)?;
+        } else {
+            into.0.insert(name, std::fs::read(e.path())?);
+        }
+    }
+    Ok(())
+}
+
 /// Runs the game and says how it went.
 pub fn attempt(game: MemSource, engine: &str) -> Outcome {
+    attempt_for(game, engine, STEPS)
+}
+
+/// The same for so many steps at the most: `examples/words.rs` looks at a moment of the run.
+pub fn attempt_for(game: MemSource, engine: &str, most: u32) -> Outcome {
     let (mut log, mut steps, mut pressed) = (Vec::new(), 0, None);
     let (begun, mut loading) = (Instant::now(), Duration::ZERO);
-    let (error, picture) = match Runtime::load_seeded(Rc::new(game), Some(1)) {
+    let (scripts, mut ears, mut sound) = (scripts(&game), ears::Ears::default(), Json::Null);
+    let (game, mut said) = (Rc::new(game), Json::Null);
+    let (error, picture) = match Runtime::load_seeded(game.clone(), Some(1)) {
         Err(e) => (Some(e), Vec::new()),
         Ok(mut rt) => {
+            let mut words = words::Words::of(&rt, &scripts, game.0.contains_key(OWN_LIBRARY));
             let mut input = Input::default();
             let (w, h, _) = rt.size();
             let mut going = Instant::now();
-            while steps < STEPS && going.elapsed() < LONGEST && begun.elapsed() < IN_ALL && rt.error.is_none() && !rt.quit() {
+            while steps < most && going.elapsed() < LONGEST && begun.elapsed() < IN_ALL && rt.error.is_none() && !rt.quit() {
                 pressed = press(&mut input, steps, (w, h)).or(pressed);
                 // (a frame of exactly one step each: the same run on every computer)
                 if steps < DRAWN || steps % DRAWN == 0 {
-                    rt.frame(STEP, &mut input);
+                    drawn(&mut rt, &mut input, &mut words, steps);
                 } else {
                     rt.ahead(&mut input);
                 }
-                rt.take_sounds();
+                ears.hear(&rt, steps);
                 log.extend(rt.take_log());
                 log.drain(..log.len().saturating_sub(LOG_MOST));
                 steps += 1;
@@ -128,11 +155,20 @@ pub fn attempt(game: MemSource, engine: &str) -> Outcome {
                 None => {
                     let mut f = Frame::new(w, h);
                     rt.render(&mut f);
-                    (None, f.image().to_png())
+                    let picture = f.image().to_png();
+                    said = words.map_or(Json::Null, |w| w.says());
+                    // (last, for it has the game play sounds; and not of one that took all the time there is)
+                    if begun.elapsed() < IN_ALL {
+                        sound = ears.says(&rt, &scripts);
+                    }
+                    (None, picture)
                 }
             }
         }
     };
+    if let Some(empty) = said.get_mut("empty").and_then(Json::as_array_mut).filter(|e| e.is_empty()) {
+        *empty = words::elsewhere(&game, &scripts, begun + IN_ALL.saturating_sub(loading * 2) / 2);
+    }
     let answer = serde_json::json!({
         "engine": engine,
         "runs": error.is_none(),
@@ -141,8 +177,29 @@ pub fn attempt(game: MemSource, engine: &str) -> Outcome {
         "pressed": pressed.unwrap_or_default(),
         "loading": (loading.as_secs_f64() * 100.0).round() / 100.0,
         "log": last(&log),
+        "sound": sound,
+        "words": said,
     });
     Outcome { answer, picture }
+}
+
+/// A step with its picture, whose words are read.
+fn drawn(rt: &mut Runtime, input: &mut Input, words: &mut Option<words::Words>, step: u32) {
+    if let Some(w) = words {
+        w.opens(step);
+    }
+    rt.frame(STEP, input);
+    if let Some(w) = words {
+        w.looks(rt, step);
+    }
+}
+
+/// A game may have a script of its own by the name of the Engine's library for pixel games.
+const OWN_LIBRARY: &str = "scripts/pixelcore.lua";
+
+/// The scripts of a game, to be read.
+fn scripts(game: &MemSource) -> Vec<String> {
+    game.0.iter().filter(|(name, _)| name.ends_with(".lua")).map(|(_, data)| String::from_utf8_lossy(data).into_owned()).collect()
 }
 
 /// What an AI holds of a game's keys, mouse and gamepads, from step to step.
@@ -150,24 +207,32 @@ pub fn attempt(game: MemSource, engine: &str) -> Outcome {
 struct Held {
     keys: BTreeSet<String>,
     pads: usize,
+    /// what it is played on, when that is a phone: which place of its glass a key stands for (`thumbs`), and whether it has
+    /// a round stick (`round`)
+    phone: Json,
 }
 
 impl Held {
     /// From now on exactly this is held (`Run.hold` of the page).
     fn hold(&mut self, input: &mut Input, step: &Json) {
-        let now: BTreeSet<String> = step["keys"].as_array().into_iter().flatten().filter_map(|k| Some(k.as_str()?.to_string())).collect();
+        let mut now: BTreeSet<String> = step["keys"].as_array().into_iter().flatten().filter_map(|k| Some(k.as_str()?.to_string())).collect();
         let number = |v: &Json| v.as_f64().unwrap_or(0.0) as f32;
         let turn = |input: &mut Input, name: &str, on: bool| match (name.contains(':'), on) {
             (true, _) => input.button(name, on),
             (false, true) => input.key_down(name),
             (false, false) => input.key_up(name),
         };
+        // ([its number, right, down]; of a move only the two, and the first gamepad's)
+        let stick = step["stick"].as_array().map(|s| if s.len() == 3 { (number(&s[0]) as usize, number(&s[1]), number(&s[2])) } else { (1, number(&step["stick"][0]), number(&step["stick"][1])) });
+        if self.phone.is_object() {
+            now = self.thumbs(input, now, stick.map(|s| (s.1, s.2)));
+        }
         for name in self.keys.difference(&now) {
             turn(input, name, false);
         }
-        // ([its number, right, down]; of a move only the two, and the first gamepad's)
-        let stick = step["stick"].as_array().map(|s| if s.len() == 3 { (number(&s[0]) as usize, number(&s[1]), number(&s[2])) } else { (1, number(&step["stick"][0]), number(&step["stick"][1])) });
-        self.pads = self.pads.max(stick.map_or(0, |s| s.0));
+        if self.phone.is_null() {
+            self.pads = self.pads.max(stick.map_or(0, |s| s.0));
+        }
         for n in 1..=self.pads {
             input.pad(n, Some(stick.filter(|s| s.0 == n).map_or((0.0, 0.0), |s| (s.1, s.2))));
         }
@@ -177,40 +242,71 @@ impl Held {
         for name in now.difference(&self.keys) {
             turn(input, name, true);
         }
+        if self.phone.is_object() {
+            // (a finger is one of the game's `input.touches()` and its mouse, as in the player)
+            input.finger(1, now.contains("mouse:left").then_some(input.mouse));
+        }
         self.keys = now;
+    }
+
+    /// What of it a thumb can hold on a phone, as the player there gives it to the game (`aim` in player.js): a key without
+    /// a place on the glass is not held, and a round stick leans with its directions and holds them where it leans.
+    fn thumbs(&self, input: &mut Input, keys: BTreeSet<String>, stick: Option<(f32, f32)>) -> BTreeSet<String> {
+        let mut now: BTreeSet<String> = keys.iter().filter_map(|k| Some(self.phone["thumbs"][k].as_str()?.to_string())).collect();
+        if self.phone["round"] == true {
+            let on = |d: &str| now.contains(d) as i32 as f32;
+            let (x, y) = stick.unwrap_or((on("touch:right") - on("touch:left"), on("touch:down") - on("touch:up")));
+            // (it leans no further than its rim, and is read there: so the page has it)
+            let far = x.hypot(y).max(1.0);
+            let (x, y) = (x / far, y / far);
+            for (way, name) in [(-x, "touch:left"), (x, "touch:right"), (-y, "touch:up"), (y, "touch:down")] {
+                if way > 0.38 {
+                    now.insert(name.into());
+                }
+            }
+            input.stick(x, y);
+        }
+        now
     }
 }
 
 /// Plays what is asked for from the game's beginning on, and gives the picture of where that comes to. A step it does not
 /// come to, or not to the end of, is one of those left over (`undone`).
-pub fn played(game: MemSource, ask: &Json, engine: &str) -> Outcome {
+pub fn played(mut game: MemSource, ask: &Json, engine: &str) -> Outcome {
     let begun = Instant::now();
-    let (mut log, mut steps, mut undone) = (Vec::new(), 0, 0);
+    let (mut log, mut steps, mut undone, mut small) = (Vec::new(), 0, 0, None);
     let (mut did, mut eyes) = (Vec::new(), Json::Null);
     let (mut picture, mut quit) = (Vec::new(), false);
     if let Some(day) = ask["day"].as_str() {
         pxs_runtime::day::pretend(day);
     }
+    if let Some(head) = ask["phone"]["head"].as_str() {
+        begins_with(&mut game, head);
+    }
+    let (scripts, own_library, mut said) = (scripts(&game), game.0.contains_key(OWN_LIBRARY), Json::Null);
     let error = match Runtime::load_seeded(Rc::new(game), Some(ask["seed"].as_i64().unwrap_or(1))) {
         Err(e) => Some(e),
         Ok(mut rt) => {
+            let mut words = words::Words::of(&rt, &scripts, own_library);
             if let Some(save) = ask["save"].as_str() {
                 rt.load_save(save);
             }
             let (mut input, mut held) = (Input::default(), Held::default());
             held.pads = ask["pads"].as_u64().unwrap_or(0).min(4) as usize;
+            held.phone = ask["phone"].clone();
+            input.touch(held.phone["pad"] == true);
             let (w, h, _) = rt.size();
             let on = |rt: &Runtime, steps: u32| rt.error.is_none() && !rt.quit() && steps < PLAYED && begun.elapsed() < PLAYED_IN;
             // (its init and first picture are there before the first key, as they are for whoever plays)
             rt.frame(0.0, &mut input);
             let mut step = |rt: &mut Runtime, input: &mut Input, steps: &mut u32| {
                 if *steps < DRAWN || *steps % DRAWN == 0 {
-                    rt.frame(STEP, input);
+                    drawn(rt, input, &mut words, *steps);
                 } else {
                     rt.ahead(input);
                 }
                 rt.take_sounds();
-                log.extend(rt.take_log());
+                hears(rt.take_log(), &mut log, &mut small);
                 log.drain(..log.len().saturating_sub(LOG_MOST));
                 *steps += 1;
             };
@@ -255,8 +351,9 @@ pub fn played(game: MemSource, ask: &Json, engine: &str) -> Outcome {
                 eyes = rt.agent(&serde_json::json!({ "see": true }));
             }
             rt.redraw();
-            log.extend(rt.take_log());
+            hears(rt.take_log(), &mut log, &mut small);
             quit = rt.quit();
+            said = words.map_or(Json::Null, |w| w.says());
             if rt.error.is_none() {
                 let mut f = Frame::new(w, h);
                 rt.render(&mut f);
@@ -268,6 +365,7 @@ pub fn played(game: MemSource, ask: &Json, engine: &str) -> Outcome {
     let answer = serde_json::json!({
         "engine": engine,
         "played": true,
+        "phone": ask["phone"].is_object(),
         "runs": error.is_none(),
         "error": error.unwrap_or_default(),
         "seconds": (steps as f64 / 6.0).round() / 10.0,
@@ -276,8 +374,30 @@ pub fn played(game: MemSource, ask: &Json, engine: &str) -> Outcome {
         "did": did,
         "eyes": eyes,
         "log": last(&log),
+        "small": small,
+        "words": said,
     });
     Outcome { answer, picture }
+}
+
+/// Puts words of the site's before the first of the game's first script, on the same line, so that every line keeps its
+/// number (`seeded` of the page).
+fn begins_with(game: &mut MemSource, head: &str) {
+    let entry = game.0.get("game.json").and_then(|d| serde_json::from_slice::<Json>(d).ok()).and_then(|d| Some(d["entry"].as_str()?.to_string()));
+    if let Some(main) = game.0.get_mut(&format!("scripts/{}", entry.as_deref().unwrap_or("main.lua"))) {
+        main.splice(0..0, head.bytes());
+    }
+}
+
+/// What a game printed, but for the lines of those words: they begin with a sign no game prints, and say how small a text
+/// it drew.
+fn hears(lines: Vec<String>, log: &mut Vec<String>, small: &mut Option<u32>) {
+    for l in lines {
+        match l.strip_prefix('\u{1}') {
+            Some(n) => *small = n.trim().parse().ok().or(*small),
+            None => log.push(l),
+        }
+    }
 }
 
 /// The last lines, none of them endless.
@@ -429,5 +549,32 @@ mod tests {
         assert!(a["runs"] == false && a["error"].as_str().unwrap().starts_with("scripts/main.lua:1: ") && a["undone"] == 2 && png.is_empty(), "{a}");
         let (a, _) = play(main, serde_json::json!({ "steps": [{ "steps": 3000 }, { "steps": 3000 }] }));
         assert!(a["seconds"] == 60.0 && a["undone"] == 1, "{a}");
+    }
+
+    // On a phone the game hears of its glass: a key stands for the place a thumb has for it, one without a place is not
+    // held, a tap is a finger too, and words of the site's before the game's own say how small it writes.
+    #[test]
+    fn a_phone_has_thumbs() {
+        let play = |round: bool, steps: Json| {
+            let main = "local held, taps, far = 0, 0, 0
+             game.agent { see = function() local x, y = input.stick() return { a = input.name('action'), held = held, taps = taps, far = far } end,
+               moves = { leap = function(how, t) if t < 0.1 then return 'space', 'q' end end } }
+             function update()
+               if input.down('touch:a') then held = held + 1 end
+               if input.down('key:q') then held = held + 1000 end
+               if #input.touches() == 1 and input.pressed('mouse:left') then taps = taps + 1 end
+               if input.down('right') then local x = input.stick() far = x end
+             end
+             function draw() gfx.text(1, 1, 'Go') end";
+            let ask = serde_json::json!({ "phone": { "pad": true, "round": round, "head": "print('\\0015') ", "thumbs": { "space": "touch:a", "touch:right": "touch:right", "mouse:left": "mouse:left" } }, "steps": steps });
+            played(game(main), &ask, "e1").answer
+        };
+        let a = play(false, serde_json::json!([{ "move": "leap", "steps": 60 }, { "keys": ["mouse:left"], "mouse": [9, 9], "steps": 3 }, { "steps": 3 }]));
+        assert_eq!(a["eyes"]["sees"], serde_json::json!({ "a": "A", "held": 6, "taps": 1, "far": 0 }), "{a}");
+        assert!(a["small"] == 5 && a["log"] == serde_json::json!([]), "{a}");
+        let a = play(true, serde_json::json!([{ "stick": [1, 0.5, 0], "steps": 3 }]));
+        assert_eq!(a["eyes"]["sees"]["far"], 0.5, "{a}");
+        let a = play(true, serde_json::json!([{ "keys": ["touch:right"], "steps": 3 }]));
+        assert_eq!(a["eyes"]["sees"]["far"], 1, "{a}");
     }
 }

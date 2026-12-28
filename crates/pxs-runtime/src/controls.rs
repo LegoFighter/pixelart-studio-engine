@@ -53,8 +53,8 @@ const fn w(title: &'static str, ways: [&'static str; 4], [action, back, start]: 
     Words { title, ways, action, back, start, key, button, space, press, reset, done }
 }
 
-/// (The fonts have the Latin letters only; every other language reads English here.)
-static WORDS: [(&str, Words); 9] = [
+/// (Every other language reads English here.)
+static WORDS: [(&str, Words); 11] = [
     ("en", w("Controls", ["Left", "Right", "Up", "Down"], ["Action", "Back", "Start"], ["Key", "Button", "Space"], ["Press a new one", "As it was", "Done"])),
     ("de", w("Steuerung", ["Links", "Rechts", "Hoch", "Runter"], ["Aktion", "Zurück", "Start"], ["Taste", "Knopf", "Leertaste"], ["Neue drücken", "Wie zuvor", "Fertig"])),
     ("fr", w("Commandes", ["Gauche", "Droite", "Haut", "Bas"], ["Action", "Retour", "Start"], ["Touche", "Bouton", "Espace"], ["Appuyez", "Par défaut", "Terminé"])),
@@ -64,6 +64,8 @@ static WORDS: [(&str, Words); 9] = [
     ("nl", w("Besturing", ["Links", "Rechts", "Omhoog", "Omlaag"], ["Actie", "Terug", "Start"], ["Toets", "Knop", "Spatie"], ["Druk op een", "Zoals eerst", "Klaar"])),
     ("pl", w("Sterowanie", ["Lewo", "Prawo", "Góra", "Dół"], ["Akcja", "Wstecz", "Start"], ["Klawisz", "Przycisk", "Spacja"], ["Naciśnij", "Domyślne", "Gotowe"])),
     ("sv", w("Kontroller", ["Vänster", "Höger", "Upp", "Ner"], ["Handling", "Tillbaka", "Start"], ["Tangent", "Knapp", "Mellanslag"], ["Tryck en ny", "Som förut", "Klar"])),
+    ("ru", w("Управление", ["Влево", "Вправо", "Вверх", "Вниз"], ["Действие", "Назад", "Старт"], ["Клавиша", "Кнопка", "Пробел"], ["Нажмите новую", "Как было", "Готово"])),
+    ("uk", w("Керування", ["Ліворуч", "Праворуч", "Вгору", "Вниз"], ["Дія", "Назад", "Старт"], ["Клавіша", "Кнопка", "Пробіл"], ["Натисніть нову", "Як було", "Готово"])),
 ];
 
 fn words() -> &'static Words {

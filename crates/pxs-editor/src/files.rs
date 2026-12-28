@@ -643,6 +643,7 @@ mod tests {
     }
 
     /// Pictures of the page with a real game: PXS_GAME=<its folder> PXS_PICTURES=<dir> cargo test -p pxs-editor the_page_with_a_real_game -- --ignored
+    /// (PXS_NAME: what the game is called, PXS_PICTURES_SIZE=<w>x<h>, PXS_PICTURES_SCALE: pixels to a point)
     #[test]
     #[ignore]
     fn the_page_with_a_real_game() {
@@ -667,6 +668,9 @@ mod tests {
         }
         if let Some((w, t)) = std::env::var("PXS_PICTURES_SIZE").ok().and_then(|s| Some((s.split_once('x')?.0.parse().ok()?, s.split_once('x')?.1.parse().ok()?))) {
             h.set_size(egui::vec2(w, t));
+        }
+        if let (Ok(name), Some(p)) = (std::env::var("PXS_NAME"), h.state_mut().project.as_mut()) {
+            p.name = name;
         }
         let open = std::env::var("PXS_SCRIPT").unwrap_or("scripts/main.lua".into());
         h.state_mut().open_script(open);

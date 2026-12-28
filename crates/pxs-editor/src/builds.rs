@@ -251,7 +251,7 @@ pub(crate) mod tests {
     pub(crate) fn signed_in(f: &Fake, open: Option<&str>) -> Harness {
         TEST_DIR.set(Some(f.dir.clone()));
         let open = open.map(|id| crate::link::Wanted::Project(id.into()));
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1360.0, 860.0)).with_accessibility_check(false).renderer(crate::raster::seen::Seen).build_eframe(|cc| Editor::new(cc, open, None));
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1360.0, 860.0)).with_pixels_per_point(crate::tour::scale()).with_accessibility_check(false).renderer(crate::raster::seen::Seen).build_eframe(|cc| Editor::new(cc, open, None));
         let e = h.state_mut();
         e.client = Client::new(&f.at, Some("pxs_test".into()));
         // (keys are kept in a file of the test's own, and none of this machine's person is used)

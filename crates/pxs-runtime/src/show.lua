@@ -20,6 +20,8 @@ local TEXTS = {
   nl = { "draaien", "volgende animatie", "volgende pagina", "Nog geen sprites" },
   pl = { "obróć", "następna animacja", "następna strona", "Brak sprite'ów" },
   sv = { "vrid", "nästa animation", "nästa sida", "Inga sprites än" },
+  ru = { "повернуть", "следующая анимация", "следующая страница", "Спрайтов пока нет" },
+  uk = { "повернути", "наступна анімація", "наступна сторінка", "Спрайтів ще немає" },
 }
 
 local own = init -- (sprites.lua may make them in an init of its own)

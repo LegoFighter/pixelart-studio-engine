@@ -5,8 +5,9 @@
 //!
 //! pixel-core's games speak English; the makers here do not all. So the letters of the other languages that write in
 //! Latin letters are here too (`MARKS`, `MORE`): in the 5 × 7 font with their marks, in the tiny one Ä, Ö and Ü with
-//! theirs and the others without. Every glyph stays in its cell, so a text is as wide and as high as before. A
-//! character neither font knows is drawn as its space.
+//! theirs and the others without. And those of Russian and Ukrainian (`CYRILLIC`), where a Latin letter has the same
+//! shape that one (`ALIKE`). Every glyph stays in its cell, so a text is as wide and as high as before. A
+//! character neither font knows is drawn as its space (`shows` says which).
 
 use crate::letters::{self, Letter};
 use std::collections::HashMap;
@@ -240,6 +241,47 @@ const TINY_MARKED: &[(char, &str)] = &[
     ('…', "000000000000101"), ('°', "010101010000000"), (';', "000010000010100"), ('|', "010010010010010"),
 ];
 
+// The letters of Russian and Ukrainian that look like none of the Latin ones.
+const CYRILLIC: &[(char, [&str; 7])] = &[
+    ('Б', ["#####", "#....", "#....", "####.", "#...#", "#...#", "####."]),
+    ('Г', ["#####", "#....", "#....", "#....", "#....", "#....", "#...."]),
+    ('Ґ', ["....#", "#####", "#....", "#....", "#....", "#....", "#...."]),
+    ('Д', [".###.", ".#.#.", ".#.#.", ".#.#.", ".#.#.", "#####", "#...#"]),
+    ('Є', ["..###", ".#...", "#....", "####.", "#....", ".#...", "..###"]),
+    ('Ж', ["#.#.#", "#.#.#", ".###.", "..#..", ".###.", "#.#.#", "#.#.#"]),
+    ('З', [".###.", "#...#", "....#", "..##.", "....#", "#...#", ".###."]),
+    ('И', ["#...#", "#...#", "#..##", "#.#.#", "##..#", "#...#", "#...#"]),
+    ('Й', [".#.#.", "..#..", "#...#", "#..##", "#.#.#", "##..#", "#...#"]),
+    ('Л', [".####", ".#..#", ".#..#", ".#..#", ".#..#", ".#..#", "#...#"]),
+    ('П', ["#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#"]),
+    ('У', ["#...#", "#...#", ".#.#.", "..#..", "..#..", ".#...", "#...."]),
+    ('Ф', ["..#..", ".###.", "#.#.#", "#.#.#", "#.#.#", ".###.", "..#.."]),
+    ('Ц', ["#..#.", "#..#.", "#..#.", "#..#.", "#..#.", "#####", "....#"]),
+    ('Ч', ["#...#", "#...#", "#...#", ".####", "....#", "....#", "....#"]),
+    ('Ш', ["#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####"]),
+    ('Щ', ["#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####", "....#"]),
+    ('Ъ', ["##...", ".#...", ".#...", ".###.", ".#..#", ".#..#", ".###."]),
+    ('Ы', ["#...#", "#...#", "#...#", "##..#", "#.#.#", "#.#.#", "##..#"]),
+    ('Ь', ["#....", "#....", "#....", "####.", "#...#", "#...#", "####."]),
+    ('Э', ["###..", "...#.", "....#", ".####", "....#", "...#.", "###.."]),
+    ('Ю', ["#..#.", "#.#.#", "#.#.#", "###.#", "#.#.#", "#.#.#", "#..#."]),
+    ('Я', [".####", "#...#", "#...#", ".####", "..#.#", ".#..#", "#...#"]),
+];
+
+// The same in 3 × 5. (Х stands here too, since pixel-core's X is a multiplication cross.)
+const TINY_CYRILLIC: &[(char, &str)] = &[
+    ('Б', "111100110101110"), ('Г', "111100100100100"), ('Ґ', "001111100100100"), ('Д', "011011011111101"),
+    ('Ё', "101000111110111"), ('Є', "011100110100011"), ('Ж', "101010111010101"), ('З', "110001010001110"),
+    ('И', "101101111111101"), ('Й', "010000101111101"), ('Ї', "101000010010010"), ('Л', "011101101101101"),
+    ('П', "111101101101101"), ('У', "101101011001110"), ('Ф', "010111101111010"), ('Х', "101101010101101"),
+    ('Ц', "101101101111001"), ('Ч', "101101011001001"), ('Ш', "101101111111111"), ('Щ', "101101111111011"),
+    ('Ъ', "110010011011011"), ('Ы', "101101111101111"), ('Ь', "100100110101110"), ('Э', "110001111001110"),
+    ('Ю', "100101111101100"), ('Я', "011101011101101"),
+];
+
+/// Cyrillic letters that are drawn as Latin ones, and those in the same order.
+pub(crate) const ALIKE: (&str, &str) = ("АВЕЁІЇКМНОРСТХ", "ABEËIÏKMHOPCTX");
+
 /// What a character is drawn as where a font has no glyph of its own for it: a letter without its mark, a typeset
 /// quotation mark or dash as the plain one.
 fn bare(c: char) -> Option<char> {
@@ -248,7 +290,7 @@ fn bare(c: char) -> Option<char> {
     }
     Some(match c {
         '“' | '”' | '„' | '‟' => '"',
-        '‘' | '’' | '‛' | '`' | '´' => '\'',
+        '‘' | '’' | '‛' | '`' | '´' | 'ʼ' => '\'',
         '‚' => ',',
         '–' | '—' | '‑' | '−' => '-',
         '×' => 'X',
@@ -262,6 +304,7 @@ fn bare(c: char) -> Option<char> {
         'Œ' => 'O',
         'Þ' => 'P',
         '\u{a0}' | '\u{202f}' => ' ',
+        '№' => '#',
         'Ł' | 'Ļ' | 'Ŀ' => 'L',
         'Đ' | 'Ð' => 'D',
         'Ø' | 'Ơ' => 'O',
@@ -303,12 +346,22 @@ fn glyphs() -> &'static Glyphs {
             }
         }
         let mut tiny = HashMap::new();
-        for (c, bits) in TINY_MARKED.iter().chain(TINY_MORE).chain(FONT3X5) {
+        for (c, rows) in CYRILLIC {
+            big.insert(*c, rows.map(bits));
+        }
+        for (c, bits) in TINY_CYRILLIC.iter().chain(TINY_MARKED).chain(TINY_MORE).chain(FONT3X5) {
             let mut g = [0u8; 7];
             for (i, b) in bits.bytes().enumerate() {
                 g[i / 3] |= ((b == b'1') as u8) << (2 - i % 3);
             }
             tiny.insert(*c, g);
+        }
+        for (c, latin) in ALIKE.0.chars().zip(ALIKE.1.chars()) {
+            for all in [&mut big, &mut tiny] {
+                if let (false, Some(&g)) = (all.contains_key(&c), all.get(&latin)) {
+                    all.insert(c, g);
+                }
+            }
         }
         Glyphs { big, tiny }
     })
@@ -374,6 +427,18 @@ pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) ->
         done(&line)?;
     }
     Ok(())
+}
+
+/// Whether a text in this font shows this character: with its own glyph, or with the plain letter or sign it stands on
+/// where the font has no room for its mark. What it does not show is a gap in the text, as wide as a space (another alphabet, an
+/// emoji); a space and the ends of lines are none.
+pub fn shows(font: Font, c: char) -> bool {
+    c.is_whitespace()
+        || letters_of(font, c.encode_utf8(&mut [0; 4])).all(|c| {
+            let mut some = false;
+            glyph_dots(font, c, |_, _| some = true);
+            some
+        })
 }
 
 /// Whether pixel-core's own font has a character: the others are ours, and it left them empty.
@@ -452,7 +517,7 @@ mod tests {
         for c in MARKS.iter().flat_map(|m| m.0.chars()) {
             assert!(!FONT5X7.iter().any(|(p, _)| *p == c), "{c}");
         }
-        for (c, _) in TINY_MARKED {
+        for (c, _) in TINY_MARKED.iter().chain(TINY_CYRILLIC) {
             assert!(!FONT3X5.iter().chain(TINY_MORE).any(|(p, _)| p == c), "{c}");
         }
     }
@@ -493,6 +558,48 @@ mod tests {
         assert_eq!(book('ŀ'), book('l'));
         assert_eq!(book('−'), book('-'));
         assert_eq!(book('漢'), &letters::SPACE);
+    }
+
+    /// Russian and Ukrainian: every font has every letter of both, and within an alphabet no two look alike.
+    #[test]
+    fn russian_and_ukrainian_can_be_read() {
+        for alphabet in ["АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ"] {
+            for font in [Font::Big, Font::Tiny, Font::Book] {
+                let small = alphabet.to_lowercase();
+                for letters in if font == Font::Book { vec![alphabet, &small] } else { vec![alphabet] } {
+                    let mut seen: HashMap<Vec<(i32, i32)>, char> = HashMap::new();
+                    for c in letters.chars() {
+                        assert!(shows(font, c), "{c} is a gap in {font:?}");
+                        let mut dots = vec![];
+                        glyph_dots(font, c, |x, y| dots.push((x, y)));
+                        if let Some(twin) = seen.insert(dots, c) {
+                            panic!("{twin} and {c} look the same in {font:?}");
+                        }
+                    }
+                }
+            }
+        }
+        // the small letters are the capitals in the two fonts that have no others, and what looks like a Latin letter is that one
+        assert_eq!(picture(Font::Big, 'щ'), ["#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####", "....#"]);
+        assert_eq!(picture(Font::Big, 'р'), picture(Font::Big, 'P'));
+        assert_eq!(picture(Font::Big, 'ї'), picture(Font::Big, 'ï'));
+        assert_eq!(picture(Font::Tiny, 'х'), ["#.#", "#.#", ".#.", "#.#", "#.#"], "a letter, not the cross");
+        assert_eq!((book('с'), book('Ё')), (book('c'), book('Ë')));
+        assert_ne!(book('к'), book('k'));
+    }
+
+    #[test]
+    fn a_font_says_what_it_shows() {
+        for font in [Font::Big, Font::Tiny, Font::Book] {
+            for c in "aZ9?ßéŁ’№“ \n\u{a0}ґЇʼ".chars() {
+                assert!(shows(font, c), "{c:?} in {font:?}");
+            }
+            for c in "漢あ한عनΩ🙂\u{301}".chars() {
+                assert!(!shows(font, c), "{c:?} in {font:?}");
+            }
+        }
+        // (three columns are too few for it)
+        assert!(shows(Font::Big, '@') && !shows(Font::Tiny, '@'));
     }
 
     #[test]

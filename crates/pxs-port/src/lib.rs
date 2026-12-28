@@ -336,7 +336,8 @@ pub fn run(script: &Script, how: &How) -> Result<Run, String> {
                 let mut it = k.split(' ').filter_map(|n| n.parse().ok());
                 shake = (it.next().unwrap_or(0), it.next().unwrap_or(0));
             } else if let Some(name) = line.strip_prefix("~sfx ") {
-                asked.push((name.to_string(), pxs_runtime::built_in_sounds().iter().find(|(n, _)| n == name).map(|(_, c)| c.voices.len()).unwrap_or(0)));
+                let (name, voices) = name.rsplit_once(' ').unwrap_or((name, "0"));
+                asked.push((name.to_string(), voices.parse().unwrap_or(0)));
             } else if let Some(n) = line.strip_prefix("~synth ") {
                 asked.push(("cue".to_string(), n.parse().unwrap_or(0)));
             } else {

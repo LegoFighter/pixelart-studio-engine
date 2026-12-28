@@ -4,8 +4,8 @@
 //!
 //! Each file is the cue as every player plays it (the same samples), named `<nn>-<name>.wav` in the order of
 //! `sounds.lua`; `index.txt` lists them with their length, their loudest sample and their voices. With a pitch other
-//! than 1 the files carry it in their names. The files are as quiet as the effects are in our games (a voice is 0.03
-//! to 0.09 of full scale): turn the volume up to listen.
+//! than 1 the files carry it in their names. The files are as quiet as the effects are in a game (a tone is at most
+//! 0.06 of full scale): turn the volume up to listen.
 
 use pxs_runtime::synth::{wav, RATE};
 use std::fmt::Write as _;
@@ -25,7 +25,7 @@ fn main() {
     let pitch: f64 = args.next().and_then(|p| p.parse().ok()).unwrap_or(1.0);
     std::fs::create_dir_all(&dir).expect("the folder");
     let mut index = format!(
-        "The sixteen built-in effects of the pixelart.studio Engine (sound.sfx), pitch {pitch}: {RATE} Hz, mono, 16 bit.\nAs quiet as they are in our games (a voice is 0.03 to 0.09 of full scale): turn the volume up to listen.\n\n"
+        "The sixteen built-in effects of the pixelart.studio Engine (sound.sfx), pitch {pitch}: {RATE} Hz, mono, 16 bit.\nAs quiet as they are in a game (a tone is at most 0.06 of full scale): turn the volume up to listen.\n\n"
     );
     for (i, (name, cue)) in pxs_runtime::built_in_sounds().iter().enumerate() {
         let samples = cue.render(pitch);

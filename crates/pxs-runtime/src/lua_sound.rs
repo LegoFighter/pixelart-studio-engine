@@ -1,5 +1,6 @@
 //! The game's synthesizer in Lua: `sound.synth` plays a cue described in code, `sound.define` keeps one under a
-//! name, `sound.sfx` plays a named one (the sixteen effects of our own pixel games are built in, `sounds.lua`),
+//! name, `sound.sfx` plays a named one (sixteen effects are built in, `sounds.lua`; a game on pixelcore's shell has
+//! those of our small pixel games in their place),
 //! `sound.hold` holds a sound that the game moves while it sounds (`hold.rs`), and
 //! `sound.volume` and `sound.mute` set how loud all the game's sound is, kept with its save. The cue is rendered here
 //! (`synth.rs`: the same samples on every machine) and queued as a `SoundEvent::Cue`; the host only plays samples.
@@ -463,8 +464,8 @@ pub(crate) fn after_clear(st: &mut State) {
     }
 }
 
-/// The sixteen effects of our own pixel games by name, in the order `sounds.lua` defines them. They are read from
-/// that Lua once, by the same reader that reads a game's cues.
+/// The sixteen built-in effects by name, in the order `sounds.lua` defines them. They are read from that Lua once, by
+/// the same reader that reads a game's cues.
 pub fn built_in() -> &'static [(String, Cue)] {
     static ALL: OnceLock<Vec<(String, Cue)>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -487,6 +488,19 @@ pub fn built_in() -> &'static [(String, Cue)] {
         lua.load(BUILT_IN).set_name("=sounds.lua").exec().expect("the built-in effects are sound");
         out.take()
     })
+}
+
+/// Puts the cues of `all`, a table of lists of voices by name, in the place of the built-in ones, but where the game has
+/// defined one of its own (`pixelcore.lua`: its shell brings the sixteen as the games written on it have them).
+pub(crate) fn in_place_of_built_in(lua: &Lua, all: Table) -> mlua::Result<()> {
+    let st = state(lua);
+    for (name, built) in built_in() {
+        let (cue, _) = cue_of(&all.raw_get(name.as_str())?, "pixelcore")?;
+        if let Some(now) = st.borrow_mut().synth.named.get_mut(name).filter(|now| ***now == *built) {
+            *now = Rc::new(cue);
+        }
+    }
+    Ok(())
 }
 
 /// The source of the built-in effects: the Lua a game could have written itself.

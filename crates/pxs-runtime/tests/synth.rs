@@ -1,9 +1,10 @@
 //! The synthesizer, proven by measuring what it renders, since nobody listens in a test: each wave's pitch (by its
 //! zero crossings and by a small Fourier sum), its length, its loudest sample and the silence it ends in; the rise,
 //! the hold and the fall of the loudness; where a slide starts and ends; what the band-pass lets through and holds
-//! back; that a cue never clips; that the same cue is the same samples (golden hashes of the sixteen built-in
-//! effects, so a later change is noticed); the limits; and that a call in a fixed step is one cue. The sixteen
-//! effects are held against the numbers of the originals (pixel-core's `RetroAudio.play`).
+//! back; that a cue never clips; that the same cue is the same samples (golden hashes of the sixteen effects of our
+//! small pixel games, so a later change is noticed); the limits; and that a call in a fixed step is one cue. Those
+//! sixteen, which pixelcore brings, are held against the numbers of the originals (pixel-core's `RetroAudio.play`), and
+//! the sixteen built in against the rule that makes them soft.
 
 use pxs_runtime::synth::{wav, Biquad, Cue, Voice, Wave, FLAT, FLOOR, MAX_AT_ONCE, MAX_SECS, MAX_VOICES, RATE};
 use pxs_runtime::{built_in_sounds, DirSource, Input, MemSource, Runtime, SoundEvent};
@@ -308,9 +309,8 @@ fn a_cue_never_clips_and_keeps_its_shape() {
 
 // ---- the same cue, the same samples
 
-/// The sixteen built-in effects at pitch 1, in the order of `sounds.lua`: how many samples, and their hash. A change
-/// to the synthesizer or to an effect's numbers shows here; if it is meant, listen (the `sounds` example writes the
-/// files), then put the new numbers in.
+/// The sixteen effects of our small pixel games at pitch 1: how many samples, and their hash. They are what those games
+/// have always played, so nothing here changes: neither the synthesizer nor the numbers in `pixelcore.lua`.
 const GOLDEN: [(&str, usize, u64); 16] = [
     ("jump", 5733, 0x6786954e41be0844),
     ("land", 2646, 0x44f3428c0f5a0cc9),
@@ -330,23 +330,83 @@ const GOLDEN: [(&str, usize, u64); 16] = [
     ("lose", 20507, 0x918f89705e848339),
 ];
 
+/// A game on pixelcore's shell: `audio:play` gives it the sixteen those games have, sample for sample, whatever the
+/// Engine itself plays by these names. A name the game defines is the game's, whether it said so before the shell or after.
 #[test]
-fn the_sixteen_effects_are_the_same_samples_as_ever() {
-    let all = built_in_sounds();
-    assert_eq!(all.len(), 16);
+fn a_game_on_pixelcore_has_the_sixteen_of_our_small_games() {
+    let names: Vec<String> = GOLDEN.iter().map(|(n, ..)| format!("{n:?}")).collect();
+    let mut rt = game(&format!(
+        r#"
+        local pc, names, n = require("pixelcore"), {{ {} }}, 0
+        function init()
+          pc.shell({{ slug = "t", title = "T", controls = {{}}, width = 64, height = 32, onDraw = function() end, onStep = function(dt, keys, audio)
+            n = n + 1
+            if names[n] then audio:play(names[n]) end
+            if n == 17 then for _, pitch in ipairs({{ 0.4, 1.05, 2.4 }}) do audio:play("jump", pitch) end end
+          end }})
+        end
+        "#,
+        names.join(", ")
+    ));
+    let mut step = || {
+        rt.step(1.0 / 60.0, &Input::default());
+        assert_eq!(rt.error, None);
+        cues(&rt)
+    };
     let mut now = String::new();
-    let mut same = true;
-    for ((name, cue), (golden, len, want)) in all.iter().zip(GOLDEN) {
-        let s = cue.render(1.0);
-        assert_eq!(s, cue.render(1.0), "{name}: rendered twice, two results");
-        now.push_str(&format!("    (\"{name}\", {}, 0x{:016x}),\n", s.len(), hash(&s)));
-        same &= name == golden && s.len() == len && hash(&s) == want;
+    for ((name, len, want), (_, calls)) in GOLDEN.iter().zip(ORIGINALS) {
+        let heard = step();
+        assert_eq!((heard.len(), heard[0].0.as_str(), heard[0].2), (1, *name, 1.0));
+        assert_eq!(heard[0].1, Cue { voices: calls.iter().map(|c| as_voice(*c)).collect() }.render(1.0), "{name}: not the numbers of the original");
+        if (heard[0].1.len(), hash(&heard[0].1)) != (*len, *want) {
+            now.push_str(&format!("    (\"{name}\", {}, 0x{:016x}),\n", heard[0].1.len(), hash(&heard[0].1)));
+        }
     }
-    assert!(same, "the built-in effects changed; they are now:\n{now}");
+    assert!(now.is_empty(), "the effects of our small games changed:\n{now}");
     // at other pitches too (the lowest, a usual one, the highest)
-    let jump = &all[0].1;
-    let at_pitch: Vec<u64> = [0.4, 1.05, 2.4].iter().map(|p| hash(&jump.render(*p))).collect();
+    let at_pitch: Vec<u64> = step().iter().map(|c| hash(&c.1)).collect();
     assert_eq!(at_pitch, [0x9421f07217c92130, 0x8869a9a4c45593fe, 0xa7840c111f673ebc], "jump at 0.4, 1.05 and 2.4: {at_pitch:#018x?}");
+
+    let mut rt = game(
+        r#"
+        local own = { wave = "sine", freq = 441, dur = 0.1 }
+        sound.define("hit", own)
+        local pc = require("pixelcore")
+        function init()
+          pc.shell({ slug = "t", title = "T", controls = {}, width = 64, height = 32, onDraw = function() end, onStep = function(dt, keys, audio)
+            audio:play("hit") audio:play("land") audio:play("click")
+          end })
+          sound.define("land", own)
+          sound.define("jump", pc.SOUNDS.jump)
+        end
+        "#,
+    );
+    rt.step(1.0 / 60.0, &Input::default());
+    assert_eq!(rt.error, None);
+    let own = Cue { voices: vec![Voice::tone(441.0, 0.1, Wave::Sine, 0.09, None, 0.0).unwrap()] }.render(1.0);
+    let heard = cues(&rt);
+    assert!(heard[0].1 == own && heard[1].1 == own, "what the game defined itself stays its own");
+    assert_eq!(hash(&heard[2].1), GOLDEN[8].2);
+}
+
+/// Whoever wants one of them in a game of another kind takes it out of the library, as docs/lua.md says; to look at the
+/// list changes nothing.
+#[test]
+fn a_game_takes_an_old_effect_out_of_pixelcore() {
+    let mut rt = game(
+        r#"
+        local old = require("pixelcore").SOUNDS
+        function init()
+          sound.define("jump", old.jump)
+          sound.sfx("jump") sound.sfx("hit")
+        end
+        "#,
+    );
+    rt.step(1.0 / 60.0, &Input::default());
+    assert_eq!(rt.error, None);
+    let heard = cues(&rt);
+    assert_eq!(hash(&heard[0].1), GOLDEN[0].2);
+    assert_eq!(heard[1].1, built_in_sounds()[3].1.render(1.0), "the others are the Engine's");
 }
 
 #[test]
@@ -381,9 +441,9 @@ fn a_wav_file_is_sixteen_bits_mono() {
     assert_eq!(data, [0, 32767, -32767, 16384, 32767]);
 }
 
-// ---- the sixteen effects against their originals
+// ---- the sixteen effects of our small pixel games, and their originals
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Call {
     /// `tone(freq, dur, wave, gain, slideTo, delay)`
     Tone(f64, f64, Wave, f64, Option<f64>, f64),
@@ -394,7 +454,9 @@ use Call::{Noise, Tone};
 use Wave::{Sawtooth, Sine, Square, Triangle};
 
 /// pixel-core's `RetroAudio.play(kind)`, call for call as `packages/pixel-core/src/audio.ts` has them at pitch 1
-/// (copied by hand; `the_effects_against_pixel_cores_source` reads them from the file itself).
+/// (copied by hand; `the_effects_against_pixel_cores_source` reads them from the file itself). `Voice::tone` and
+/// `Voice::noise` give each the shape it has there: up for 12 ms or a quarter (noise: at once), then down to the end, a band of
+/// Q 1.2 round a noise burst and no filter on a tone.
 const ORIGINALS: [(&str, &[Call]); 16] = [
     ("jump", &[Tone(240.0, 0.13, Square, 0.05, Some(560.0), 0.0)]),
     ("land", &[Noise(0.05, 0.05, 420.0, 0.0), Tone(110.0, 0.06, Triangle, 0.07, Some(65.0), 0.0)]),
@@ -444,28 +506,11 @@ fn as_voice(c: Call) -> Voice {
     }
 }
 
-#[test]
-fn the_sixteen_effects_have_the_numbers_of_the_originals() {
-    let all = built_in_sounds();
-    assert_eq!(all.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ORIGINALS.iter().map(|(n, _)| *n).collect::<Vec<_>>());
-    for ((name, cue), (_, calls)) in all.iter().zip(ORIGINALS) {
-        let want: Vec<Voice> = calls.iter().map(|c| as_voice(*c)).collect();
-        assert_eq!(cue.voices, want, "{name}");
-        // and each voice has the shape RetroAudio gives it: up for 12 ms or a quarter (noise: at once), then down to
-        // the end, a band of Q 1.2 round a noise burst and no filter on a tone
-        for v in &cue.voices {
-            let rise = if v.wave == Wave::Noise { 0.0 } else { (v.dur * 0.25).min(0.012) };
-            assert_eq!((v.attack, v.decay), (rise, v.dur - rise), "{name}");
-            assert_eq!(v.filter.map(|(_, q)| q), (v.wave == Wave::Noise).then_some(1.2), "{name}");
-        }
-    }
-}
-
-/// The same against the file itself, where it is at hand:
+/// `ORIGINALS` against the file itself, where it is at hand:
 ///
-///   PIXEL_CORE_AUDIO=<…>/packages/pixel-core/src/audio.ts cargo test -p pxs-runtime --test synth -- --ignored --nocapture
+///   PIXEL_CORE_AUDIO=<…>/packages/pixel-core/src/audio.ts cargo test -p pxs-runtime --test synth -- --ignored
 ///
-/// It reads the calls of `play(kind)` out of the TypeScript (pitch 1) and prints each beside the engine's voice.
+/// It reads the calls of `play(kind)` out of the TypeScript (pitch 1).
 #[test]
 #[ignore = "needs pixel-core's audio.ts: PIXEL_CORE_AUDIO=<path>"]
 fn the_effects_against_pixel_cores_source() {
@@ -514,25 +559,54 @@ fn the_effects_against_pixel_cores_source() {
         }
         read.push((name, calls));
     }
-    let all = built_in_sounds();
     assert_eq!(read.len(), 16, "sixteen effects in {path}");
-    println!("| effect | the original (audio.ts) | the Engine (sounds.lua) |\n|---|---|---|");
-    for ((name, calls), (mine, cue)) in read.iter().zip(all) {
-        assert_eq!(name, mine);
-        assert_eq!(calls.len(), cue.voices.len(), "{name}");
-        for (c, v) in calls.iter().zip(&cue.voices) {
-            assert_eq!(&as_voice(*c), v, "{name}");
-            let original = match c {
-                Tone(freq, dur, wave, gain, slide, delay) => format!("tone({freq}, {dur}, \"{}\", {gain}, {}, {delay})", wave.name(), slide.map_or("-".to_string(), |s| s.to_string())),
-                Noise(dur, gain, band, delay) => format!("noise({dur}, {gain}, {band}, {delay})"),
-            };
-            let engine = match v.filter {
-                Some((band, q)) => format!("noise, band {band} Hz Q {q}, dur {}, vol {}, attack {}, decay {}, delay {}", v.dur, v.vol, v.attack, v.decay, v.delay),
-                None => format!("{} {} Hz{}, dur {}, vol {}, attack {}, decay {:.4}, delay {}", v.wave.name(), v.freq, v.to.map_or(String::new(), |t| format!(" to {t}")), v.dur, v.vol, v.attack, v.decay, v.delay),
-            };
-            println!("| {name} | {original} | {engine} |");
-        }
+    for ((name, calls), (mine, ours)) in read.iter().zip(ORIGINALS) {
+        assert_eq!((name.as_str(), calls.as_slice()), (mine, ours));
     }
+}
+
+// ---- the sixteen built in
+
+/// How much there is round 6 kHz, in dB beside the whole: a band-pass three times over lets nothing else through.
+fn hiss(s: &[f32]) -> f64 {
+    let mut high = [(); 3].map(|_| Biquad::bandpass(6000.0, 1.0));
+    let left: Vec<f32> = s.iter().map(|x| high.iter_mut().fold(*x as f64, |x, f| f.run(x)) as f32).collect();
+    db(rms(&left) / rms(s))
+}
+
+/// They are soft, all of them, as the sounds of our large games are (their own rule: no hiss, no click, no bare saw or
+/// square): the numbers say so, and what comes out is measured as well.
+#[test]
+fn the_built_in_effects_are_soft() {
+    let all = built_in_sounds();
+    let names: Vec<&str> = all.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, GOLDEN.map(|(n, ..)| n), "the same names as ever, in the same order");
+    let mut loud = vec![];
+    for (name, cue) in all {
+        assert!(cue.voices.len() <= 5, "{name}: {} voices, and only {MAX_AT_ONCE} sound at once", cue.voices.len());
+        for v in &cue.voices {
+            assert!(v.attack >= 0.005, "{name}: a voice begins within {} s, which clicks", v.attack);
+            match (v.wave, v.filter) {
+                (Wave::Noise, Some((band, q))) => assert!(band <= 1700.0 && q >= 1.3, "{name}: noise at {band} Hz, q {q}, hisses"),
+                (Wave::Sine | Wave::Triangle, None) => assert!(v.vol <= 0.06, "{name}: a tone as loud as {}", v.vol),
+                _ => panic!("{name}: a bare {}", v.wave.name()),
+            }
+        }
+        let s = cue.render(1.0);
+        assert_eq!(s, cue.render(1.0), "{name}: rendered twice, two results");
+        assert!(cue.secs() <= 0.9 && peak(&s) <= 0.1, "{name}: {} s, up to {}", cue.secs(), peak(&s));
+        // its first two milliseconds are not yet half as loud as it gets
+        assert!(peak(&s[..88]) < 0.5 * peak(&s), "{name} begins like a click: {} of {}", peak(&s[..88]), peak(&s));
+        // what lies high up is next to nothing beside the whole
+        // (of the ones before 2026-12-28 the hard ones came to -23 to -13 dB)
+        assert!(hiss(&s) < -23.5, "{name}: {} dB of hiss", hiss(&s));
+        loud.push((name == "step" || name == "click", db(s.windows(2205.min(s.len())).step_by(50).map(rms).fold(0.0, f64::max)), name));
+    }
+    // one family: what is heard all the time is the quietest, and of the others none stands out
+    let of = |small: bool| loud.iter().filter(move |l| l.0 == small).map(|l| l.1);
+    let (least, most) = (of(false).fold(0.0, f64::min), of(false).fold(-99.0, f64::max));
+    assert!(most - least < 6.0, "{} dB between the loudest and the quietest: {loud:?}", most - least);
+    assert!(of(true).all(|l| l < least), "a step or a click as loud as the rest: {loud:?}");
 }
 
 /// docs/lua.md lists the sixteen with their numbers: each row is what the effect is.
@@ -540,6 +614,7 @@ fn the_effects_against_pixel_cores_source() {
 fn the_reference_lists_the_sixteen_with_their_numbers() {
     let md = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/lua.md")).expect("docs/lua.md");
     let n = |x: f64| format!("{}", (x * 1000.0).round() / 1000.0);
+    let mut missing = vec![];
     for (name, cue) in built_in_sounds() {
         let voices: Vec<String> = cue
             .voices
@@ -553,8 +628,11 @@ fn the_reference_lists_the_sixteen_with_their_numbers() {
             })
             .collect();
         let row = format!("| `{name}` | {} |", voices.join("; "));
-        assert!(md.contains(&row), "docs/lua.md does not have the row\n{row}");
+        if !md.contains(&row) {
+            missing.push(row);
+        }
     }
+    assert!(missing.is_empty(), "docs/lua.md does not have the rows\n{}", missing.join("\n"));
 }
 
 // ---- in a game
@@ -803,7 +881,7 @@ fn what_a_script_overdoes_is_left_out_with_one_line_in_the_log() {
         function update(dt)
           frame = frame + 1
           if frame == 1 then for i = 1, 100 do sound.sfx("win") end end
-          if frame == 2 or frame == 20 or frame == 40 then sound.sfx("win") end
+          if frame == 2 or frame == 20 or frame == 60 then sound.sfx("win") end
         end
         "#,
     );
@@ -814,13 +892,13 @@ fn what_a_script_overdoes_is_left_out_with_one_line_in_the_log() {
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].starts_with("sound: more than 64 voices would sound at once; a cue is left out while they do"), "{log:?}");
     let mut heard = vec![];
-    for _ in 2..=40 {
+    for _ in 2..=60 {
         rt.step(1.0 / 60.0, &input);
         heard.push(cues(&rt).len());
     }
-    // ("win" lasts 0.435 s, 27 steps: at steps 2 and 20 the sixteen still sound, at step 40 they are over)
+    // ("win" lasts 0.77 s, 47 steps: at steps 2 and 20 the sixteen still sound, at step 60 they are over)
     assert_eq!(heard.iter().sum::<usize>(), 1, "{heard:?}");
-    assert_eq!(heard[38], 1);
+    assert_eq!(heard[58], 1);
     assert!(rt.take_log().is_empty(), "said once");
     assert_eq!(rt.error, None);
 

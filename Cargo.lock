@@ -3418,6 +3418,7 @@ name = "pxs-trial"
 version = "0.1.0-alpha"
 dependencies = [
  "libc",
+ "mlua",
  "pxs-runtime",
  "serde_json",
 ]

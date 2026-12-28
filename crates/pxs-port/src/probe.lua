@@ -37,10 +37,10 @@ local function note()
   print(string.format("~k %d %d", sx, sy))
 end
 
--- every cue the game plays, by what it is: a built-in effect by its name, a cue of its own by its voices
+-- every cue the game plays, by what it is and how many voices it has: one of pixelcore's sixteen by its name, or one of its own
 local sfx, synth = sound.sfx, sound.synth
 sound.sfx = function(name, ...)
-  if not sound.mute() then print("~sfx " .. tostring(name)) end
+  if not sound.mute() then print(("~sfx %s %d"):format(name, #(require("pixelcore").SOUNDS[name] or {}))) end
   return sfx(name, ...)
 end
 sound.synth = function(voices, ...)

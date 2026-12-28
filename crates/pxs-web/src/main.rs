@@ -592,10 +592,10 @@ mod tests {
         let mut cues = vec![];
         let read: Vec<serde_json::Value> = rt.take_sounds().into_iter().map(|s| sound_json(s, &mut cues)).collect();
         assert_eq!(read[0], serde_json::json!({"play": "hit", "file": "sounds/hit.wav", "volume": 0.5, "pitch": 1.0}));
-        assert_eq!(read[1], serde_json::json!({"cue": cues[0].id, "name": "jump", "samples": 5733, "rate": 44100, "volume": 1.0}));
+        assert_eq!(read[1], serde_json::json!({"cue": cues[0].id, "name": "jump", "samples": 7497, "rate": 44100, "volume": 1.0}));
         assert_eq!(read[2], read[1], "the same cue again is the same number: the page keeps what it made of it");
         assert_eq!(read[3], serde_json::json!({"level": 0.25}));
-        assert_eq!(cues[0].samples.len(), 5733);
+        assert_eq!(cues[0].samples.len(), 7497);
     }
 
     // The music: the page hears of a song by its name, asks for its samples, and gets the song's; before the first

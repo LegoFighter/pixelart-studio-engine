@@ -1355,5 +1355,6 @@ pub(crate) fn open(lua: &Lua) -> mlua::Result<Value> {
         })?,
     )?;
     native.set("fixed", lua.create_function(|_, (x, digits): (f64, Option<u8>)| Ok(fixed(x, digits.unwrap_or(0).min(20) as usize)))?)?;
+    native.set("sounds", lua.create_function(crate::lua_sound::in_place_of_built_in)?)?;
     crate::lua_api::script(lua, CODE.as_bytes(), "pixelcore.lua").call(native)
 }

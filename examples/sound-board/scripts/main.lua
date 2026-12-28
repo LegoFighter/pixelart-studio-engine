@@ -19,9 +19,9 @@ local held = false          -- the mouse button, the step before
 
 -- A cue of the game's own: defined once, then played by its name like the built-in ones.
 sound.define("zap", {
-  { wave = "sawtooth", freq = 880, to = 110, dur = 0.18, vol = 0.06 },
-  { wave = "square", freq = 1760, to = 220, dur = 0.12, vol = 0.03, delay = 0.02 },
-  { wave = "noise", dur = 0.05, vol = 0.03, filter = 3200 },
+  { wave = "triangle", freq = 880, to = 220, dur = 0.2, vol = 0.05 },
+  { wave = "sine", freq = 1320, to = 330, dur = 0.14, vol = 0.02, delay = 0.02 },
+  { wave = "noise", dur = 0.06, vol = 0.08, attack = 0.008, filter = { freq = 900, q = 1.5 } },
 })
 
 local function tile(i)

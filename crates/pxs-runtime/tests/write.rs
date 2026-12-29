@@ -83,7 +83,7 @@ fn keys(rt: &mut Runtime, w: u32, h: u32) -> Vec<(u32, u32, u32)> {
 fn a_name_is_typed() {
     let mut rt = game(200, 120, r#"{ title = "Your name?", text = "Ma", most = 8 }"#);
     key(&mut rt, "z", "z"); // opens it; the z is not in it
-    types(&mut rt, "ax Ä-عह");
+    types(&mut rt, "ax Ä-ঙத");
     key(&mut rt, "backspace", "");
     key(&mut rt, "enter", "");
     assert_eq!(rt.take_log(), ["done Maax Ä"], "a is no step to the left and x no way back; what no font has is not taken");

@@ -556,10 +556,22 @@ Japanese, Chinese (simplified and traditional), Korean and Thai work in `"book"`
   `\u200b` in JSON) between them in every sentence that may be longer than a line, and `gfx.wrap` breaks there:
   `"นำ\u{200B}ปลา\u{200B}กลับ\u{200B}บ้าน"`.
 
-Greek, Arabic, Hebrew, Hindi and the other scripts of India are not in the fonts: such a character is drawn as a space.
+Greek works in all three fonts (in the 5 × 7 and the tiny one, which have capitals only, without its accents, as Greek
+capitals are written). Hebrew, Arabic and Hindi work in `"book"` and the 5 × 7 font, not in the tiny one. Write the text as
+it is spoken, in ordinary Unicode: the Engine puts the letters in their order and joins them.
 
-A newline starts a new line (9 pixels further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, 16 in a text with
-Thai, times the size).
+- **Hebrew and Arabic** are read from the right. Numbers, keys and names in Latin letters may stand among the words
+  (`"לחצו על A"`), and the Engine finds their place. Where such a text stands at a left edge in your other languages, set it
+  at the right edge with `align = "right"`; what is centred stays as it is. `recipes.story` does it by itself. Arabic has
+  the letters of Persian too, and lines of it stand 16 apart. The points for vowels are left out, as in most print.
+- **Hindi** (and Marathi and Nepali, in the same letters) has signs over and under its letters: 4 pixels over the capitals
+  and 3 under the line. Leave room at the top, and 16 from one line to the next.
+
+Urdu's own letters, the other scripts of India (Bengali, Tamil and so on), Georgian and Armenian are not in the fonts: such
+a character is drawn as a space.
+
+A newline starts a new line (9 pixels further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"` and in Hebrew, 16 in a
+text with Thai, Arabic or Hindi, times the size).
 `gfx.text` returns the width in pixels, `gfx.measure` the width and the height (a line of n Latin letters is n × 6 − 1
 pixels wide in the 5 × 7 font; in `"book"` only measuring tells). `gfx.wrap(text, width, opts)` is the text as a list of
 lines no wider than that: words stay whole, one wider than a line is broken, a newline begins a new line, several spaces
@@ -1381,7 +1393,7 @@ end
 
 **A language that the fonts cannot write** (the part "Text" says which they can) comes out as empty lines. Leave it out of
 the game altogether, also when it is the maker's own: whoever speaks it then plays in English. And say so to the maker, in
-their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Arabic yet."
+their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Tamil yet."
 Do not write it in Latin letters in its place.
 
 **A game that is there already** goes on as it is. Take its words into such a file when its maker wants another language.
@@ -1927,8 +1939,8 @@ end
   pixels large, with a key that deletes and one that is done; the arrows, the pad and a gamepad move a mark over them, and
   the action button takes the letter under it. `title` is what is asked for, `text` what stands there to begin with. `signs` is
   what it takes, in capitals (`"ABCDEF"`; small letters are the same, a space only if it is among them); without it every
-  letter the fonts have. `write.letters()` is A to Z with what the player's language has beyond them (Russian and
-  Ukrainian have their own alphabet there), for `signs = write.letters() .. "0123456789"`. `capitals = true` makes all of it capitals, for a riddle. `words = {done = "Fertig",
+  letter the fonts have. `write.letters()` is A to Z with what the player's language has beyond them (Russian,
+  Ukrainian, Greek, Hebrew and Arabic have their own alphabet there), for `signs = write.letters() .. "0123456789"`. `capitals = true` makes all of it capitals, for a riddle. `words = {done = "Fertig",
   delete = "Löschen", space = "Leer"}` are the words on the three keys (`OK` and signs without them), `colours = {bg,
   border, hi, bright, shadow, gold}` stand in for the HUD's. `write.close()` puts it away without an answer.
 
@@ -1976,7 +1988,9 @@ before the newest day here: read what is newer than the game, change what applie
   `for name, voices in pairs(require("pixelcore").SOUNDS or {}) do sound.define(name, voices) end` at the top of a script. A game that
   runs on `pixelcore`'s shell has them as they were, without doing anything.
 
-**New, and nothing to do for it:** all three fonts have the letters of Russian and Ukrainian.
+**New, and nothing to do for it:** all three fonts have the letters of Russian, Ukrainian and Greek, two of them Japanese,
+Chinese, Korean, Thai, Hebrew, Arabic and Hindi (the part "Text" says how each is set). A game that left one of them out can
+have it now, if its maker wants.
 
 ### 2026-12-26
 

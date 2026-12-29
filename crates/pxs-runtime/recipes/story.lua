@@ -82,7 +82,7 @@ local function room() return game.width - 32 end
 
 local function wrapped(text, w) return gfx.wrap((tostring(text or ""):gsub("%s+", " ")), w, BOOK) end
 
--- How far apart rows stand: 11, and 16 where one has Thai with its signs over and under the letters.
+-- How far apart rows stand: 11, and 16 where one has Thai, Arabic or Hindi with signs over and under the letters.
 local function apart_in(rows)
   local text = table.concat(rows, " ")
   return select(2, gfx.measure(text .. "\n", BOOK)) - select(2, gfx.measure(text, BOOK))
@@ -104,6 +104,13 @@ function S.with(who)
     if list[i].who == who and holds(list[i]) and #(list[i].lines or {}) > 0 then return say(list[i]) end
   end
   return false
+end
+
+-- Whether a row is read from the right, as Hebrew and Arabic are: then it begins there.
+local function turned(rows) return (rows[1] or ""):find("^[^%a]*[\xD6-\xDB]") ~= nil end
+local RIGHT = { font = "book", align = "right" }
+local function row_at(x, y, row, colour, from_right)
+  if from_right then hud.text(game.width - x, y, row, colour, RIGHT) else hud.text(x, y, row, colour, BOOK) end
 end
 
 -- The first n bytes of a row, and never half a letter: ä is two bytes.
@@ -190,12 +197,14 @@ function S.draw(opts)
   if who and who.name then
     local name = tostring(who.name)
     local w = gfx.measure(name)
-    hud.panel(10, y - 8, w + 10, 13)
-    hud.text(15, y - 5, name, hud.gold)
+    local x = turned(rows) and game.width - w - 20 or 10
+    hud.panel(x, y - 8, w + 10, 13)
+    hud.text(x + 5, y - 5, name, hud.gold)
   end
   local left, ty = math.floor(on.shown), y + 10
+  local from_right = turned(rows)
   for _, row in ipairs(rows) do
-    hud.text(16, ty, begun(row, left), nil, BOOK)
+    row_at(16, ty, begun(row, left), nil, from_right)
     left, ty = left - #row - 1, ty + step
   end
   if choose then
@@ -205,9 +214,12 @@ function S.draw(opts)
       on.box.answers[i] = { y = ty, h = tall }
       if apart > 4 then hud.panel(12, ty, game.width - 24, tall - 2, i == on.pick and hud.gold, false) end
       local at = ty + 2 + apart // 2
-      if i == on.pick then hud.text(16, at, ">", hud.gold) end
+      local from_right = turned(rows)
+      if i == on.pick then
+        if from_right then hud.text(game.width - 16, at, "<", hud.gold, { align = "right" }) else hud.text(16, at, ">", hud.gold) end
+      end
       for _, row in ipairs(rows) do
-        hud.text(26, at, row, i == on.pick and hud.bright or hud.dim, BOOK)
+        row_at(26, at, row, i == on.pick and hud.bright or hud.dim, from_right)
         at = at + step
       end
       ty = ty + tall

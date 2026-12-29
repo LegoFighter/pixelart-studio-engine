@@ -14,7 +14,7 @@ else in it is free, under The Unlicense.
   (2026.11.10), © 2022 TakWolf, with Reserved Font Name "Fusion Pixel", and what it is made of: Ark Pixel Font, Boutique
   Bitmap 9x9, Galmuri and others. SIL Open Font License 1.1 (`crates/pxs-runtime/src/han-LICENSE.txt`). Brought into a
   form of our own by `tools/letters/pack.py`; every exported game carries the licence in `LICENSES/letters.txt`. The
-  other letters of these fonts (Latin, Cyrillic, kana, Thai) are ours.
+  other letters of these fonts (Latin, Greek, Cyrillic, Hebrew, Arabic, Devanagari, kana, Thai) are ours.
 - **Inter** (the editor's typeface) — © The Inter Project Authors. SIL Open Font License 1.1 (`OFL-inter.txt`).
 - **IBM Plex Mono** (code in the editor) — © IBM Corp., with Reserved Font Name "Plex". SIL Open Font License 1.1
   (`LICENSE-IBMPlex.txt`).

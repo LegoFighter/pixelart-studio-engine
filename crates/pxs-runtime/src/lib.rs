@@ -2,6 +2,7 @@
 //! models, a scene, the maker's Lua) and runs it into a pixel frame. It holds nothing of the px engine's source or
 //! language: a compiled model is numbers, drawn by `pxs-model`; exports contain only this.
 
+mod arabic;
 mod controls;
 pub mod agent;
 pub mod day;
@@ -13,6 +14,8 @@ pub mod glide;
 mod guard;
 pub mod han;
 mod hands;
+mod hebrew;
+mod hindi;
 pub mod input;
 mod kana;
 mod letters;
@@ -28,6 +31,7 @@ pub mod made;
 mod lua_sound;
 pub mod models;
 pub mod hold;
+mod order;
 pub mod music;
 pub mod pixelcore;
 pub mod preview;

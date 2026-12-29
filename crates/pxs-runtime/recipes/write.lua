@@ -22,8 +22,8 @@
 -- write.update(dt)        true while it is open; call it in every step, so it knows whether somebody taps
 -- write.draw()
 -- write.close()           puts it away without calling done
--- write.letters()         A to Z, what the player's language has beyond them (the letters of Russian or Ukrainian instead,
---                         where that is it), - and '
+-- write.letters()         A to Z, what the player's language has beyond them (the letters of Russian, Ukrainian, Greek,
+--                         Hebrew or Arabic instead, where that is it), - and '
 local hud = require("recipes.hud")
 
 local S = {}
@@ -34,7 +34,8 @@ local fingers = {}       -- those that were on the picture in the last step
 
 -- the alphabet of a language that has one of its own, what others have beyond A to Z, and which small letter belongs to
 -- which capital
-local OWN = { ru = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", uk = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ" }
+local OWN = { ru = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ", uk = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ",
+  el = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ", he = "אבגדהוזחטיכךלמםנןסעפףצץקרשת", ar = "ابتثجحخدذرزسشصضطظعغفقكلمنهوىيةءآأإؤئ" }
 local MORE = {
   de = "ÄÖÜẞ", fr = "ÀÂÇÈÉÊËÎÏÔŒÙÛ", es = "ÁÉÍÑÓÚÜ", pt = "ÀÁÂÃÇÉÊÍÓÔÕÚ", it = "ÀÈÉÌÒÙ", pl = "ĄĆĘŁŃÓŚŹŻ",
   cs = "ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ", sk = "ÁÄČĎÉÍĽŇÓÔŠŤÚÝŽ", hu = "ÁÉÍÓÖŐÚÜŰ", ro = "ÂĂÎȘȚ", tr = "ÇĞİÖŞÜ", vi = "ĂÂĐÊÔƠƯ",
@@ -43,6 +44,7 @@ local MORE = {
 local PAIRS = "ÀàÁáÂâÃãÄäÅåÆæÇçÈèÉéÊêËëÌìÍíÎîÏïÐðÑñÒòÓóÔôÕõÖöØøÙùÚúÛûÜüÝýÞþŸÿĂăĄąĆćČčĎďĐđĘęĚěĞğĽľŁłŃńŇňŐőŒœŘřŚśŞşŠšŤť"
   .. "ŮůŰűŹźŻżŽžƠơƯưȘșȚțẞß"
   .. "АаБбВвГгҐґДдЕеЁёЄєЖжЗзИиІіЇїЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЪъЫыЬьЭэЮюЯя"
+  .. "ΑαΒβΓγΔδΕεΖζΗηΘθΙιΚκΛλΜμΝνΞξΟοΠπΡρΣσΤτΥυΦφΧχΨψΩωΆάΈέΉήΊίΌόΎύΏώΪϊΫϋ"
 local SMALL, LARGE = {}, {}
 local function pair(text)
   local large
@@ -73,7 +75,7 @@ local function lay(o)
   end
   o.takes = takes
   o.rows = o.title and gfx.wrap(o.title, game.width - 32, BOOK) or {}
-  o.step = 11   -- (a title in Thai needs more: its signs stand over and under the letters)
+  o.step = 11   -- (a title in Thai, Arabic or Hindi needs more: signs stand over and under the letters)
   for _, row in ipairs(o.rows) do o.step = math.max(o.step, select(2, gfx.measure(row .. "\n", BOOK)) - 7) end
   o.h = #o.rows * o.step + 34
   local W, room = game.width - 4, game.height - (o.y or 2) - o.h - 6
@@ -119,9 +121,12 @@ end
 
 local function add(c)
   if on.capitals then c = large(c) end
-  -- (what the font draws: the letters of every language in Latin letters, those of Russian and Ukrainian, and signs)
+  -- (what the font draws: the letters of every language in Latin letters, those of Russian, Ukrainian and Greek, and signs;
+  -- then Hebrew, Arabic, Hindi, Thai, kana, Chinese and Korean)
   local n = utf8.codepoint(c)
-  local known = n < 0x7F or n >= 0xC0 and n < 0x180 or n >= 0x1EA0 and n < 0x1EFA or SMALL[c] or LARGE[c]
+  local known = n < 0x7F or n >= 0xC0 and n < 0x180 or n >= 0x1EA0 and n < 0x1EFA or SMALL[c] or LARGE[c] or c == "ς"
+    or n >= 0x5D0 and n <= 0x5EA or n >= 0x621 and n <= 0x669 or ("پچژکگی"):find(c, 1, true) or n >= 0x901 and n <= 0x96F
+    or n >= 0xE01 and n <= 0xE5B or n >= 0x3041 and n <= 0x30FC or n >= 0x4E00 and n <= 0x9FFF or n >= 0xAC00 and n <= 0xD7A3
     or ("‘’“”„«»–—…¿¡€£§°"):find(c, 1, true)
   if on.takes then known = on.takes[small(c)] end
   if c == " " and (on.text == "" or on.text:sub(-1) == " ") then known = false end

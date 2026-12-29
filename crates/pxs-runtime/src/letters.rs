@@ -6,15 +6,16 @@
 //! What has a mark is put together from the letter and the mark (`ABOVE`, `BELOW`), small letters like their capitals. A
 //! capital under a mark of two rows gives one of its own seven, so that there is air between them. The letters of Russian
 //! and Ukrainian stand among the others, but for those that look like Latin ones (`ALIKE`); Д, Ц and Щ have their feet
-//! under the line. Japanese letters lie in kana.rs, Thai in thai.rs, Chinese and Korean in han.rs.
+//! under the line. Greek does the same (`GREEK_ALIKE`). Hebrew lies in hebrew.rs, Arabic in arabic.rs, Hindi in hindi.rs, Thai in
+//! thai.rs, Japanese in kana.rs, Chinese and Korean in han.rs.
 
-use crate::font::ALIKE;
+use crate::font::{ALIKE, GREEK_ALIKE};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// The rows of a letter: the first is `TOP` rows above the top of the capitals.
 const TOP: usize = 6;
-const ROWS: usize = TOP + 10;
+const ROWS: usize = TOP + 12;
 
 /// How it is drawn: how wide, and its rows, the left column in the highest bit.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -238,6 +239,42 @@ const LETTERS: &[(char, i32, &str)] = &[
     ('—', 4, "#######"),
     ('~', 4, ".#.# #.#."),
     ('·', 4, "#"),
+    // Greek (what is not here looks like a letter that is)
+    ('Δ', 0, "..#.. ..#.. .#.#. .#.#. #...# #...# #####"),
+    ('Θ', 0, ".###. #...# #...# #.#.# #...# #...# .###."),
+    ('Λ', 0, "..#.. ..#.. .#.#. .#.#. #...# #...# #...#"),
+    ('Ξ', 0, "##### ..... ..... .###. ..... ..... #####"),
+    ('Σ', 0, "##### #.... .#... ..#.. .#... #.... #####"),
+    ('Ψ', 0, "#.#.# #.#.# #.#.# .###. ..#.. ..#.. ..#.."),
+    ('Ω', 0, ".###. #...# #...# #...# .#.#. .#.#. ##.##"),
+    ('α', 2, ".##.# #..#. #..#. #..#. .##.#"),
+    ('β', 0, ".##. #..# ###. #..# #..# #..# ###. #... #..."),
+    ('γ', 2, "#...# #...# .#.#. .#.#. ..#.. ..#.. ..#.."),
+    ('δ', 0, ".### #... .#.. .##. #..# #..# .##."),
+    ('ε', 2, ".### #... .##. #... .###"),
+    ('ζ', 0, "#### ..#. .#.. #... #... #... .##. ...# ..#."),
+    ('η', 2, "###. #..# #..# #..# #..# ...# ...#"),
+    ('θ', 0, ".##. #..# #..# #### #..# #..# .##."),
+    ('ι', 2, "#. #. #. #. .#"),
+    ('ϊ', 0, "#.# ... .#. .#. .#. .#. ..#"),
+    ('ΐ', -1, ".#. #.# ... .#. .#. .#. .#. ..#"),
+    ('κ', 2, "#..# #.#. ##.. #.#. #..#"),
+    ('λ', 0, "#... .#.. .#.. ..#. .##. #..# #..#"),
+    ('μ', 2, "#..#. #..#. #..#. #..#. ###.# #.... #...."),
+    ('ν', 2, "#...# #...# .#.#. .#.#. ..#.."),
+    ('ξ', 0, "#### .#.. #... .##. #... #... .##. ...# ..#."),
+    ('π', 2, "##### .#.#. .#.#. .#.#. .#..#"),
+    ('ρ', 2, ".##. #..# #..# #..# ###. #... #..."),
+    ('σ', 2, ".#### #..#. #..#. #..#. .##.."),
+    ('ς', 2, ".### #... #... .##. ...# ..#."),
+    ('τ', 2, "### .#. .#. .#. ..#"),
+    ('υ', 2, "#..# #..# #..# #..# .##."),
+    ('ϋ', 0, "#..# .... #..# #..# #..# #..# .##."),
+    ('ΰ', -1, ".##. #..# .... #..# #..# #..# #..# .##."),
+    ('φ', 2, "#.##. #.#.# #.#.# #.#.# .###. ..#.. ..#.."),
+    ('χ', 2, "#..# #..# .##. .##. #..# #..#"),
+    ('ψ', 2, "#.#.# #.#.# #.#.# #.#.# .###. ..#.. ..#.."),
+    ('ω', 2, ".#.#. #...# #.#.# #.#.# .#.#."),
     ('_', 8, "#####"),
     ('␣', 5, "#.....# #.....# #######"),
 ];
@@ -247,6 +284,7 @@ const LETTERS: &[(char, i32, &str)] = &[
 const ABOVE: &[(&str, &str, &str, &str)] = &[
     ("ÄËÏÖÜŸ", "AEIOUY", "#..#", "#.#"),
     ("ÁÉÍÓÚÝĆŃŚŹŔĹ", "AEIOUYCNSZRL", "..#. .#..", "..# .#."),
+    ("ΆΈΉΊΌΎΏ", "ΑΕΗΙΟΥΩ", "..#. .#..", "..# .#."),
     ("ģ", "g", "..#. .#..", "..# .#."),
     ("ÀÈÌÒÙỲ", "AEIOUY", ".#.. ..#.", "#.. .#."),
     ("ÂÊÎÔÛĈĜŜŴŶĤ", "AEIOUCGSWYH", ".##. #..#", ".#. #.#"),
@@ -293,6 +331,16 @@ fn bits(row: &str) -> u16 {
 
 fn all() -> HashMap<char, Letter> {
     let mut all: HashMap<char, Letter> = LETTERS.iter().map(|&(c, first, rows)| (c, drawn(first, rows))).collect();
+    let alike = |all: &mut HashMap<char, Letter>, (these, those): (&str, &str)| {
+        for (c, of) in these.chars().zip(those.chars()) {
+            for (c, of) in [(c, of), (small(c), small(of))] {
+                if let Some(&same) = all.get(&of) {
+                    all.entry(c).or_insert(same);
+                }
+            }
+        }
+    };
+    alike(&mut all, GREEK_ALIKE);
     for (marks, above) in [(ABOVE, true), (BELOW, false)] {
         for (with, without, even, odd) in marks {
             for (c, of) in with.chars().zip(without.chars()) {
@@ -308,12 +356,9 @@ fn all() -> HashMap<char, Letter> {
         }
     }
     // (the small ones too, but those that have a shape of their own)
-    for (c, latin) in ALIKE.0.chars().zip(ALIKE.1.chars()).chain([('У', 'Y')]) {
-        for (c, latin) in [(c, latin), (small(c), small(latin))] {
-            let same = all[&latin];
-            all.entry(c).or_insert(same);
-        }
-    }
+    alike(&mut all, ALIKE);
+    alike(&mut all, GREEK_ALIKE);
+    alike(&mut all, ("У", "Y"));
     all
 }
 
@@ -408,7 +453,9 @@ mod tests {
     #[test]
     fn letters_can_be_told_apart() {
         let same = ["ĐÐ", "ŞȘ", "şș", "ŢȚ", "ţț", ",‚"];
-        let alike: Vec<(char, char)> = ALIKE.0.chars().zip(ALIKE.1.chars()).flat_map(|(a, b)| [(b, a), (small(b), small(a))]).chain([('y', 'у')]).collect();
+        // (the letter of another alphabet that one is drawn as)
+        let pairs: HashMap<char, char> = [ALIKE, GREEK_ALIKE, ("У", "Y"), ("νΆΈΊΌΎό", "vÁÉÍÓÝó")].iter().flat_map(|(a, b)| a.chars().zip(b.chars())).flat_map(|(a, b)| [(a, b), (small(a), small(b))]).collect();
+        let drawn_as = |c: &char| pairs.get(c).map_or(*c, |of| *pairs.get(of).unwrap_or(of));
         let mut all: Vec<char> = letters().keys().copied().collect();
         all.sort();
         assert!(all.len() > 330, "{}", all.len());
@@ -416,7 +463,7 @@ mod tests {
             assert!((1..=8).contains(&letters()[a].wide), "{a}");
             for b in &all[i + 1..] {
                 let twins = same.iter().any(|s| s.contains(*a) && s.contains(*b));
-                if !alike.contains(&(*a, *b)) {
+                if drawn_as(a) != drawn_as(b) {
                     assert_eq!(letters()[a] == letters()[b], twins, "{a} and {b}");
                 }
             }

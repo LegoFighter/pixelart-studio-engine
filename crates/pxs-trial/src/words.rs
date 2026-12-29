@@ -373,7 +373,7 @@ fn strange(game: &MemSource) -> Vec<&'static str> {
     found
 }
 
-const CODES: [(&str, &str); 9] = [("Japanese", "ja"), ("Korean", "ko"), ("Chinese", "zh"), ("Arabic", "ar"), ("Hindi", "hi"), ("Cyrillic", "ru"), ("Ukrainian", "uk"), ("Greek", "el"), ("Hebrew", "he")];
+const CODES: [(&str, &str); 10] = [("Kanji", "ja"), ("Japanese", "ja"), ("Korean", "ko"), ("Chinese", "zh"), ("Arabic", "ar"), ("Hindi", "hi"), ("Cyrillic", "ru"), ("Ukrainian", "uk"), ("Greek", "el"), ("Hebrew", "he")];
 
 /// A trial start plays in English. A game that asks for `game.language` and has words that no font can show is begun once
 /// more for somebody who speaks that, for a moment: what it draws then as nothing, nobody can read. `until`: no longer.
@@ -527,7 +527,12 @@ fn empty(text: &str, f: Font) -> Option<Empty> {
         return None;
     }
     let other = letters.iter().all(|c| elsewhere(*c));
-    Some(Empty { text: text.into(), script: script_of(&letters), letters: letters.into_iter().take(12).collect(), other, line: None })
+    Some(Empty { text: text.into(), script: if text.chars().any(kana) && letters.iter().all(|c| !kana(*c)) && script_of(&letters) == "Chinese" { "Kanji" } else { script_of(&letters) }, letters: letters.into_iter().take(12).collect(), other, line: None })
+}
+
+/// Hiragana and katakana, which the fonts have: beside them what looks Chinese is Japanese.
+fn kana(c: char) -> bool {
+    matches!(c, '\u{3041}'..='\u{30ff}' | '\u{ff66}'..='\u{ff9d}')
 }
 
 /// The language letters are of, where they say it: "" where they do not.
@@ -645,13 +650,14 @@ mod tests {
     fn letters_no_font_has_are_named_always() {
         let w = said("function draw() gfx.clear('#203050')\n gfx.text(20, 20, '魚を持って帰る', '#fff', {font = 'book'}) gfx.text(1, 1, 'Fine') end");
         let e = &w["empty"][0];
-        assert_eq!((e["text"].as_str(), e["letters"].as_str(), e["script"].as_str(), e["other"].as_bool(), e["line"].as_str()), (Some("魚を持って帰る"), Some("魚を持って帰る"), Some("Japanese"), Some(false), Some("scripts/main.lua:2")), "{w}");
+        assert_eq!((e["text"].as_str(), e["letters"].as_str(), e["script"].as_str(), e["other"].as_bool(), e["line"].as_str()), (Some("魚を持って帰る"), Some("魚持帰"), Some("Kanji"), Some(false), Some("scripts/main.lua:2")), "{w}");
         assert_eq!(w["empty"].as_array().unwrap().len(), 1, "{w}");
         // For one step only, and one letter among others.
         let w = said(&format!("{SKY}function draw() gfx.clear('#203050') if t == 1 then gfx.text(20, 20, 'Fish 🐟 for you') end end"));
         assert_eq!((w["empty"][0]["letters"].as_str(), w["empty"][0]["script"].as_str()), (Some("🐟"), Some("")), "{w}");
         // What the fonts have, and a mark of which only a gap remains.
         fine("function draw() gfx.clear('#203050') gfx.text(20, 20, 'Неси рыбу домой, їжак') end");
+        fine("function draw() gfx.clear('#203050') gfx.text(20, 20, 'さかなを　いえに もって かえろう。ゲーム！') end");
         fine("function draw() gfx.clear('#203050') gfx.text(20, 20, 'Größe, déjà vu, ¿qué?') gfx.text(20, 40, 'A · B [C]', '#fff', {font = 'tiny'}) end");
     }
 
@@ -661,7 +667,7 @@ mod tests {
         let main = |say: &str| format!("local words = {{ en = 'Bring the fish home', ja = '魚を持って帰る' }}\n-- 猫\nfunction draw() gfx.clear('#203050')\n gfx.text(20, 20, {say}) end");
         let w = said(&main("words[game.language] or words.en"));
         let e = &w["empty"][0];
-        assert_eq!((e["language"].as_str(), e["script"].as_str(), e["line"].as_str()), (Some("ja"), Some("Japanese"), Some("scripts/main.lua:4")), "{w}");
+        assert_eq!((e["language"].as_str(), e["script"].as_str(), e["line"].as_str()), (Some("ja"), Some("Kanji"), Some("scripts/main.lua:4")), "{w}");
         assert_eq!(tongue::now(), "en");
         // Words that nobody is shown are nobody's trouble.
         fine(&main("words.en"));

@@ -13,6 +13,7 @@ pub mod glide;
 mod guard;
 mod hands;
 pub mod input;
+mod kana;
 mod letters;
 mod lua_api;
 mod lua_data;

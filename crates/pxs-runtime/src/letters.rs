@@ -6,7 +6,7 @@
 //! What has a mark is put together from the letter and the mark (`ABOVE`, `BELOW`), small letters like their capitals. A
 //! capital under a mark of two rows gives one of its own seven, so that there is air between them. The letters of Russian
 //! and Ukrainian stand among the others, but for those that look like Latin ones (`ALIKE`); Д, Ц and Щ have their feet
-//! under the line.
+//! under the line. Japanese letters lie in kana.rs.
 
 use crate::font::ALIKE;
 use std::collections::HashMap;
@@ -20,7 +20,7 @@ const ROWS: usize = TOP + 9;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Letter {
     pub wide: i32,
-    rows: [u8; ROWS],
+    rows: [u16; ROWS],
 }
 
 /// How wide a space is; with the pixel after it as after every letter.
@@ -287,8 +287,8 @@ pub(crate) fn small(c: char) -> char {
     c.to_lowercase().next().unwrap_or(c)
 }
 
-fn bits(row: &str) -> u8 {
-    row.bytes().enumerate().fold(0, |all, (x, b)| all | ((b == b'#') as u8) << (7 - x))
+fn bits(row: &str) -> u16 {
+    row.bytes().enumerate().fold(0, |all, (x, b)| all | ((b == b'#') as u16) << (15 - x))
 }
 
 fn all() -> HashMap<char, Letter> {
@@ -317,7 +317,7 @@ fn all() -> HashMap<char, Letter> {
     all
 }
 
-fn drawn(first: i32, rows: &str) -> Letter {
+pub(crate) fn drawn(first: i32, rows: &str) -> Letter {
     let mut l = Letter { wide: rows.find(' ').unwrap_or(rows.len()) as i32, rows: [0; ROWS] };
     for (row, to) in rows.split(' ').zip(&mut l.rows[(TOP as i32 + first) as usize..]) {
         *to = bits(row);
@@ -346,15 +346,21 @@ fn marked(mut l: Letter, mark: &str, above: bool, second: bool) -> Letter {
     let lit = l.rows.iter().fold(0, |all, r| all | r);
     let left = lit.leading_zeros();
     l.rows.iter_mut().for_each(|r| *r <<= left);
-    l.wide = 8 - (left + lit.trailing_zeros()) as i32;
+    l.wide = 16 - (left + lit.trailing_zeros()) as i32;
     l
 }
 
 impl Letter {
+    /// Another one in the same cell, so many columns to the right.
+    pub(crate) fn join(&mut self, other: &Letter, at: i32) {
+        self.rows.iter_mut().zip(other.rows).for_each(|(row, more)| *row |= more >> at);
+        self.wide = self.wide.max(at + other.wide);
+    }
+
     /// Calls `dot(dx, dy)` for every lit pixel, (0, 0) at the left of the capitals' top row.
     pub fn dots(&self, mut dot: impl FnMut(i32, i32)) {
         for (y, row) in self.rows.iter().enumerate() {
-            for x in (0..self.wide).filter(|x| row & 0x80 >> x != 0) {
+            for x in (0..self.wide).filter(|x| row & 0x8000 >> x != 0) {
                 dot(x, y as i32 - TOP as i32);
             }
         }

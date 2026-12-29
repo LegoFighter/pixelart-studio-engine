@@ -300,6 +300,12 @@ fn units(text: &str) -> i32 {
     crate::font::chars_of(text).map(|c| c.len_utf16() as i32).sum()
 }
 
+/// How wide a text is in the 5 × 7 font: pixel-core's sum, and what Japanese letters (which it has none of) take beyond a cell.
+fn wide(text: &str) -> i32 {
+    let more: i32 = crate::font::chars_of(text).map(|c| Font::Big.advance(c) - 6).sum();
+    (units(text) * 6 + more - 1).max(0)
+}
+
 // ---- what a function is given
 
 /// The bytes at a place of the stack: a surface (a table that has them first) or the bytes themselves.
@@ -695,8 +701,7 @@ unsafe extern "C-unwind" fn sprite(l: L) -> c_int {
 
 unsafe extern "C-unwind" fn measure_text(l: L) -> c_int {
     unsafe {
-        let n = units(text(l, 2)) as f64;
-        whole(l, if n == 0.0 { 0.0 } else { (n * 6.0 - 1.0) * opt(l, 3, 1.0) })
+        whole(l, wide(text(l, 2)) as f64 * opt(l, 3, 1.0))
     }
 }
 
@@ -731,8 +736,7 @@ unsafe extern "C-unwind" fn draw_text(l: L) -> c_int {
             }
             field(l, 6, c"align");
         }
-        let n = units(t);
-        let width = if n == 0 { 0 } else { (n * 6 - 1) * scale };
+        let width = wide(t) * scale;
         let x = if options { aligned(l, ffi::lua_gettop(l), x, width) } else { x };
         let s = bytes(l, 1);
         if let Some(c) = shadow {

@@ -6,9 +6,11 @@
 //! pixel-core's games speak English; the makers here do not all. So the letters of the other languages that write in
 //! Latin letters are here too (`MARKS`, `MORE`): in the 5 × 7 font with their marks, in the tiny one Ä, Ö and Ü with
 //! theirs and the others without. And those of Russian and Ukrainian (`CYRILLIC`), where a Latin letter has the same
-//! shape that one (`ALIKE`). Every glyph stays in its cell, so a text is as wide and as high as before. A
+//! shape that one (`ALIKE`). Every glyph stays in its cell, so a text is as wide and as high as before. Hiragana and
+//! katakana (kana.rs) are wider than a cell and take the room they need, in the 5 × 7 font and the one for reading. A
 //! character neither font knows is drawn as its space (`shows` says which).
 
+use crate::kana;
 use crate::letters::{self, Letter};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -26,10 +28,10 @@ pub enum Font {
 }
 
 impl Font {
-    /// How far this character moves the pen: in the two fonts of pixel-core all the same.
+    /// How far this character moves the pen: in the two fonts of pixel-core all the same, but for Japanese letters.
     pub fn advance(self, c: char) -> i32 {
         match self {
-            Font::Big => 6,
+            Font::Big => kana::letter(c).map_or(6, |l| l.wide + 1),
             Font::Tiny => 4,
             Font::Book => book(c).wide + 1,
         }
@@ -73,7 +75,7 @@ fn book(c: char) -> &'static Letter {
         let plain = bare(c.to_uppercase().next()?)?;
         letters::letter(if c.is_lowercase() { letters::small(plain) } else { plain })
     };
-    letters::letter(c).or_else(near).unwrap_or(&letters::SPACE)
+    letters::letter(c).or_else(|| kana::letter(c)).or_else(near).unwrap_or(&letters::SPACE)
 }
 
 // pixel-core's tables as they stand in surface.ts (taken from it by a script, not by hand).
@@ -289,6 +291,12 @@ fn bare(c: char) -> Option<char> {
         return Some(l);
     }
     Some(match c {
+        // (letters, digits and signs as wide as a Japanese one)
+        '\u{ff01}'..='\u{ff5d}' => char::from_u32(c as u32 - 0xfee0)?,
+        '〈' | '《' => '<',
+        '〉' | '》' => '>',
+        '【' | '〔' => '[',
+        '】' | '〕' => ']',
         '“' | '”' | '„' | '‟' => '"',
         '‘' | '’' | '‛' | '`' | '´' | 'ʼ' => '\'',
         '‚' => ',',
@@ -389,13 +397,14 @@ pub fn line_width(font: Font, line: &str) -> i32 {
 }
 
 /// A text in lines of at most this width at size 1: words stay whole, and one that is wider than a line is broken. A
-/// newline begins a new line as well; several spaces are one. Each line goes to `done` as soon as it is full.
+/// newline begins a new line as well; several spaces are one. Japanese without spaces is one long word. Each line goes to `done` as soon as it is full.
 pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
     let most = width.max(0) as i64 + 1;
     let space = font.advance(' ') as i64;
     for part in text.split('\n') {
+        // (a space of Japanese is one like the others)
         let (mut line, mut at) = (String::new(), 0);
-        for word in part.split([' ', '\t', '\r']).filter(|w| !w.is_empty()) {
+        for word in part.split([' ', '\t', '\r', '\u{3000}']).filter(|w| !w.is_empty()) {
             let way = pen_way(font, word);
             if !line.is_empty() {
                 if at + space + way <= most {
@@ -416,9 +425,12 @@ pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) ->
             for c in word.chars() {
                 let way = pen_way(font, c.encode_utf8(&mut [0; 4]));
                 if at + way > most && !line.is_empty() {
+                    // (。 and っ begin no line: the letter before them comes along)
+                    let along = if kana::hangs(c) && line.chars().count() > 1 { line.pop() } else { None };
                     done(&line)?;
                     line.clear();
-                    at = 0;
+                    line.extend(along);
+                    at = pen_way(font, &line);
                 }
                 line.push(c);
                 at += way;
@@ -454,6 +466,9 @@ pub(crate) fn of_pixel_core(font: Font, c: char) -> bool {
 pub fn glyph_dots(font: Font, c: char, mut dot: impl FnMut(i32, i32)) {
     if font == Font::Book {
         return book(c).dots(dot);
+    }
+    if let Some(l) = kana::letter(c).filter(|_| font == Font::Big) {
+        return l.dots(dot);
     }
     let (cols, rows) = (font.cols(), font.rows(c));
     for (y, bits) in rows.iter().take(font.height() as usize).enumerate() {
@@ -594,10 +609,15 @@ mod tests {
             for c in "aZ9?ßéŁ’№“ \n\u{a0}ґЇʼ".chars() {
                 assert!(shows(font, c), "{c:?} in {font:?}");
             }
-            for c in "漢あ한عनΩ🙂\u{301}".chars() {
+            for c in "漢한عनΩ🙂\u{301}".chars() {
                 assert!(!shows(font, c), "{c:?} in {font:?}");
             }
         }
+        // Japanese: kana and its signs in the two fonts that have room for them
+        for c in "あんがぱっャヴー〜、。「」『』・！？Ａｚ９｢ｶﾞ　".chars() {
+            assert!(shows(Font::Big, c) && shows(Font::Book, c), "{c:?}");
+        }
+        assert!(!shows(Font::Tiny, 'あ') && shows(Font::Tiny, 'Ａ'));
         // (three columns are too few for it)
         assert!(shows(Font::Big, '@') && !shows(Font::Tiny, '@'));
     }
@@ -616,6 +636,12 @@ mod tests {
         assert_eq!(line_width(Font::Book, "a a"), 4 + 1 + 3 + 4);
         assert_eq!(line_width(Font::Book, "ß"), 4);
         assert_eq!(line_width(Font::Book, ""), 0);
+        // kana: 8 a letter, 6 a small one, and it stands among Latin letters
+        for font in [Font::Big, Font::Book] {
+            assert_eq!(line_width(font, "さかな"), 3 * 8 - 1);
+            assert_eq!(line_width(font, "きって"), 8 + 6 + 8 - 1);
+        }
+        assert_eq!(line_width(Font::Big, "HPが"), 6 + 6 + 7);
     }
 
     #[test]
@@ -637,6 +663,11 @@ mod tests {
         assert_eq!(lines(Font::Big, "x abcdefgh ij", 29), ["x", "abcde", "fgh", "ij"]);
         assert_eq!(lines(Font::Big, "abcdefg hi", 29), ["abcde", "fg hi"]);
         assert_eq!(lines(Font::Book, "mm", 0), ["m", "m"], "one letter at least");
+        // Japanese: at its spaces, and without any at every letter, but no line begins with a sign or a small letter
+        assert_eq!(lines(Font::Big, "ねこが いる", 30), ["ねこが", "いる"]);
+        assert_eq!(lines(Font::Big, "ねこ　いる", 100), ["ねこ いる"]);
+        assert_eq!(lines(Font::Big, "ねことまって。", 31), ["ねこと", "まって。"]);
+        assert_eq!(lines(Font::Big, "ねこねこ。あ", 31), ["ねこね", "こ。あ"]);
         // a space that does not break holds a sign to its word
         assert_eq!(lines(Font::Big, "ab cd\u{a0}?", 40), ["ab", "cd\u{a0}?"]);
     }

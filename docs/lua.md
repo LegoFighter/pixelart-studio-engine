@@ -541,12 +541,20 @@ are for scores, names, titles and labels.
 
 Every language written in Latin letters works: `"book"` and the 5 × 7 font have their marks (`"Lösch das Licht"`), the
 tiny one Ä, Ö and Ü and the other letters without; ß is SS but in `"book"`, which has it. All three have the letters of
-Russian and Ukrainian too (in the tiny one, three pixels wide, И and Ш look much alike: single words only). Greek, Arabic
-and the scripts of Asia are not in the fonts: such a character is drawn as a space. A newline starts a new line (9 pixels
-further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, times the size). `gfx.text` returns the width in pixels, `gfx.measure`
-the width and the height (a line of n letters is n × 6 − 1 pixels wide in the 5 × 7 font; in `"book"` only measuring
-tells). `gfx.wrap(text, width, opts)` is the text as a list of lines no wider than that: words stay whole, one wider than
-a line is broken, a newline begins a new line, several spaces are one. The marks of a capital in `"book"` (Ä) lie 2
+Russian and Ukrainian too (in the tiny one, three pixels wide, И and Ш look much alike: single words only).
+
+Japanese is written in hiragana and katakana, in `"book"` and the 5 × 7 font, 7 pixels high like the capitals: 8 pixels a
+letter with its gap, a small one (っ, ャ) 6, most with a mark (が, パ) 9. **There are no kanji.** Write every word in kana
+and put a space between words, as the games of the first consoles did: `"さかなを いえに もって かえろう。"`. The tiny font has
+no kana.
+
+Greek, Arabic, Chinese, Korean and the other scripts of Asia are not in the fonts: such a character is drawn as a space.
+
+A newline starts a new line (9 pixels further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, times the size).
+`gfx.text` returns the width in pixels, `gfx.measure` the width and the height (a line of n Latin letters is n × 6 − 1
+pixels wide in the 5 × 7 font; in `"book"` only measuring tells). `gfx.wrap(text, width, opts)` is the text as a list of
+lines no wider than that: words stay whole, one wider than a line is broken, a newline begins a new line, several spaces
+are one. The marks of a capital in `"book"` (Ä) lie 2
 pixels over its `y`: leave them room at the top of a canvas.
 
 ## Images and ASCII art
@@ -1363,8 +1371,9 @@ end
 
 **A language that the fonts cannot write** (the part "Text" says which they can) comes out as empty lines. Leave it out of
 the game altogether, also when it is the maker's own: whoever speaks it then plays in English. And say so to the maker, in
-their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Japanese yet."
-Do not write Japanese in Latin letters in its place.
+their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Korean yet."
+Do not write it in Latin letters in its place. Japanese works in hiragana and katakana, without kanji (see "Text"): tell a
+maker who speaks it that the game is written like that.
 
 **A game that is there already** goes on as it is. Take its words into such a file when its maker wants another language.
 

@@ -522,7 +522,7 @@ gfx.panel(x, y, w, h, fill, border, light) -- a HUD panel
 ```lua
 local w = gfx.text(x, y, "SCORE 1200", c, opts)
 local w, h = gfx.measure("SCORE 1200", opts)
-for i, line in ipairs(gfx.wrap(text, 200, opts)) do gfx.text(x, y + i * 11, line, c, opts) end
+gfx.text(x, y, table.concat(gfx.wrap(text, 200, opts), "\n"), c, opts)   -- several lines, as far apart as they need
 ```
 
 `opts` is a number (the size) or a table:
@@ -543,18 +543,28 @@ Every language written in Latin letters works: `"book"` and the 5 × 7 font have
 tiny one Ä, Ö and Ü and the other letters without; ß is SS but in `"book"`, which has it. All three have the letters of
 Russian and Ukrainian too (in the tiny one, three pixels wide, И and Ш look much alike: single words only).
 
-Japanese is written in hiragana and katakana, in `"book"` and the 5 × 7 font, 7 pixels high like the capitals: 8 pixels a
-letter with its gap, a small one (っ, ャ) 6, most with a mark (が, パ) 9. **There are no kanji.** Write every word in kana
-and put a space between words, as the games of the first consoles did: `"さかなを いえに もって かえろう。"`. The tiny font has
-no kana.
+Japanese, Chinese (simplified and traditional), Korean and Thai work in `"book"` and the 5 × 7 font, not in the tiny one:
 
-Greek, Arabic, Chinese, Korean and the other scripts of Asia are not in the fonts: such a character is drawn as a space.
+- **Chinese characters, kanji and Korean** are 9 pixels high, one over the capitals and one under the line, and take 10
+  pixels each. Lines of them stand 11 apart (`"book"`): in the 5 × 7 font, with 9, they touch. They need size 1 and a calm
+  ground; a word on a button takes `size = 2`.
+- **Japanese** is written as usual, with kanji or without: `"魚を家に持って帰ろう。"`. Hiragana and katakana are 7 pixels high:
+  8 pixels a letter with its gap, a small one (っ, ャ) 6, most with a mark (が, パ) 9. A game for children, or one that wants
+  the look of the first consoles, takes kana alone with a space between words: `"さかなを いえに もって かえろう。"`.
+- **Thai** has signs over and under its letters: 6 pixels over the capitals and 3 under the line. So leave more room at the
+  top, and 16 from one line to the next. Thai has no spaces between its words: put a space of no width (`\u{200B}` in Lua,
+  `\u200b` in JSON) between them in every sentence that may be longer than a line, and `gfx.wrap` breaks there:
+  `"นำ\u{200B}ปลา\u{200B}กลับ\u{200B}บ้าน"`.
 
-A newline starts a new line (9 pixels further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, times the size).
+Greek, Arabic, Hebrew, Hindi and the other scripts of India are not in the fonts: such a character is drawn as a space.
+
+A newline starts a new line (9 pixels further down in the 5 × 7 font, 6 in the tiny one, 11 in `"book"`, 16 in a text with
+Thai, times the size).
 `gfx.text` returns the width in pixels, `gfx.measure` the width and the height (a line of n Latin letters is n × 6 − 1
 pixels wide in the 5 × 7 font; in `"book"` only measuring tells). `gfx.wrap(text, width, opts)` is the text as a list of
 lines no wider than that: words stay whole, one wider than a line is broken, a newline begins a new line, several spaces
-are one. The marks of a capital in `"book"` (Ä) lie 2
+are one. Chinese and Japanese break between characters, and no line begins with 。 or another sign that belongs to the
+word before. The marks of a capital in `"book"` (Ä) lie 2
 pixels over its `y`: leave them room at the top of a canvas.
 
 ## Images and ASCII art
@@ -1371,9 +1381,8 @@ end
 
 **A language that the fonts cannot write** (the part "Text" says which they can) comes out as empty lines. Leave it out of
 the game altogether, also when it is the maker's own: whoever speaks it then plays in English. And say so to the maker, in
-their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Korean yet."
-Do not write it in Latin letters in its place. Japanese works in hiragana and katakana, without kanji (see "Text"): tell a
-maker who speaks it that the game is written like that.
+their language and kindly, for instance: "The game is in English for now, because the Engine cannot write Arabic yet."
+Do not write it in Latin letters in its place.
 
 **A game that is there already** goes on as it is. Take its words into such a file when its maker wants another language.
 

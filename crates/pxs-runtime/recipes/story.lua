@@ -82,6 +82,12 @@ local function room() return game.width - 32 end
 
 local function wrapped(text, w) return gfx.wrap((tostring(text or ""):gsub("%s+", " ")), w, BOOK) end
 
+-- How far apart rows stand: 11, and 16 where one has Thai with its signs over and under the letters.
+local function apart_in(rows)
+  local text = table.concat(rows, " ")
+  return select(2, gfx.measure(text .. "\n", BOOK)) - select(2, gfx.measure(text, BOOK))
+end
+
 local function say(d)
   S.on = { d = d, line = 1, shown = 0, pick = 1 }
   return true
@@ -163,13 +169,14 @@ function S.draw(opts)
   local whole = on.shown >= #table.concat(rows, " ")
   local choose = whole and on.line == #on.d.lines and #answers > 0
   local said, n = {}, #rows   -- (the answers' rows, and how many there are with those of the line)
+  local step, more = apart_in(rows), choose and 18 or 14
   for i, a in ipairs(choose and answers or {}) do
     said[i] = wrapped(a.text, room() - 10)
+    step = math.max(step, apart_in(said[i]))
     n = n + #said[i]
   end
   -- (rows are 11 apart, and 10 where the game's own box has no room for that)
-  local step, more = 11, choose and 18 or 14
-  if more + n * 11 > (opts.h or game.height - (opts.y or 14)) then step = 10 end
+  if step == 11 and more + n * 11 > (opts.h or game.height - (opts.y or 14)) then step = 10 end
   local h = math.max(opts.h or 46, more + n * step)
   local apart = 0   -- a thumb wants 24 pixels for an answer, if the screen has them
   if touched and choose then

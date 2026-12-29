@@ -10,6 +10,11 @@ else in it is free, under The Unlicense.
 - **lua-src** 551.1.1 (builds Lua for mlua) — © 2020 Aleksandr Orlenko. MIT licence (`vendor/lua-src/LICENSE`). A changed
   copy too: Lua 5.4 alone, and a changed source is built anew.
 - **mlua** — MIT licence.
+- **Chinese characters, kanji and Korean letters** (in the fonts games write with) — from **Fusion Pixel Font**
+  (2026.11.10), © 2022 TakWolf, with Reserved Font Name "Fusion Pixel", and what it is made of: Ark Pixel Font, Boutique
+  Bitmap 9x9, Galmuri and others. SIL Open Font License 1.1 (`crates/pxs-runtime/src/han-LICENSE.txt`). Brought into a
+  form of our own by `tools/letters/pack.py`; every exported game carries the licence in `LICENSES/letters.txt`. The
+  other letters of these fonts (Latin, Cyrillic, kana, Thai) are ours.
 - **Inter** (the editor's typeface) — © The Inter Project Authors. SIL Open Font License 1.1 (`OFL-inter.txt`).
 - **IBM Plex Mono** (code in the editor) — © IBM Corp., with Reserved Font Name "Plex". SIL Open Font License 1.1
   (`LICENSE-IBMPlex.txt`).

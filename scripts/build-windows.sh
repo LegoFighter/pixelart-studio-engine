@@ -26,7 +26,7 @@ for other in dist/players/*; do [ -d "$other" ] && cp -r "$other" "$STAGE/player
 # (one of our own games goes along, to open with "Open a file")
 RUSTFLAGS="$REMAP" cargo run -q --release -p pxs-port --example pack -- cablecar-otter "$STAGE/Cablecar Otter.pxge"
 cp THIRD-PARTY.md "$STAGE/"
-mkdir -p "$STAGE/LICENSES" && cp crates/pxs-editor/assets/*.txt "$STAGE/LICENSES/"
+mkdir -p "$STAGE/LICENSES" && cp crates/pxs-editor/assets/*.txt crates/pxs-runtime/src/han-LICENSE.txt "$STAGE/LICENSES/"
 # (the C runtime is linked in statically, mingw's as well as Microsoft's: the .exe needs no DLLs next to it)
 (cd dist/stage && rm -f "../$NAME.zip" && python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', '.', sys.argv[2])" "../$NAME" "$NAME")
 echo "dist/$NAME.zip"

@@ -49,7 +49,7 @@ fn linux_windows_and_mac_exports_hold_the_player_the_game_and_the_notices() {
     assert!(l.archive.ends_with("tiny-game-1.2.0-linux-x86_64.tar.gz"));
     assert_eq!(
         names(&l.archive),
-        ["tiny-game/HOW TO START.txt", "tiny-game/LICENSES/lua.txt", "tiny-game/LICENSES/runtime.txt", "tiny-game/data/atlas/dot.json", "tiny-game/data/atlas/dot.png", "tiny-game/data/game.json", "tiny-game/data/scripts/main.lua", "tiny-game/tiny-game"]
+        ["tiny-game/HOW TO START.txt", "tiny-game/LICENSES/letters.txt", "tiny-game/LICENSES/lua.txt", "tiny-game/LICENSES/runtime.txt", "tiny-game/data/atlas/dot.json", "tiny-game/data/atlas/dot.png", "tiny-game/data/game.json", "tiny-game/data/scripts/main.lua", "tiny-game/tiny-game"]
     );
     let w = export(&d.join("game"), Target::WindowsX86_64, Some(&player), &out).unwrap();
     assert!(names(&w.archive).contains(&"tiny-game/tiny-game.exe".to_string()));
@@ -231,7 +231,7 @@ fn a_web_export_holds_the_page_the_player_and_the_game() {
     let out = tmp("web-out");
     let e = export(&dir, Target::Web, None, &out).unwrap();
     let files = names(&e.archive);
-    for want in ["index.html", "player.js", "glide.js", "pxs-web.js", "pxs_web.wasm", "pxs_web.simd.wasm", "data/game.json", "data/manifest.json", "LICENSES/lua.txt"] {
+    for want in ["index.html", "player.js", "glide.js", "pxs-web.js", "pxs_web.wasm", "pxs_web.simd.wasm", "data/game.json", "data/manifest.json", "LICENSES/lua.txt", "LICENSES/letters.txt"] {
         assert!(files.iter().any(|f| f.ends_with(want)), "{want} missing: {files:?}");
     }
     assert!(!files.iter().any(|f| f.ends_with(".px")));

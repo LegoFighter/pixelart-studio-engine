@@ -7,11 +7,11 @@
 //! Latin letters are here too (`MARKS`, `MORE`): in the 5 × 7 font with their marks, in the tiny one Ä, Ö and Ü with
 //! theirs and the others without. And those of Russian and Ukrainian (`CYRILLIC`), where a Latin letter has the same
 //! shape that one (`ALIKE`). Every glyph stays in its cell, so a text is as wide and as high as before. Hiragana and
-//! katakana (kana.rs) are wider than a cell and take the room they need, in the 5 × 7 font and the one for reading. A
-//! character neither font knows is drawn as its space (`shows` says which).
+//! katakana (kana.rs), Chinese and Korean (han.rs) and Thai (thai.rs) are wider than a cell and take the room they need, in
+//! the 5 × 7 font and the one for reading. A character neither font knows is drawn as its space (`shows` says which).
 
-use crate::kana;
 use crate::letters::{self, Letter};
+use crate::{han, kana, thai};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -28,12 +28,17 @@ pub enum Font {
 }
 
 impl Font {
-    /// How far this character moves the pen: in the two fonts of pixel-core all the same, but for Japanese letters.
+    /// How far this character moves the pen: in the two fonts of pixel-core all the same, but for the letters
+    /// of Asia (`asian`). A mark of Thai does not move it at all.
     pub fn advance(self, c: char) -> i32 {
         match self {
-            Font::Big => kana::letter(c).map_or(6, |l| l.wide + 1),
             Font::Tiny => 4,
-            Font::Book => book(c).wide + 1,
+            _ => match asian(c) {
+                Some((_, 1..)) => 0,
+                Some((l, _)) => l.wide + 1,
+                None if self == Font::Big => 6,
+                None => book(c).wide + 1,
+            },
         }
     }
 
@@ -69,13 +74,22 @@ impl Font {
     }
 }
 
+/// The letters of Japanese, Chinese, Korean and Thai, which the 5 × 7 font and the one for reading share, and how many columns
+/// left of the pen each begins (only a mark over or under the letter before it does).
+fn asian(c: char) -> Option<(Letter, i32)> {
+    if c < '\u{e00}' {
+        return None; // (most of what is written)
+    }
+    kana::letter(c).copied().or_else(|| han::letter(c)).map(|l| (l, 0)).or_else(|| thai::letter(c))
+}
+
 /// How the font for reading draws a character: a letter whose mark it lacks without it, any other it lacks as a space.
 fn book(c: char) -> &'static Letter {
     let near = || {
         let plain = bare(c.to_uppercase().next()?)?;
         letters::letter(if c.is_lowercase() { letters::small(plain) } else { plain })
     };
-    letters::letter(c).or_else(|| kana::letter(c)).or_else(near).unwrap_or(&letters::SPACE)
+    letters::letter(c).or_else(near).unwrap_or(&letters::SPACE)
 }
 
 // pixel-core's tables as they stand in surface.ts (taken from it by a script, not by hand).
@@ -377,18 +391,31 @@ fn glyphs() -> &'static Glyphs {
 
 /// The characters of one line as a font draws them: upper case (pixel-core's `toUpperCase`), one glyph each.
 pub fn chars_of(line: &str) -> impl Iterator<Item = char> + '_ {
-    line.chars().filter(|&c| c != '\r').flat_map(char::to_uppercase)
+    drawn(line).flat_map(char::to_uppercase)
 }
+
+/// A line's characters without those that nobody sees, each mark of Thai in its place.
+fn drawn(line: &str) -> impl Iterator<Item = char> + '_ {
+    thai::placed(line.chars().filter(|&c| c != '\r' && c != BREAK))
+}
+
+/// Unicode's space of no width: a line may break there.
+const BREAK: char = '\u{200b}';
 
 /// The same for any font: the one for reading has small letters of its own.
 pub fn letters_of(font: Font, line: &str) -> impl Iterator<Item = char> + '_ {
     let (book, most) = if font == Font::Book { (true, 1) } else { (false, 3) };
-    line.chars().filter(|&c| c != '\r').flat_map(move |c| c.to_uppercase().take(most).map(move |up| if book { c } else { up }))
+    drawn(line).flat_map(move |c| c.to_uppercase().take(most).map(move |up| if book { c } else { up }))
 }
 
 /// How far one line moves the pen at size 1, the pixel after its last letter with it.
 fn pen_way(font: Font, line: &str) -> i64 {
     letters_of(font, line).map(|c| font.advance(c) as i64).sum()
+}
+
+/// How far a newline moves down in this text: Thai, with its marks over and under the letters, needs more than a line has.
+pub fn step(font: Font, text: &str) -> i32 {
+    if font != Font::Tiny && text.chars().any(thai::is) { thai::LINE } else { font.line() }
 }
 
 /// The width of one line at size 1: pixel-core's `length * advance - 1`, 0 for an empty line.
@@ -397,43 +424,44 @@ pub fn line_width(font: Font, line: &str) -> i32 {
 }
 
 /// A text in lines of at most this width at size 1: words stay whole, and one that is wider than a line is broken. A
-/// newline begins a new line as well; several spaces are one. Japanese without spaces is one long word. Each line goes to `done` as soon as it is full.
+/// newline begins a new line as well; several spaces are one. Chinese breaks at any character, Japanese before a kanji, Thai where a space of no
+/// width stands; no line begins with a full stop or another sign that belongs to what is before it. Each line goes to
+/// `done` as soon as it is full.
 pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) -> Result<(), E>) -> Result<(), E> {
     let most = width.max(0) as i64 + 1;
     let space = font.advance(' ') as i64;
     for part in text.split('\n') {
-        // (a space of Japanese is one like the others)
         let (mut line, mut at) = (String::new(), 0);
+        // (a space of Japanese is one like the others)
         for word in part.split([' ', '\t', '\r', '\u{3000}']).filter(|w| !w.is_empty()) {
-            let way = pen_way(font, word);
-            if !line.is_empty() {
-                if at + space + way <= most {
-                    line.push(' ');
-                    line.push_str(word);
-                    at += space + way;
-                    continue;
-                }
-                done(&line)?;
-                line.clear();
-                at = 0;
-            }
-            if way <= most {
-                line.push_str(word);
-                at = way;
-                continue;
-            }
-            for c in word.chars() {
-                let way = pen_way(font, c.encode_utf8(&mut [0; 4]));
-                if at + way > most && !line.is_empty() {
-                    // (。 and っ begin no line: the letter before them comes along)
-                    let along = if kana::hangs(c) && line.chars().count() > 1 { line.pop() } else { None };
+            let mut gap = if line.is_empty() { 0 } else { space };
+            for piece in pieces(word) {
+                let way = pen_way(font, piece);
+                if !line.is_empty() && at + gap + way > most {
                     done(&line)?;
                     line.clear();
-                    line.extend(along);
-                    at = pen_way(font, &line);
+                    (at, gap) = (0, 0);
                 }
-                line.push(c);
-                at += way;
+                if gap > 0 {
+                    line.push(' ');
+                }
+                if way <= most {
+                    line.push_str(piece);
+                    at += gap + way;
+                    gap = 0;
+                    continue;
+                }
+                for c in piece.chars() {
+                    line.push(c);
+                    at = pen_way(font, &line);
+                    if at > most && line.chars().nth(1).is_some() {
+                        let cut = last_cut(&line);
+                        done(&line[..cut])?;
+                        line.drain(..cut);
+                        at = pen_way(font, &line);
+                    }
+                }
+                gap = 0;
             }
         }
         done(&line)?;
@@ -441,11 +469,34 @@ pub fn wrap<E>(font: Font, text: &str, width: i32, mut done: impl FnMut(&str) ->
     Ok(())
 }
 
+/// A word in the pieces that stay whole on a line.
+fn pieces(word: &str) -> impl Iterator<Item = &str> {
+    let mut rest = word;
+    std::iter::from_fn(move || {
+        let cut = rest.char_indices().zip(rest.chars().skip(1)).find(|&((_, a), b)| a == BREAK || (han::is(b) || han::is(a) && !kana::is(b)) && !together(a, b));
+        let (piece, more) = rest.split_at(cut.map_or(rest.len(), |((at, a), _)| at + a.len_utf8()));
+        rest = more;
+        Some(piece).filter(|p| !p.is_empty())
+    })
+}
+
+/// Whether no line ends between these two.
+fn together(a: char, b: char) -> bool {
+    kana::hangs(b) || "「『（［｛〈《【〔".contains(a) || thai::together(a, b)
+}
+
+/// Where a line that has become one character too wide ends: before that one, or earlier if they belong together.
+fn last_cut(line: &str) -> usize {
+    let two = line.char_indices().skip(1).zip(line.chars());
+    let last = line.char_indices().next_back().map_or(0, |(at, _)| at);
+    two.filter(|&((_, b), a)| !together(a, b)).last().map_or(last, |((at, _), _)| at)
+}
+
 /// Whether a text in this font shows this character: with its own glyph, or with the plain letter or sign it stands on
 /// where the font has no room for its mark. What it does not show is a gap in the text, as wide as a space (another alphabet, an
 /// emoji); a space and the ends of lines are none.
 pub fn shows(font: Font, c: char) -> bool {
-    c.is_whitespace()
+    c.is_whitespace() || c == BREAK
         || letters_of(font, c.encode_utf8(&mut [0; 4])).all(|c| {
             let mut some = false;
             glyph_dots(font, c, |_, _| some = true);
@@ -464,11 +515,11 @@ pub(crate) fn of_pixel_core(font: Font, c: char) -> bool {
 /// Calls `dot(dx, dy)` for every lit pixel of one character's glyph, (0, 0) its top left. (In the font for reading the
 /// marks of a capital lie over that, and a g hangs down to row 8.)
 pub fn glyph_dots(font: Font, c: char, mut dot: impl FnMut(i32, i32)) {
+    if let Some((l, back)) = asian(c).filter(|_| font != Font::Tiny) {
+        return l.dots(|x, y| dot(x - back, y));
+    }
     if font == Font::Book {
         return book(c).dots(dot);
-    }
-    if let Some(l) = kana::letter(c).filter(|_| font == Font::Big) {
-        return l.dots(dot);
     }
     let (cols, rows) = (font.cols(), font.rows(c));
     for (y, bits) in rows.iter().take(font.height() as usize).enumerate() {
@@ -516,11 +567,11 @@ mod tests {
         assert_eq!(picture(Font::Big, 'G'), [".####", "#....", "#....", "#..##", "#...#", "#...#", ".####"]);
         // lower case is upper case; what the font lacks is its space
         assert_eq!(picture(Font::Big, 'q'), [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"]);
-        assert_eq!(picture(Font::Big, '漢'), vec!["....."; 7]);
+        assert_eq!(picture(Font::Big, 'ع'), vec!["....."; 7]);
         assert_eq!(picture(Font::Tiny, 'A'), [".#.", "#.#", "###", "#.#", "#.#"]);
         assert_eq!(picture(Font::Tiny, 'x'), ["...", "#.#", ".#.", "#.#", "..."], "pixel-core's small cross");
         assert_eq!(picture(Font::Tiny, '?'), ["##.", "..#", ".#.", "...", ".#."], "kept from the runtime's own font");
-        assert_eq!(picture(Font::Tiny, '漢'), vec!["..."; 5]);
+        assert_eq!(picture(Font::Tiny, 'ع'), vec!["..."; 5]);
     }
 
     /// Nothing of pixel-core's own is drawn differently for the letters we added.
@@ -572,7 +623,7 @@ mod tests {
         }
         assert_eq!(book('ŀ'), book('l'));
         assert_eq!(book('−'), book('-'));
-        assert_eq!(book('漢'), &letters::SPACE);
+        assert_eq!(book('ع'), &letters::SPACE);
     }
 
     /// Russian and Ukrainian: every font has every letter of both, and within an alphabet no two look alike.
@@ -609,15 +660,15 @@ mod tests {
             for c in "aZ9?ßéŁ’№“ \n\u{a0}ґЇʼ".chars() {
                 assert!(shows(font, c), "{c:?} in {font:?}");
             }
-            for c in "漢한عनΩ🙂\u{301}".chars() {
+            for c in "عनΩ🙂\u{301}".chars() {
                 assert!(!shows(font, c), "{c:?} in {font:?}");
             }
         }
         // Japanese: kana and its signs in the two fonts that have room for them
-        for c in "あんがぱっャヴー〜、。「」『』・！？Ａｚ９｢ｶﾞ　".chars() {
+        for c in "あんがぱっャヴー〜、。「」『』・！？Ａｚ９｢ｶﾞ　漢龍们々한ㅋไทยก็ฯ฿๙\u{e49}\u{200b}".chars() {
             assert!(shows(Font::Big, c) && shows(Font::Book, c), "{c:?}");
         }
-        assert!(!shows(Font::Tiny, 'あ') && shows(Font::Tiny, 'Ａ'));
+        assert!("あ漢한ก".chars().all(|c| !shows(Font::Tiny, c)) && shows(Font::Tiny, 'Ａ'));
         // (three columns are too few for it)
         assert!(shows(Font::Big, '@') && !shows(Font::Tiny, '@'));
     }
@@ -642,6 +693,10 @@ mod tests {
             assert_eq!(line_width(font, "きって"), 8 + 6 + 8 - 1);
         }
         assert_eq!(line_width(Font::Big, "HPが"), 6 + 6 + 7);
+        // 10 a Chinese character or a Korean syllable; a mark of Thai takes nothing
+        assert_eq!((line_width(Font::Big, "开始游戏"), line_width(Font::Book, "게임")), (39, 19));
+        assert_eq!((line_width(Font::Book, "ก"), line_width(Font::Book, "กี้"), line_width(Font::Big, "ก\u{200b}ก")), (5, 5, 11));
+        assert_eq!((step(Font::Book, "game\nover"), step(Font::Book, "game\nเกม")), (11, 16));
     }
 
     #[test]
@@ -668,6 +723,15 @@ mod tests {
         assert_eq!(lines(Font::Big, "ねこ　いる", 100), ["ねこ いる"]);
         assert_eq!(lines(Font::Big, "ねことまって。", 31), ["ねこと", "まって。"]);
         assert_eq!(lines(Font::Big, "ねこねこ。あ", 31), ["ねこね", "こ。あ"]);
+        // Chinese anywhere, but 。 begins no line and 「 ends none; with kanji before them, and Korean at its spaces
+        assert_eq!(lines(Font::Book, "把鱼带回家。风暴来了", 52), ["把鱼带回", "家。风暴来", "了"]);
+        assert_eq!(lines(Font::Book, "他说「好的」", 31), ["他说", "「好的」"]);
+        assert_eq!(lines(Font::Book, "魚を持って帰る", 40), ["魚を", "持って", "帰る"]);
+        assert_eq!(lines(Font::Book, "HP 10 获得钥匙", 60), ["HP 10 获得钥", "匙"]);
+        assert_eq!(lines(Font::Book, "게임 시작", 30), ["게임", "시작"]);
+        // Thai where the space of no width stands, else between letters, never between a letter and what belongs to it
+        assert_eq!(lines(Font::Book, "เริ่ม\u{200b}เกม", 25), ["เริ่ม\u{200b}", "เกม"]);
+        assert_eq!(lines(Font::Book, "ที่นี่น้ำ", 20), ["ที่นี่", "น้ำ"]);
         // a space that does not break holds a sign to its word
         assert_eq!(lines(Font::Big, "ab cd\u{a0}?", 40), ["ab", "cd\u{a0}?"]);
     }

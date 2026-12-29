@@ -16,4 +16,5 @@ RUSTFLAGS="$RUSTFLAGS -C target-feature=+simd128" CFLAGS="$CFLAGS -msimd128" \
 cmp "$T"/{,simd/}wasm32-unknown-emscripten/release/pxs-web.js
 cp "$T"/wasm32-unknown-emscripten/release/{pxs-web.js,pxs_web.wasm} $web/
 cp "$T"/simd/wasm32-unknown-emscripten/release/pxs_web.wasm $web/pxs_web.simd.wasm
+cp crates/pxs-runtime/src/han-LICENSE.txt $web/letters.txt # (of the letters in it that are not ours)
 ls -la crates/pxs-export/web/

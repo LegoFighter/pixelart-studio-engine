@@ -45,7 +45,7 @@ for other in dist/players/*; do [ -d "$other" ] && cp -r "$other" "$STAGE/player
 RUSTFLAGS="$REMAP" cargo run -q --release -p pxs-port --example pack -- cablecar-otter "$STAGE/Cablecar Otter.pxge"
 cp THIRD-PARTY.md "$STAGE/"
 # (the licences of the typefaces that are built in)
-mkdir -p "$STAGE/LICENSES" && cp crates/pxs-editor/assets/*.txt "$STAGE/LICENSES/"
+mkdir -p "$STAGE/LICENSES" && cp crates/pxs-editor/assets/*.txt crates/pxs-runtime/src/han-LICENSE.txt "$STAGE/LICENSES/"
 # (the menu entry, its icon and the kind of file a save file is: ./install.sh puts them in place; the icon is drawn
 # by the editor itself)
 cp packaging/linux/studio.pixelart.engine.desktop packaging/linux/studio.pixelart.engine.xml packaging/linux/install.sh "$STAGE/"

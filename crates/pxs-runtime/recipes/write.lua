@@ -73,7 +73,9 @@ local function lay(o)
   end
   o.takes = takes
   o.rows = o.title and gfx.wrap(o.title, game.width - 32, BOOK) or {}
-  o.h = #o.rows * 11 + 34
+  o.step = 11   -- (a title in Thai needs more: its signs stand over and under the letters)
+  for _, row in ipairs(o.rows) do o.step = math.max(o.step, select(2, gfx.measure(row .. "\n", BOOK)) - 7) end
+  o.h = #o.rows * o.step + 34
   local W, room = game.width - 4, game.height - (o.y or 2) - o.h - 6
   local size, cols, lines = 28, 1, 1
   while true do
@@ -220,9 +222,9 @@ local function picture()
   local back = gfx.mix(colour("bg"), colour("bg"), 0) .. "ee"   -- (a name of the palette too)
   gfx.panel(x, y, w, on.h, back, colour("border"), colour("hi"))
   for i, row in ipairs(on.rows) do
-    gfx.text(game.width // 2, y - 4 + i * 11, row, colour("bright"), { font = "book", align = "center", shadow = colour("shadow") })
+    gfx.text(game.width // 2, y + 7 + (i - 1) * on.step + (on.step - 11), row, colour("bright"), { font = "book", align = "center", shadow = colour("shadow") })
   end
-  y = y + #on.rows * 11 + 7
+  y = y + #on.rows * on.step + 7
   local text = on.text
   while gfx.measure(text, BOOK) > w - 24 do text = text:sub(utf8.offset(text, 2)) end   -- (its end is where one writes)
   local size = words(text, x + 8, y, w - 20, 18, colour("bright"))

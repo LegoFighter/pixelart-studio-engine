@@ -41,7 +41,7 @@ fn a_name_is_written() {
         function draw() write.draw() end"#;
     for (language, letters, typed, is) in [
         ("de", "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜẞ-'", "Jörg", "Jörg"),
-        ("ru", "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ-'", "Семён 漢", "Семён"),
+        ("ru", "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ-'", "Семён ع", "Семён"),
         ("uk", "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ-'", "Мар'яна Ґ.", "Мар'яна Ґ."),
     ] {
         pxs_runtime::tongue::set(language);

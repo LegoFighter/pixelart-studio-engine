@@ -130,7 +130,10 @@ pub fn check_name(rel: &str) -> Result<(), String> {
 
 pub const LUA_LICENSE: &str = "Lua 5.4 — Copyright © 1994–2026 Lua.org, PUC-Rio.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n";
 
-pub const RUNTIME_NOTICE: &str = "This game runs on the pixelart.studio Engine runtime (Alpha).\nThe runtime is by pixelart.studio and it is free (The Unlicense): use it, copy it, change it, pass it on and sell it as you like, with this game or without it. It comes without any warranty, as far as the law allows.\nThe game's own code, data and art belong to its maker.\n";
+pub const RUNTIME_NOTICE: &str = "This game runs on the pixelart.studio Engine runtime (Alpha).\nThe runtime is by pixelart.studio and it is free (The Unlicense): use it, copy it, change it, pass it on and sell it as you like, with this game or without it. It comes without any warranty, as far as the law allows. Two parts in it are of others: Lua (lua.txt) and the letters of Chinese and Korean (letters.txt).\nThe game's own code, data and art belong to its maker.\n";
+
+/// The licence of the Chinese and Korean letters in the runtime's fonts, which goes wherever they go.
+pub const LETTERS_LICENSE: &str = pxs_runtime::han::LICENSE;
 
 /// One file of an export, by its place in the archive.
 struct Entry {
@@ -248,6 +251,7 @@ pub fn export(game_dir: &Path, target: Target, player: Option<&Path>, out_dir: &
     }
     let lic = if target == Target::MacOS { format!("{}.app/Contents/Resources/LICENSES", app_name(&def.name)) } else { format!("{root}LICENSES") };
     entries.push(Entry { path: format!("{lic}/lua.txt"), data: LUA_LICENSE.into(), exec: false });
+    entries.push(Entry { path: format!("{lic}/letters.txt"), data: LETTERS_LICENSE.into(), exec: false });
     entries.push(Entry { path: format!("{lic}/runtime.txt"), data: RUNTIME_NOTICE.into(), exec: false });
     for e in &entries {
         check_name(e.path.trim_start_matches(&data).trim_start_matches('/'))?;
@@ -323,6 +327,7 @@ fn web_entries(game_dir: &Path, def: &pxs_runtime::GameDef, name: &str) -> Resul
     }
     entries.push(Entry { path: format!("{root}data/manifest.json"), data: serde_json::to_vec(&manifest).unwrap(), exec: false });
     entries.push(Entry { path: format!("{root}LICENSES/lua.txt"), data: LUA_LICENSE.into(), exec: false });
+    entries.push(Entry { path: format!("{root}LICENSES/letters.txt"), data: LETTERS_LICENSE.into(), exec: false });
     entries.push(Entry { path: format!("{root}LICENSES/runtime.txt"), data: RUNTIME_NOTICE.into(), exec: false });
     for e in &entries {
         check_name(e.path.trim_start_matches(&root).trim_start_matches("data/"))?;

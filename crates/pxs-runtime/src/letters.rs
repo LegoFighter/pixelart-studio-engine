@@ -6,15 +6,15 @@
 //! What has a mark is put together from the letter and the mark (`ABOVE`, `BELOW`), small letters like their capitals. A
 //! capital under a mark of two rows gives one of its own seven, so that there is air between them. The letters of Russian
 //! and Ukrainian stand among the others, but for those that look like Latin ones (`ALIKE`); Д, Ц and Щ have their feet
-//! under the line. Japanese letters lie in kana.rs.
+//! under the line. Japanese letters lie in kana.rs, Thai in thai.rs, Chinese and Korean in han.rs.
 
 use crate::font::ALIKE;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// The rows of a letter: the first is `TOP` rows above the top of the capitals.
-const TOP: usize = 5;
-const ROWS: usize = TOP + 9;
+const TOP: usize = 6;
+const ROWS: usize = TOP + 10;
 
 /// How it is drawn: how wide, and its rows, the left column in the highest bit.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -351,6 +351,13 @@ fn marked(mut l: Letter, mark: &str, above: bool, second: bool) -> Letter {
 }
 
 impl Letter {
+    /// One of so many columns; its rows begin in row `first` (0: the capitals' top), the left column in the highest bit.
+    pub(crate) fn of<const N: usize>(wide: i32, first: i32, picture: [u16; N]) -> Letter {
+        let mut rows = [0; ROWS];
+        rows[(TOP as i32 + first) as usize..][..N].copy_from_slice(&picture);
+        Letter { wide, rows }
+    }
+
     /// Another one in the same cell, so many columns to the right.
     pub(crate) fn join(&mut self, other: &Letter, at: i32) {
         self.rows.iter_mut().zip(other.rows).for_each(|(row, more)| *row |= more >> at);

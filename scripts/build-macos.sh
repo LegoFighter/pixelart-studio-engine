@@ -23,7 +23,7 @@ cp dist/universal/pixelart-studio-engine "$APP/Contents/MacOS/"
 cp -r dist/players/* "$APP/Contents/Resources/players/"
 cp -r examples/sample-game "$APP/Contents/Resources/sample-game"
 cp THIRD-PARTY.md "$APP/Contents/Resources/"
-mkdir -p "$APP/Contents/Resources/LICENSES" && cp crates/pxs-editor/assets/*.txt "$APP/Contents/Resources/LICENSES/"
+mkdir -p "$APP/Contents/Resources/LICENSES" && cp crates/pxs-editor/assets/*.txt crates/pxs-runtime/src/han-LICENSE.txt "$APP/Contents/Resources/LICENSES/"
 # (the logo as the bundle's icon, drawn by the editor itself; iconutil is on every Mac)
 ICONSET=$(mktemp -d)/AppIcon.iconset && mkdir -p "$ICONSET"
 "$APP/Contents/MacOS/pixelart-studio-engine" --write-icon "$ICONSET/icon_256x256.png"

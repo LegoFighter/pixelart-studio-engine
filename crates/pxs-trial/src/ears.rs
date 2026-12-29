@@ -545,13 +545,17 @@ mod tests {
         assert!(sound(&story)["music"].is_null());
     }
 
-    // The games of the Engine's own that lie beside it, tuned by ear: not a word about one of them.
+    // The games of the Engine's own that lie beside it, tuned by ear: not a word about one of them. (Most of our games are not
+    // in the public repository: there it is the one that is.)
     #[test]
     fn our_own_games_hear_no_word() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/");
-        for name in ["accordion-climber", "alibi-clock", "ant-aqueduct", "bellows-knight"] {
+        let all = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/"));
+        for name in ["cablecar-otter", "accordion-climber", "alibi-clock", "ant-aqueduct", "bellows-knight"] {
+            if !all.join(name).exists() && name != "cablecar-otter" {
+                continue;
+            }
             let mut g = MemSource::default();
-            crate::folder(&std::path::Path::new(dir).join(name), "", &mut g).unwrap();
+            crate::folder(&all.join(name), "", &mut g).unwrap();
             let a = attempt(g, "e1").answer;
             assert_eq!(a["sound"], json!({ "music": null, "loud": null }), "{name}: {a}");
         }

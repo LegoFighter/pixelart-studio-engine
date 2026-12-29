@@ -300,10 +300,10 @@ fn units(text: &str) -> i32 {
     crate::font::chars_of(text).map(|c| c.len_utf16() as i32).sum()
 }
 
-/// How wide a text is in the 5 × 7 font: pixel-core's sum, and what Japanese letters (which it has none of) take beyond a cell.
+/// How wide a text is in the 5 × 7 font: pixel-core's sum, but for the letters of Asia (which it has none of).
 fn wide(text: &str) -> i32 {
-    let more: i32 = crate::font::chars_of(text).map(|c| Font::Big.advance(c) - 6).sum();
-    (units(text) * 6 + more - 1).max(0)
+    let way = |c: char| if Font::Big.advance(c) == 6 { 6 * c.len_utf16() as i32 } else { Font::Big.advance(c) };
+    (crate::font::chars_of(text).map(way).sum::<i32>() - 1).max(0)
 }
 
 // ---- what a function is given

@@ -6,7 +6,7 @@
 //! the two; where the plain letter fills that corner, the marked one has a narrower shape of its own (`MARKED`). Most of
 //! them are 8 wide. Katakana of half the width (ｶﾞ) are drawn as the others, the mark as a sign of its own.
 //!
-//! There are no kanji. Games of the first consoles did without them too: they wrote in kana, with a space between words.
+//! Kanji are in han.rs. (Games of the first consoles did without them: they wrote in kana, with a space between words.)
 
 use crate::letters::{drawn, Letter};
 use std::collections::HashMap;
@@ -22,6 +22,11 @@ pub(crate) fn letter(c: char) -> Option<&'static Letter> {
         return None;
     }
     ALL.get_or_init(all).get(&whole(c))
+}
+
+/// Whether it is one of hiragana or katakana (a sign is none).
+pub(crate) fn is(c: char) -> bool {
+    matches!(c, 'ぁ'..='ゖ' | 'ァ'..='ヺ')
 }
 
 /// Whether no line begins with it: it belongs to what stands before it.
@@ -243,6 +248,12 @@ const SIGNS: &[(char, &str)] = &[
     ('\u{3000}', "....... ....... ....... ....... ....... ....... ......."),
     ('、', ".... .... .... .... .... #... .#.."),
     ('。', ".... .... .... .... .#.. #.#. .#.."),
+    // (those of Chinese, which stand beside letters without a space: with more air than the Latin ones)
+    ('，', ".... .... .... .... .... .#.. #..."),
+    ('！', ".#.. .#.. .#.. .#.. .#.. .... .#.."),
+    ('？', ".###.. #...#. ....#. ..##.. ..#... ...... ..#..."),
+    ('：', ".... .#.. .#.. .... .#.. .#.. ...."),
+    ('；', ".... .#.. .#.. .... .#.. .#.. #..."),
     ('・', "... ... .#. ### .#. ... ..."),
     ('ー', "....... ....... ....... ####### ....... ....... ......."),
     ('〜', "....... ....... .##...# #..#..# #...##. ....... ......."),

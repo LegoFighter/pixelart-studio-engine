@@ -1345,7 +1345,7 @@ impl<'a, T: Target> Pen<'a, T> {
     /// down and right. Returns the width of the widest line.
     pub fn text(&mut self, x: i32, y: i32, s: &str, c: Rgba, st: &TextStyle) -> i32 {
         let k = st.size.max(1);
-        let step = st.font.line() * k;
+        let step = font::step(st.font, s) * k;
         let pass = |pen: &mut Self, ox: i32, oy: i32, col: Rgba| {
             for (n, l) in s.split('\n').enumerate() {
                 let w = font::line_width(st.font, l) * k;
@@ -1703,7 +1703,7 @@ pub fn measure(s: &str, font: Font, size: i32) -> (i32, i32) {
     let k = size.max(1);
     let lines = s.split('\n').count() as i32;
     let w = s.split('\n').map(|l| font::line_width(font, l)).max().unwrap_or(0);
-    (w * k, ((lines - 1) * font.line() + font.height()) * k)
+    (w * k, ((lines - 1) * font::step(font, s) + font.height()) * k)
 }
 
 /// The box text covers, its shadow too: left, top, width, height.

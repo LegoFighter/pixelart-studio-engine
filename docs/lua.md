@@ -525,6 +525,18 @@ local w, h = gfx.measure("SCORE 1200", opts)
 gfx.text(x, y, table.concat(gfx.wrap(text, 200, opts), "\n"), c, opts)   -- several lines, as far apart as they need
 ```
 
+**The letters are all there: a game needs no font of its own and no alphabet drawn by hand.** Write the text as it is
+spoken, in ordinary Unicode, and the Engine sets it in pixels, joins what has to be joined and turns what is read from the
+right:
+
+| what is written | in which font | rows apart |
+|---|---|---|
+| Latin letters with all their marks, Greek, Russian, Ukrainian | all three | 11 in `"book"`, 9 in 5 × 7, 6 in `"tiny"` |
+| Japanese, Chinese (simplified and traditional), Korean, Hebrew | `"book"` and 5 × 7 | 11 |
+| Thai, Arabic (and Persian), Hindi (and Marathi, Nepali) | `"book"` and 5 × 7 | 16 |
+
+What each of them asks for stands below. Only the name of the game on its title is worth drawing by hand.
+
 `opts` is a number (the size) or a table:
 
 | option | what |

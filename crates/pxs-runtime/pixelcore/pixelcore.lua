@@ -619,35 +619,91 @@ local KEYS = {
 for c in ("abcdefghijklmnopqrstuvwxyz"):gmatch(".") do KEYS[#KEYS + 1] = { "key:" .. c, "Key" .. c:upper() } end
 for d in ("0123456789"):gmatch(".") do KEYS[#KEYS + 1] = { "key:" .. d, "Digit" .. d } end
 
+-- What the card says of itself, in every language the fonts write.
 local WORDS = {
-  en = { controls = "Controls", close = "H or a click: back to the game" },
-  de = { controls = "Steuerung", close = "H oder ein Klick: zurück zum Spiel" },
+  en = { "Controls", "H or a click: back to the game" },
+  de = { "Steuerung", "H oder ein Klick: zurück zum Spiel" },
+  fr = { "Commandes", "H ou un clic : retour au jeu" },
+  es = { "Controles", "H o un clic: volver al juego" },
+  pt = { "Controles", "H ou um clique: voltar ao jogo" },
+  it = { "Comandi", "H o un clic: torna al gioco" },
+  nl = { "Besturing", "H of een klik: terug naar het spel" },
+  pl = { "Sterowanie", "H lub kliknięcie: powrót do gry" },
+  cs = { "Ovládání", "H nebo kliknutí: zpět do hry" },
+  sv = { "Kontroller", "H eller ett klick: tillbaka till spelet" },
+  da = { "Styring", "H eller et klik: tilbage til spillet" },
+  no = { "Styring", "H eller et klikk: tilbake til spillet" },
+  fi = { "Ohjaus", "H tai napsautus: takaisin peliin" },
+  ro = { "Comenzi", "H sau un clic: înapoi la joc" },
+  hu = { "Irányítás", "H vagy kattintás: vissza a játékhoz" },
+  tr = { "Kontroller", "H ya da tıklama: oyuna dön" },
+  el = { "Χειρισμός", "H ή κλικ: πίσω στο παιχνίδι" },
+  ru = { "Управление", "H или щелчок: назад в игру" },
+  uk = { "Керування", "H або клац: назад до гри" },
+  ja = { "操作", "H かクリックでゲームに戻る" },
+  zh = { "操作", "按 H 或点击返回游戏" },
+  ko = { "조작", "H 또는 클릭: 게임으로 돌아가기" },
+  th = { "การควบคุม", "H หรือคลิก: กลับไปที่เกม" },
+  ar = { "التحكم", "H أو نقرة: العودة إلى اللعبة" },
+  he = { "שליטה", "H או לחיצה: חזרה למשחק" },
+  hi = { "नियंत्रण", "H या क्लिक: खेल पर वापस" },
 }
+WORDS.nb = WORDS.no
+-- The tiny font has no letters for these, or none one can read a sentence in, so they take the larger one; two are read
+-- from the right.
+local LARGER = { ru = true, uk = true, el = true, ja = true, zh = true, ko = true, th = true, hi = true, ar = true, he = true }
+local FROM_RIGHT = { ar = true, he = true }
 
 local INK, EDGE, LIGHT = "#0c1020f0", "#5e729e", "#8ca4cc"
 
+-- The language the card can be written in as a whole: the player's, if every row has it, else English.
+local function cardIn(rows, lang)
+  if not WORDS[lang] then return "en" end
+  for _, row in ipairs(rows) do
+    if type(row.label) == "table" and not row.label[lang] then return "en" end
+  end
+  return lang
+end
+
 -- The card of controls, over the picture. `controls`: { keys = { "A / D" }, label = { en = "Steer" } } each.
 local function card(cfg, lang, w, h)
-  local words, rows = WORDS[lang] or WORDS.en, cfg.controls or {}
-  local cw, ch = min(w - 16, 300), 38 + #rows * 13
+  local rows = cfg.controls or {}
+  lang = cardIn(rows, lang)
+  local words, back = WORDS[lang], FROM_RIGHT[lang]
+  local font, step = not LARGER[lang] and "tiny" or nil, LARGER[lang] and 15 or 13
+  local cw, ch = min(w - 16, 300), 38 + #rows * step
   local x, y = (w - cw) // 2, (h - ch) // 2
+  local near, far = back and x + cw - 10 or x + 10, back and x + 10 or x + cw - 10
+  local from, to = back and "right" or "left", back and "left" or "right"
   gfx.rect(0, 0, w, h, "#05070eb0")
   gfx.panel(x, y, cw, ch, INK, EDGE, LIGHT)
-  gfx.text(x + 10, y + 8, cfg.title, "#eef5ff", { shadow = true })
-  gfx.text(x + cw - 10, y + 9, words.controls, LIGHT, { font = "tiny", align = "right" })
+  gfx.text(near, y + 8, cfg.title, "#eef5ff", { shadow = true, align = from })
+  gfx.text(far, y + (font and 9 or 8), words[1], LIGHT, { font = font, align = to })
   for i, row in ipairs(rows) do
-    local ry = y + 12 + i * 13
-    local label = type(row.label) == "table" and (WORDS[lang] and row.label[lang] or row.label.en) or row.label
-    gfx.text(x + 10, ry, label or "", "#cbd8ee", { font = "tiny" })
-    gfx.text(x + cw - 10, ry, table.concat(row.keys, "  "), "#ffd447", { font = "tiny", align = "right" })
+    local ry = y + 25 + (i - 1) * step
+    local label = type(row.label) == "table" and row.label[lang] or row.label
+    gfx.text(near, ry, label or "", "#cbd8ee", { font = font, align = from })
+    gfx.text(far, ry, table.concat(row.keys, "  "), "#ffd447", { font = "tiny", align = to })
   end
-  gfx.text(x + cw // 2, y + ch - 10, words.close, "#7083a8", { font = "tiny", align = "center" })
+  gfx.text(x + cw // 2, y + ch - (font and 10 or 13), words[2], "#7083a8", { font = font, align = "center" })
+end
+
+-- The language a game is told: the player's, if it is one of `languages` (a list; true: any), else English. A game that
+-- lists none is told "de", "zh" or "en", as all were until 2026-12-30: their tables of words have no others.
+local function tongue(languages)
+  local mine = game.language
+  if languages == true then return mine end
+  for _, l in ipairs(languages or { "de", "zh" }) do
+    if l == mine then return mine end
+  end
+  return "en"
 end
 
 -- Runs a game: call it once, from init(). It makes the surface, and from then on calls
 --   cfg.onStep(dt, input, audio)   sixty times a second, dt is always 1 / 60
 --   cfg.onDraw(surface, lang)      when a picture is due; what was drawn before is still there
 --   cfg.onRestart()                when the player presses R (may be left out)
+-- cfg.languages: those the game's words are in, { "en", "es", "ja" }; `lang` is the player's, or "en" (true: any).
 -- cfg.slug, cfg.title and cfg.controls name the game and fill the card that H or ? shows; M turns the sound off.
 -- `input`: held, pressed and released (sets of keys: input.pressed:has("KeyE")), pointer { x, y, inside, down,
 -- justPressed, justReleased, rightPressed }, and left, right, up, down, a, aPressed, b, bPressed. A is Space, Z, J or
@@ -732,8 +788,7 @@ function M.shell(cfg)
   end
 
   function _G.draw()
-    local lang = game.language
-    if lang ~= "de" and lang ~= "zh" then lang = "en" end
+    local lang = tongue(cfg.languages)
     surface:setOffset(0, 0)
     cfg.onDraw(surface, lang)
     gfx.draw(surface:image(), 0, 0)

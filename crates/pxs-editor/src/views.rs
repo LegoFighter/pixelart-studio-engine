@@ -484,10 +484,12 @@ impl Editor {
         console(ui, &mut self.console, h.max(120.0));
     }
 
-    /// What the Engine's own check says of the game's rules (pxs_runtime::rules), for a game that has some and runs.
+    /// What the Engine's own check says of the game's states and story, for a game that has some and runs.
     fn rules_part(&mut self, ui: &mut Ui) {
-        let Some(rules) = self.play.as_ref().map(|p| p.rt.rules()).filter(|r| r.any()) else { return };
-        let found: Vec<&String> = rules.flaws.iter().chain(&rules.broken).collect();
+        let found = self.logic_found();
+        if found.is_empty() && !self.play.as_ref().is_some_and(|p| p.rt.rules().any()) {
+            return;
+        }
         if found.is_empty() {
             ui.label(tr("The game keeps to its rules."));
         } else {
@@ -496,7 +498,7 @@ impl Editor {
             }
             if plain(ui, "Copy for your AI").clicked() {
                 let list = found.iter().map(|f| format!("- {f}")).collect::<Vec<_>>().join("\n");
-                self.copy(ui, format!("The engine's check of logic/game.machine.json found this. Change the Lua, the rules or both, so they agree:\n{list}"));
+                self.copy(ui, format!("The Engine tried every way through the game's states (logic/game.machine.json) and its story (data/story.json) and found this. Change the Lua, the files or both, so that nobody gets stuck:\n{list}"));
             }
         }
         ui.add_space(8.0);

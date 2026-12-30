@@ -35,6 +35,9 @@ pub(crate) fn none(s: &str) -> bool {
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Art {
+    /// the look the maker chose, by its id on pixelart.studio ("talewake"; its AI is shown that look's picture beside the game)
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub look: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub mood: String,
     /// "side", "top", "angle", "isometric", or words of the maker's
@@ -266,6 +269,7 @@ pub const STATES: [&str; 3] = ["new", "open", "done"];
 
 pub static ART_IS: Is = Is::Thing(
     &[
+        ("look", Is::Text(NAME)),
         ("mood", Is::Text(SENTENCE)),
         ("view", Is::Text(NAME)),
         ("outline", Is::Text(SHORT)),

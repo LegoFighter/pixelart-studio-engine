@@ -1480,9 +1480,14 @@ It stands where it can see what it speaks of: at the end of the script that hold
 An AI plays like somebody who has never seen the game, and then says what a player would: what was unclear, where it died and
 why, what was too easy, too hard or too long. A game that nobody has played to its end is not done.
 
-## Rules that are checked
+## States and story that are checked
 
-`logic/game.machine.json` holds the game's states as a state machine:
+A game that has more than a title, a round and an end gets traps nobody wrote on purpose: a shop one cannot leave, a door
+whose key is behind it. Write down which states there are and what leads from one to the next, and the Engine tries every way
+through them, by itself, each time the game is loaded. No proof tool is needed for it (no Lean, TLA+ or Z3), and no test
+script.
+
+`logic/game.machine.json` holds the states:
 
 ```json
 {"initial": "title",
@@ -1490,14 +1495,27 @@ why, what was too easy, too hard or too long. A game that nobody has played to i
  "ends": ["won", "lost"]}
 ```
 
-The engine checks it by itself, offline, each time the game is loaded: every state can be reached, none traps the
-player, and an end can be reached from everywhere (`ends`: the states a round ends in; without them only dead ends are
-looked for). While the game runs, call `game.enter("<state>")` wherever its state changes, with the names of the
-machine: a move the machine does not have is reported once under **Rules** on the Play page and in the log. The game
-is never stopped by it. Without the file `game.enter` does nothing.
+Every state can be reached, none traps the player, and an end can be reached from everywhere (`ends`: the states a round
+ends in; without them only dead ends are looked for). While the game runs, call `game.enter("<state>")` wherever its state
+changes, with the names of the machine: a move the machine does not have is reported once. That is what keeps the file and
+the Lua the same thing, so play the game through once after a change. What changes what is possible is a state of its own:
+with a key and a door, `cellar` and `cellar_with_key`. The game is never stopped by any of it, and without the file
+`game.enter` does nothing.
 
-Write no test scripts for the flow of a game: write its rules here, and the engine checks them. What the numbers do
-(damage, speed, score) and how it feels, only playing shows.
+The story in `data/story.json` is tried the same way where the game plays it with `recipes.story`: every quest that can be
+open and every answer that can be given, in every order. Found are
+
+- a quest that nothing opens, or that waits for one which is never done; quests that wait for each other,
+- a quest that opens and never ends, because no answer and no script finishes it,
+- a dialogue nobody ever hears, mostly because a later one of the same character is always said instead,
+- the answer after which a quest can never be done any more. If that is meant, a choice between two sides, write
+  `"optional": true` into the quest.
+
+What a script does with the story is read from its calls (`story.finish("first-bell")`): name the quest there, for a call
+with a variable may mean any, and then less is found. A story with too many ways to try is said to be one.
+
+What was found stands under `logic` in the answers of your tools, each with the way that leads there, and under **Rules** on
+the Play page of the Engine. What the numbers do (damage, speed, score) and how it feels, only playing shows.
 
 ## The story, and data
 
@@ -1519,7 +1537,9 @@ the top of a script), nil when there is none, an error that says where when it i
 Things name each other by `id` (small letters, digits and -, a letter first). A dialogue is what somebody says in one
 go: its `lines` (`by`: another speaker than `who`), then the `answers`, of which each may lead on (`to`: a dialogue),
 open a quest (`opens`) or finish one (`finishes`). `when` is its condition: a quest that is `"new"`, `"open"` or
-`"done"`. A quest can be opened when those in `after` are done. Your own fields stay in the file; the page does not
+`"done"`. Of a character's dialogues `story.with` takes the last one in the list whose condition holds: the first words stand
+first, what comes later in the game behind them. A quest can be opened when those in `after` are done. Whether every quest
+has its end is checked for you ("States and story that are checked"). Your own fields stay in the file; the page does not
 show them.
 
 `recipes.story` plays it, with keys, the mouse or a finger, in the font for reading:
@@ -1704,8 +1724,10 @@ Its game.json needs no more than `{ "name": "Spark Catcher", "width": 384, "heig
 **The shell.** `pc.shell{ … }`, called once from `init()`, runs the game: it makes the surface, defines `update` and `draw`
 itself (a game with a shell has none of its own) and calls `onStep(dt, input, audio)` sixty times a second (`dt` is
 always 1/60), `onDraw(surface, lang)` for every picture and `onRestart()` when the player presses R. H or ? shows the
-card of controls (`title`, and `controls`: a list of `{ keys = { … }, label = "…" }`, or `label = { en = …, de = … }`), M
-turns the sound off. `width` and `height` where the picture is not 384 × 216. What the player does is in `input`:
+card of controls (`title`, and `controls`: a list of `{ keys = { … }, label = "…" }`, or `label = { en = …, es = …, ja = … }`:
+in the player's language if every row has it, in any script the fonts write), M turns the sound off. `languages = { "en",
+"es", "ja" }` says which languages the game's own words are in: `lang` in `onDraw` is then the player's if it is one of
+them, else "en" (without it only "en", "de" and "zh" come; `true`: whatever the player speaks). `width` and `height` where the picture is not 384 × 216. What the player does is in `input`:
 
 | | |
 |---|---|
@@ -2002,7 +2024,8 @@ before the newest day here: read what is newer than the game, change what applie
 
 **New, and nothing to do for it:** all three fonts have the letters of Russian, Ukrainian and Greek, two of them Japanese,
 Chinese, Korean, Thai, Hebrew, Arabic and Hindi (the part "Text" says how each is set). A game that left one of them out can
-have it now, if its maker wants.
+have it now, if its maker wants. A game on `pixelcore`'s shell says with `languages = { "en", "es", "ja" }` which ones its
+words are in, and gets the player's in `onDraw`; until 2026-12-30 it was told "en", "de" or "zh" only.
 
 ### 2026-12-26
 

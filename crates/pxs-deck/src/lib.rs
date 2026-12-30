@@ -8,6 +8,7 @@
 //! - scenes.rs, look.rs, pixels.rs: the Engine's own slides, painted from the game's picture. No Lua runs for them.
 //! - living.rs: a slide the agent drew in Lua, run by the game's runtime within narrower limits.
 //! - talk.rs: a dialogue that plays itself.
+//! - plot.rs: whether the story can be played to its end, every way through it.
 
 pub mod facts;
 pub mod keys;
@@ -15,6 +16,7 @@ pub mod living;
 pub mod look;
 pub mod pixels;
 pub mod player;
+pub mod plot;
 pub mod scenes;
 pub mod talk;
 #[cfg(test)]

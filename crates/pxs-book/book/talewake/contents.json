@@ -1,0 +1,8 @@
+{
+  "game": { "slug": "talewake", "title": "Talewake", "url": "https://pixelart.studio/games/talewake" },
+  "original": "engine",
+  "examples": [
+    { "name": "blossom-tree" },
+    { "name": "villager" }
+  ]
+}

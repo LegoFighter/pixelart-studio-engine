@@ -1,0 +1,16 @@
+{
+  "example": "lychmoor/hooded-walker",
+  "original": "engine",
+  "calls": [
+    [42,72],
+    [84,72,"walk",0.25],
+    [126,72,"walk",0.75,"rust"],
+    [176,72,"lift",0,"moss"],
+    [218,72,"back",0.2],
+    [254,72,"back",0.7,"rust"]
+  ],
+  "surface": [284, 84],
+  "background": "#1a2a28",
+  "at": [13, 19],
+  "size": [256, 60]
+}

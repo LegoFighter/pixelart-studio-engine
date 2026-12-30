@@ -347,7 +347,8 @@ impl Editor {
                 if let Some(text) = &saved {
                     rt.load_save(text);
                 }
-                self.play = Some(crate::app::PlaySession { rt, src, state, frame: pxs_runtime::Frame::new(w, h), glide: pxs_runtime::Glide::new(w, h), fine: 1, tex: None, input: Default::default(), keys: Default::default(), sound, save, focused: None, veiled: false, left: false, at: Rect::NOTHING });
+                let plot = pxs_deck::plot::of(&src.0);
+                self.play = Some(crate::app::PlaySession { rt, src, plot, state, frame: pxs_runtime::Frame::new(w, h), glide: pxs_runtime::Glide::new(w, h), fine: 1, tex: None, input: Default::default(), keys: Default::default(), sound, save, focused: None, veiled: false, left: false, at: Rect::NOTHING });
                 self.played();
             }
             Err(e) => {
@@ -913,6 +914,10 @@ impl Editor {
         if let Some(page) = self.view.slides() && let Some(s) = self.decks.current(page) {
             out["slide"] = json!(s.id);
         }
+        let logic = self.logic_found();
+        if !logic.is_empty() {
+            out["logic"] = json!(logic);
+        }
         if let Some(e) = &error {
             out["error"] = error_said(e);
             if ran.is_some() {
@@ -933,6 +938,15 @@ impl Editor {
             all.push(Out::Png(crate::mcp::larger(&i, k).to_png()));
         }
         crate::mcp::marked_foreign(self.file.as_ref().is_some_and(|f| f.opened), all)
+    }
+
+    /// What the Engine found in the game's states (pxs_runtime::rules) and in its story (pxs_deck::plot), with where it is
+    /// wrong first, as the site's own trial start says it.
+    pub fn logic_found(&self) -> Vec<String> {
+        let Some(p) = &self.play else { return vec![] };
+        let rules = p.rt.rules();
+        let states = rules.flaws.iter().chain(&rules.broken).take(12).map(|f| format!("rules: {f}"));
+        p.plot.iter().map(|f| format!("story: {f}")).chain(states).collect()
     }
 
     /// `listen`: what the maker marked in the game, what they said of the slides, and whether anything of it is new.

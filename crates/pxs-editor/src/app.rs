@@ -309,6 +309,8 @@ pub struct PlaySession {
     /// what runs, and its short name (play.rs)
     pub src: std::rc::Rc<pxs_runtime::MemSource>,
     pub state: String,
+    /// what is wrong with its story, every way through it (pxs_deck::plot)
+    pub plot: Vec<String>,
     /// the picture on whole pixels, and as the screen shows it (`camera.glide`), `fine` of the screen's to a pixel
     pub frame: pxs_runtime::Frame,
     pub glide: pxs_runtime::Glide,

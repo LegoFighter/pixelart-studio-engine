@@ -1,0 +1,9 @@
+{
+  "game": { "slug": "lychmoor", "title": "Lychmoor", "url": "https://pixelart.studio/games/lychmoor" },
+  "original": "engine",
+  "examples": [
+    { "name": "hooded-walker" },
+    { "name": "lantern-light" },
+    { "name": "stone-cottage" }
+  ]
+}

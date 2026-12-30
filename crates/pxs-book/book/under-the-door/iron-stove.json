@@ -1,0 +1,13 @@
+{
+  "example": "under-the-door/iron-stove",
+  "original": "engine",
+  "calls": [
+    [52,120,0,0.2],
+    [148,120,0.55,0.7],
+    [246,120,1,1.2]
+  ],
+  "surface": [300, 130],
+  "background": "#332050",
+  "at": [20, 13],
+  "size": [280, 117]
+}

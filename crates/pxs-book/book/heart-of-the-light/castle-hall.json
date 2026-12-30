@@ -1,0 +1,13 @@
+{
+  "example": "heart-of-the-light/castle-hall",
+  "original": "engine",
+  "calls": [
+    [0,0,320,180,"ruin",1.1],
+    [0,180,160,180,"morning",0.4],
+    [160,180,160,180,"ember",0.9,160]
+  ],
+  "surface": [320, 360],
+  "background": "#05080d",
+  "at": [0, 0],
+  "size": [320, 360]
+}

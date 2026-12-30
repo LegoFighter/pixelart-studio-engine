@@ -1,0 +1,12 @@
+{
+  "example": "candlemas-ice/snow-chalet",
+  "original": "engine",
+  "calls": [
+    [84,160,{"deep":52,"seed":5,"shutters":"red","storeys":1,"w":78}],
+    [226,162,{}]
+  ],
+  "surface": [320, 180],
+  "background": "#3a3670",
+  "at": [32, 21],
+  "size": [254, 145]
+}

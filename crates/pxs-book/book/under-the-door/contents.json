@@ -1,0 +1,8 @@
+{
+  "game": { "slug": "under-the-door", "title": "Under the Door", "url": "https://pixelart.studio/games/under-the-door" },
+  "original": "engine",
+  "examples": [
+    { "name": "iron-stove" },
+    { "name": "moonlit-room" }
+  ]
+}

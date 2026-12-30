@@ -1,5 +1,5 @@
 //! The language of whoever plays is one for the whole program, so what depends on it is tried in a program of its own.
-use pxs_runtime::{Input, MemSource, Runtime};
+use pxs_runtime::{Frame, Input, MemSource, Runtime};
 use std::{collections::BTreeMap, rc::Rc};
 
 /// (one test, since tests run side by side)
@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, rc::Rc};
 fn a_game_speaks_the_players_language() {
     the_words_for_a_key();
     a_name_is_written();
+    pixelcore_speaks_what_a_game_says_it_does();
 }
 
 fn the_words_for_a_key() {
@@ -66,5 +67,49 @@ fn a_name_is_written() {
         i.key_down("enter");
         step(&mut rt, &mut i);
         assert_eq!(rt.take_log(), [letters, is], "{language}");
+    }
+}
+
+/// A game on pixelcore's shell is told the player's language when it has it. One that says nothing of languages is told what
+/// all were told before: its words may be a table of three. The card of controls is in one language, whole, and the fonts
+/// have every letter of it.
+fn pixelcore_speaks_what_a_game_says_it_does() {
+    let run = |language: &str, says: &str, label: &str| {
+        pxs_runtime::tongue::set(language);
+        let main = format!(
+            r#"
+            local pc = require("pixelcore")
+            function init()
+              pc.shell{{ slug = "t", title = "The Lamp", {says} controls = {{ {{ keys = {{ "A / D" }}, label = {label} }} }},
+                onStep = function() end, onDraw = function(s, lang) if lang ~= told then told = lang print(lang) end end }}
+            end"#
+        );
+        let files = BTreeMap::from([("game.json".to_string(), br#"{"name": "T", "width": 384, "height": 216}"#.to_vec()), ("scripts/main.lua".to_string(), main.into_bytes())]);
+        let mut rt = Runtime::load(Rc::new(MemSource(files))).unwrap();
+        let mut i = Input::default();
+        i.key_down("h");
+        rt.step(1.0 / 60.0, &i);
+        let mut f = Frame::new(384, 216);
+        rt.render(&mut f);
+        assert_eq!(rt.error, None);
+        // (to look at: PICTURES=<folder>)
+        if let Ok(to) = std::env::var("PICTURES") {
+            let raw: Vec<u8> = f.px.iter().flat_map(|c| [(c >> 16) as u8, (c >> 8) as u8, *c as u8]).collect();
+            std::fs::write(format!("{to}/card-{language}.ppm"), [b"P6 384 216 255\n".to_vec(), raw].concat()).unwrap();
+        }
+        rt.take_log()
+    };
+    let label = r#"{ en = "Steer", de = "Lenken", fr = "Diriger", ja = "動かす", ar = "توجيه", ru = "Рулить" }"#;
+    for (language, says, told) in [
+        ("fr", "", "en"),
+        ("de", "", "de"),
+        ("zh", "", "zh"),
+        ("fr", r#"languages = { "en", "fr" },"#, "fr"),
+        ("ja", r#"languages = { "en", "fr" },"#, "en"),
+        ("ja", "languages = true,", "ja"),
+        ("ar", "languages = true,", "ar"),
+        ("ru", "languages = true,", "ru"),
+    ] {
+        assert_eq!(run(language, says, label), [told], "{language} with {says:?}: and nothing else in the log, such as a letter no font has");
     }
 }

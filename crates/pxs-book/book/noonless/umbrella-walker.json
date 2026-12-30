@@ -1,0 +1,15 @@
+{
+  "example": "noonless/umbrella-walker",
+  "original": "engine",
+  "calls": [
+    [22,46,0.1],
+    [60,46,0.2,"cream",true],
+    [98,46,0.4,"red",true,[1,"#ff6a30",1]],
+    [136,46,0.7,"ochre",false,[1,"#ffb060",0.9]],
+    [174,46,0.52,"tarp",true,[-1,"#ffa050",0.8]]
+  ],
+  "surface": [200, 52],
+  "background": "#11211f",
+  "at": [11, 1],
+  "size": [179, 46]
+}

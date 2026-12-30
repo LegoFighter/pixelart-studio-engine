@@ -1,0 +1,11 @@
+{
+  "example": "lychmoor/lantern-light",
+  "original": "engine",
+  "calls": [
+    [0,0,320,180,138,98,1.2,[[184,82],[226,132],[86,58],[288,60]]]
+  ],
+  "surface": [320, 180],
+  "background": "#05060a",
+  "at": [0, 0],
+  "size": [320, 180]
+}

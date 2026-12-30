@@ -16,7 +16,7 @@ All of them lie among the game's own files, so the cloud save and a save file ca
 | File | What | Who writes it |
 |---|---|---|
 | `game.json` | `palette` (name → `#rrggbb`), `light` (`day`, `dusk`, `night`), `idea` (the idea card) | the agent |
-| `design/art.json` | mood, view, outline, light, never, order of the palette, references | the agent |
+| `design/art.json` | look, mood, view, outline, light, never, order of the palette, references | the agent |
 | `design/mechanic.json` | loop, controls, win, lose | the agent |
 | `data/story.json` | characters, quests, dialogues; the game's Lua reads it too | the agent |
 | `design/deck.json` | order, other words, slides left out, slides of the agent's own | the agent |
@@ -33,7 +33,7 @@ Whoever shows a text shows it as text. An **id** is 1 to 40 characters of `a-z`,
 
 ### The facts (as they are)
 
-`design/art.json`: `mood` (300 characters), `view` (`side`, `top`, `angle`, `isometric`, or 60 characters of one's own),
+`design/art.json`: `look` (the id of the look chosen on pixelart.studio, for the AI; it stands on no slide), `mood` (300 characters), `view` (`side`, `top`, `angle`, `isometric`, or 60 characters of one's own),
 `outline` (200), `light` (200), `never` (300), `order` (names of the palette, at most 64), `names` (at most 64 of
 `{"colour": a name of the palette, "name": 40}`: what a person calls that colour), `references` (at most 5 of
 `{"from": "library" | "example", "id": 80, "name": 80}`).

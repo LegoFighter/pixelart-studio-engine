@@ -44,6 +44,8 @@ const DRAWN: u32 = 6;
 /// The last lines a game printed, and how long one may be.
 const LOG_MOST: usize = 20;
 const LINE_MOST: usize = 300;
+/// So many flaws of the game's states are named.
+const LOGIC_MOST: usize = 8;
 
 /// What is pressed, one after the other from the first second on, each for a third of the half second it has: what most
 /// games begin with, then what they are played with.
@@ -124,6 +126,7 @@ pub fn attempt_for(game: MemSource, engine: &str, most: u32) -> Outcome {
     let (mut log, mut steps, mut pressed) = (Vec::new(), 0, None);
     let (begun, mut loading) = (Instant::now(), Duration::ZERO);
     let (scripts, mut ears, mut sound) = (scripts(&game), ears::Ears::default(), Json::Null);
+    let mut logic = story(&game);
     let (game, mut said) = (Rc::new(game), Json::Null);
     let (error, picture) = match Runtime::load_seeded(game.clone(), Some(1)) {
         Err(e) => (Some(e), Vec::new()),
@@ -149,6 +152,7 @@ pub fn attempt_for(game: MemSource, engine: &str, most: u32) -> Outcome {
                     loading = begun.elapsed();
                 }
             }
+            logic.extend(states(&rt));
             rt.redraw();
             match &rt.error {
                 Some(e) => (Some(e.clone()), Vec::new()),
@@ -176,7 +180,8 @@ pub fn attempt_for(game: MemSource, engine: &str, most: u32) -> Outcome {
         "seconds": (steps as f64 / 6.0).round() / 10.0,
         "pressed": pressed.unwrap_or_default(),
         "loading": (loading.as_secs_f64() * 100.0).round() / 100.0,
-        "log": last(&log),
+        "log": last(&without(log, &logic)),
+        "logic": logic,
         "sound": sound,
         "words": said,
     });
@@ -284,6 +289,7 @@ pub fn played(mut game: MemSource, ask: &Json, engine: &str) -> Outcome {
         begins_with(&mut game, head);
     }
     let (scripts, own_library, mut said) = (scripts(&game), game.0.contains_key(OWN_LIBRARY), Json::Null);
+    let mut logic = vec![];
     let error = match Runtime::load_seeded(Rc::new(game), Some(ask["seed"].as_i64().unwrap_or(1))) {
         Err(e) => Some(e),
         Ok(mut rt) => {
@@ -352,6 +358,8 @@ pub fn played(mut game: MemSource, ask: &Json, engine: &str) -> Outcome {
             }
             rt.redraw();
             hears(rt.take_log(), &mut log, &mut small);
+            // (played through, it has been where the few keys of a trial start do not lead)
+            logic = states(&rt);
             quit = rt.quit();
             said = words.map_or(Json::Null, |w| w.says());
             if rt.error.is_none() {
@@ -373,7 +381,8 @@ pub fn played(mut game: MemSource, ask: &Json, engine: &str) -> Outcome {
         "quit": quit,
         "did": did,
         "eyes": eyes,
-        "log": last(&log),
+        "log": last(&without(log, &logic)),
+        "logic": logic,
         "small": small,
         "words": said,
     });
@@ -398,6 +407,26 @@ fn hears(lines: Vec<String>, log: &mut Vec<String>, small: &mut Option<u32>) {
             None => log.push(l),
         }
     }
+}
+
+/// What is wrong with the story, every way through it (plot.rs of pxs-deck).
+fn story(game: &MemSource) -> Vec<String> {
+    pxs_deck::plot::of(&game.0).into_iter().map(|f| format!("story: {f}")).collect()
+}
+
+/// What is wrong with the game's states as `logic/game.machine.json` has them, and where the running game left them.
+fn states(rt: &Runtime) -> Vec<String> {
+    let rules = rt.rules();
+    let found: Vec<String> = rules.flaws.into_iter().chain(rules.broken).map(|f| format!("rules: {f}")).collect();
+    let more = found.len().saturating_sub(LOGIC_MOST);
+    let mut out: Vec<String> = found.into_iter().take(LOGIC_MOST).collect();
+    out.extend((more > 0).then(|| format!("rules: and {more} more like these")));
+    out
+}
+
+/// The log without the lines that say the same.
+fn without(log: Vec<String>, logic: &[String]) -> Vec<String> {
+    log.into_iter().filter(|l| !logic.iter().any(|f| l.ends_with(f.trim_start_matches("rules: ")))).collect()
 }
 
 /// The last lines, none of them endless.
@@ -466,6 +495,23 @@ mod tests {
         assert!(a["error"].as_str().unwrap().starts_with("scripts/main.lua:1: "), "{a}");
         let (a, _) = tried("function update() while true do end end");
         assert!(a["error"].as_str().unwrap().contains("too long"), "{a}");
+    }
+
+    // What is wrong with the states and the story of a game that runs, once, and not in its log as well.
+    #[test]
+    fn a_trap_in_the_rules_or_the_story_is_found() {
+        let main = "local story = require('recipes.story')
+            function init() game.enter('title') end
+            function update() if input.pressed('start') then game.enter('shop') print('in the shop') story.open('bell') end end
+            function draw() end";
+        let mut g = game(main);
+        g.0.insert("logic/game.machine.json".into(), br#"{"initial":"title","states":{"title":{"start":"play"},"play":{}}}"#.to_vec());
+        g.0.insert("data/story.json".into(), br#"{"quests":[{"id":"bell"}]}"#.to_vec());
+        let a = attempt(g, "e1").answer;
+        let logic: Vec<&str> = a["logic"].as_array().unwrap().iter().map(|l| l.as_str().unwrap()).collect();
+        assert!(logic.len() == 3 && logic[0].starts_with("story: the quest “bell” opens and never ends") && logic[1].contains("“play” is a dead end") && logic[2].contains("from “title” to “shop”"), "{a}");
+        assert!(a["runs"] == true && a["log"].as_array().unwrap().iter().all(|l| l == "in the shop"), "{a}");
+        assert_eq!(tried("function draw() end").0["logic"], serde_json::json!([]));
     }
 
     // Everything that is pressed is let go of again, and a click is one in the middle of the picture.

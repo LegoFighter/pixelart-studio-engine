@@ -1372,6 +1372,22 @@ print(game.width, game.height, math.random())     -- print goes to log and shot
 "##;
 
 /// A whole game, in a page: how the parts sit together. (A test runs it.)
+/// That the Engine checks what a game can get into, and what has to be written down for it.
+const NOBODY_STUCK: &str = r##"## Nobody gets stuck, and the Engine checks that
+
+As soon as the game has more than a title, a round and an end (rooms, a shop, a key, quests, chapters), write its states into
+`logic/game.machine.json` and call `game.enter("<state>")` where they change:
+
+```json
+{"initial": "title", "states": {"title": {"start": "play"}, "play": {"hit": "lost", "win": "won"}, "won": {"again": "play"}, "lost": {"again": "play"}}, "ends": ["won", "lost"]}
+```
+
+Quests and dialogues stand in `data/story.json`, played by `recipes.story` (topic story). Every way through both is tried when
+the game starts, and `look` names under `logic` where a player is trapped, which quest never ends and what nobody ever hears.
+Topic states has the rest.
+
+"##;
+
 const FIRST_GAME: &str = r##"local x, drops, score, best = 0, {}, 0, 0
 
 function init()
@@ -1405,7 +1421,7 @@ end
 "##;
 
 /// The parts one asks for, each by a word of its heading, and what is in it.
-const TOPICS: [(&str, &str); 25] = [
+const TOPICS: [(&str, &str); 26] = [
     ("game.json", "every field: size, palette, controls, the card, the preview, the idea card"),
     ("sprites", "assets on the screen: sides, animations, outlines, tints; and figures drawn in code, frame by frame (sprite.sheet)"),
     ("input", "keys, mouse, wheel, every finger, typing, the player's own keys, buffered presses"),
@@ -1423,6 +1439,7 @@ const TOPICS: [(&str, &str); 25] = [
     ("agent", "game.agent: the eyes and hands you give yourself, to play the game with play"),
     ("sharing", "game.share: the player sends friends a card of how a round ended"),
     ("story", "data files, and characters, quests and dialogues that a recipe plays"),
+    ("states", "write down the states of the game, and the Engine tries every way through them and through the story: dead ends, quests without an end, dialogues nobody hears"),
     ("slides", "the slides of Art Direction, Core Mechanic and Story, and how to draw one"),
     ("recipes", "the built-in helpers with every option: juice, particles, menus, dialogue"),
     ("pixelcore", "the small engine our own 2D pixel games are written on, for a game whose maker chose that look, with a whole small game"),
@@ -1531,7 +1548,7 @@ fn guide(topic: &str) -> String {
     let t = OTHER_WORDS.iter().find(|(_, w)| w.contains(&asked.as_str())).map_or(asked.as_str(), |(t, _)| t);
     let all = all_parts();
     match t {
-        "" => return format!("{GUIDE_HEAD}{}{}{FIRST_CALLS}## A whole game, in a page\n\nHow the parts sit together; not an idea to build.\n\n```lua\n{FIRST_GAME}```\n\n## The parts\n\nThis is the beginning. Before you write, ask with topic for the parts your game needs: game.json always, and mostly input, shapes or images, text and sound.\n\n{}", parts(LUA_MD, "## ", "the game folder"), parts(LUA_MD, "## ", "the three functions"), index()),
+        "" => return format!("{GUIDE_HEAD}{}{}{FIRST_CALLS}## A whole game, in a page\n\nHow the parts sit together; not an idea to build.\n\n```lua\n{FIRST_GAME}```\n\n{NOBODY_STUCK}## The parts\n\nThis is the beginning. Before you write, ask with topic for the parts your game needs: game.json always, and mostly input, shapes or images, text and sound.\n\n{}", parts(LUA_MD, "## ", "the game folder"), parts(LUA_MD, "## ", "the three functions"), index()),
         "all" => return format!("{GUIDE_HEAD}{all}"),
         "index" => return format!("{GUIDE_HEAD}{}", index()),
         _ => {}

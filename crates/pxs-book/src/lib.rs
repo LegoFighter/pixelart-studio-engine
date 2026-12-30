@@ -5,7 +5,9 @@
 //!
 //! Every example is `book/<game>/<name>.lua` with the picture of its original beside it (`<name>.png`, taken by
 //! `tools/book` from the game's own TypeScript) and the arguments it was taken with (`<name>.json`). The test
-//! `tests/check.rs` draws each example with the runtime and holds it to that picture, pixel by pixel. The book is
+//! `tests/check.rs` draws each example with the runtime and holds it to that picture, pixel by pixel. The examples in
+//! the manner of our large games (Talewake, Lychmoor and the others) were written for the book: their picture is what
+//! the Engine drew from them when they were approved, and "How:" names the look they belong to. The book is
 //! embedded here as the runtime embeds its recipes; the runtime and the player do not depend on this crate, so no
 //! export carries it.
 //!
@@ -304,6 +306,25 @@ mod tests {
         assert_eq!(get("Lightning-Herder/Herder").map(|e| e.name.as_str()), Some("lightning-herder/herder"));
         assert_eq!(get("tin-car").map(|e| e.name.as_str()), Some("matchbox-rally/tin-car"));
         assert!(get("nothing").is_none());
+    }
+
+    #[test]
+    fn a_look_finds_its_examples() {
+        // the looks by the names the maker reads (an apostrophe of either kind), each with its game
+        for (look, game) in [
+            ("Storybook", "talewake"),
+            ("Night and lantern light", "lychmoor"),
+            ("Wet city from above", "noonless"),
+            ("Doll\u{2019}s houses", "underspan"),
+            ("Doll's houses", "underspan"),
+            ("Castle in the rain", "heart-of-the-light"),
+            ("A house cut open", "under-the-door"),
+            ("Clear cold evening", "candlemas-ice"),
+        ] {
+            let its = all().iter().filter(|e| e.game == game).count();
+            let found: Vec<&str> = search(look).iter().take(its).map(|e| e.game).collect();
+            assert!(its >= 2 && found.iter().all(|g| *g == game), "{look}: {found:?}");
+        }
     }
 
     #[test]

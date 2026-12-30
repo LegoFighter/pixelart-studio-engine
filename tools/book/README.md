@@ -2,8 +2,9 @@
 
 The engine carries a book of drawing examples (`crates/pxs-book`): small pieces of Lua that draw one thing each, the
 way our own pixel games draw it. A user's coding agent looks them up over the app's MCP (`examples`,
-`example`) and builds from them. Every example comes from one of our own games, was ported to the engine's
-Lua by hand and is held to its original's picture by `cargo test -p pxs-book`.
+`example`) and builds from them. Most examples come from one of our own small games, were ported to the engine's
+Lua by hand and are held to their original's picture by `cargo test -p pxs-book`. The others show how our seven large
+games are painted ("Examples in the manner of the large games").
 
 This folder is the tool that cuts a game into examples and photographs the originals. It needs a checkout of the
 games' TypeScript, which is not public, and Node 22 (no packages, no network, no model). The tests need neither: what
@@ -89,6 +90,29 @@ A whole game is later assembled from its examples, so each of them is a part tha
 - The pen as it was: whoever changes `gfx.blend`, `gfx.target`, `gfx.layer` or `gfx.world` puts back what was there.
 - The whole function, not the photographed call: every argument of the original, with its defaults; what is built
   once (a canvas) is right on every later call and for other arguments.
+
+## Examples in the manner of the large games
+
+Talewake, Lychmoor, Noonless, Underspan, Heart of the Light, Under the Door and Candlemas Ice are large games whose
+pictures are for the most part not drawn by code. Their examples are therefore not ports: each is written for the book,
+a small function that paints one thing the way its game looks, at that game's pixel size. There is no TypeScript, no cut
+and no photograph; the example's picture is its own, drawn by the Engine and approved by a person who has held it
+beside the game. Everything under "Porting an example" about the form holds for them too, and besides:
+
+- `How:` begins with the look it belongs to, by the look's name ("the look Storybook of Talewake"), so a search for the
+  look finds it (`a_look_finds_its_examples` in `src/lib.rs`).
+- Generic things: a villager, a walker, a house. No person and no place that is a game's own.
+- What is painted pixel by pixel goes into a canvas once. What depends on a camera is painted in strips or tiles that keep
+  their place, never anew for every step.
+- An example that looks poorer than its game is left out: it would be copied.
+
+To add one: write `<name>.lua` and a `<name>.json` with `"original": "engine"`, `"calls"` (all calls go into the one
+picture), `"surface"` and `"background"`; name it in the game's `contents.json` (`"original": "engine"` there too); then
+
+    BOOK_APPROVE=<game>/<name> cargo test -p pxs-book --test check approve
+
+writes `<name>.png` and its place into the `.json`. Look at the picture, enlarged, beside the game's own; change the Lua
+and approve again until it stands up to it. From then on the check holds the example to that picture like every other.
 
 ## The check
 

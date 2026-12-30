@@ -1,0 +1,9 @@
+{
+  "game": { "slug": "candlemas-ice", "title": "Candlemas Ice", "url": "https://pixelart.studio/games/candlemas-ice" },
+  "original": "engine",
+  "examples": [
+    { "name": "deep-ice" },
+    { "name": "snow-chalet" },
+    { "name": "snowy-spruce" }
+  ]
+}

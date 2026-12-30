@@ -3419,6 +3419,7 @@ version = "0.1.0-alpha"
 dependencies = [
  "libc",
  "mlua",
+ "pxs-deck",
  "pxs-runtime",
  "serde_json",
 ]

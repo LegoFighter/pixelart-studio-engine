@@ -1,0 +1,12 @@
+{
+  "example": "lychmoor/stone-cottage",
+  "original": "engine",
+  "calls": [
+    [84,204,"lamp",4],
+    [258,204,"night",7]
+  ],
+  "surface": [360, 214],
+  "background": "#141a24",
+  "at": [13, 8],
+  "size": [341, 199]
+}

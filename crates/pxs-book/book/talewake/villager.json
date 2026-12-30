@@ -1,0 +1,16 @@
+{
+  "example": "talewake/villager",
+  "original": "engine",
+  "calls": [
+    [28,70],
+    [82,70,"walk",0.2,{"coat":"sea","hair":"red"}],
+    [136,70,"wave",0.1,{"coat":"ember","hair":"white","hat":false}],
+    [190,70,"glad",0.1,{"coat":"plum","hair":"straw","hat":false}],
+    [244,70,"stand",0,{"coat":"ember","side":true}],
+    [298,70,"walk",0.2,{"coat":"moss","hair":"straw","hat":false,"side":true}]
+  ],
+  "surface": [330, 76],
+  "background": "#7c9c5c",
+  "at": [9, 14],
+  "size": [305, 57]
+}

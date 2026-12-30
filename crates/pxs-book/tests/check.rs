@@ -13,6 +13,11 @@
 //! No Node here: the pictures and arguments are files of this repository (`book/<game>/<name>.png|json`), written by
 //! `tools/book` from the games' own TypeScript.
 //!
+//! The examples in the manner of our large games have no such original (their `.json` says `"original": "engine"`):
+//! they are written for the book, a person looks at what the Engine draws from them and approves it, and that picture
+//! is what they are held to from then on. `BOOK_APPROVE=<game>/<name>,… cargo test -p pxs-book --test check approve`
+//! writes it.
+//!
 //! `BOOK_SHEETS=<folder> cargo test -p pxs-book --test check contact_sheets` writes one contact sheet a game,
 //! original beside engine, for the eye. `BOOK_COST=<file> cargo test --release -p pxs-book --test check cost` writes
 //! what a frame of each example costs in the runtime's renderer.
@@ -313,45 +318,54 @@ const DRAWS: [&str; 15] = ["pixel", "rect", "frame", "line", "circle", "ring", "
 /// pen changed, one that makes a global and one that is only right on the first frame.
 #[test]
 fn a_wrong_example_fails_the_check() {
-    let mut blind = vec![];
-    for e in pxs_book::all() {
-        let states = stated(e.game).unwrap();
-        // (against the example's own picture; its further calls are held by the test above)
-        let s: Option<Stated> = states.get(stem(e)).filter(|s| s.numbers[0].0 > 0).map(|s| Stated { numbers: s.numbers[..1].to_vec(), ..s.clone() });
-        let f = fixture(e).unwrap();
-        let one = |source: &str| measure_shot(e, source, &f, 0);
-        let judged = |d: Diff| verdict(&[d], s.as_ref());
-        let right = one(e.lua).unwrap_or_else(|err| panic!("{}: {err}", e.name));
-        let mut wrong: Vec<String> = vec![];
-        // its colours, "#rrggbb" in quotes: each far from what it was in every channel
-        for (i, _) in e.lua.match_indices("\"#") {
-            let i = i + 2;
-            if e.lua.len() >= i + 6 && e.lua[i..i + 6].bytes().all(|b| b.is_ascii_hexdigit()) {
-                let turned: String = e.lua[i..i + 6].chars().map(|c| char::from_digit(c.to_digit(16).unwrap() ^ 8, 16).unwrap()).collect();
-                wrong.push(format!("{}{turned}{}", &e.lua[..i], &e.lua[i + 6..]));
-            }
-        }
-        // its kinds of draws: each drawing nothing
-        for call in DRAWS.iter().filter(|c| e.lua.contains(&format!("gfx.{c}("))) {
-            wrong.push(format!("gfx.{call} = function() end\n{}", e.lua));
-        }
-        let mut caught = 0;
-        for changed in &wrong {
-            match one(changed) {
-                Ok(d) if d == right => {} // (what the photographed call does not reach)
-                Ok(d) => {
-                    assert!(judged(d).is_err(), "{}: with one thing wrong it differs ({d:?}) and still passes", e.name);
-                    caught += 1;
+    let blind = std::sync::Mutex::new(vec![]);
+    // (thousands of drawings: the examples are shared out among the machine's cores)
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|threads| {
+        for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()) {
+            threads.spawn(|| {
+                while let Some(e) = pxs_book::all().get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let states = stated(e.game).unwrap();
+                    // (against the example's own picture; its further calls are held by the test above)
+                    let s: Option<Stated> = states.get(stem(e)).filter(|s| s.numbers[0].0 > 0).map(|s| Stated { numbers: s.numbers[..1].to_vec(), ..s.clone() });
+                    let f = fixture(e).unwrap();
+                    let one = |source: &str| measure_shot(e, source, &f, 0);
+                    let judged = |d: Diff| verdict(&[d], s.as_ref());
+                    let right = one(e.lua).unwrap_or_else(|err| panic!("{}: {err}", e.name));
+                    let mut wrong: Vec<String> = vec![];
+                    // its colours, "#rrggbb" in quotes: each far from what it was in every channel
+                    for (i, _) in e.lua.match_indices("\"#") {
+                        let i = i + 2;
+                        if e.lua.len() >= i + 6 && e.lua[i..i + 6].bytes().all(|b| b.is_ascii_hexdigit()) {
+                            let turned: String = e.lua[i..i + 6].chars().map(|c| char::from_digit(c.to_digit(16).unwrap() ^ 8, 16).unwrap()).collect();
+                            wrong.push(format!("{}{turned}{}", &e.lua[..i], &e.lua[i + 6..]));
+                        }
+                    }
+                    // its kinds of draws: each drawing nothing
+                    for call in DRAWS.iter().filter(|c| e.lua.contains(&format!("gfx.{c}("))) {
+                        wrong.push(format!("gfx.{call} = function() end\n{}", e.lua));
+                    }
+                    let mut caught = 0;
+                    for changed in &wrong {
+                        match one(changed) {
+                            Ok(d) if d == right => {} // (what the photographed call does not reach)
+                            Ok(d) => {
+                                assert!(judged(d).is_err(), "{}: with one thing wrong it differs ({d:?}) and still passes", e.name);
+                                caught += 1;
+                            }
+                            Err(_) => caught += 1,
+                        }
+                    }
+                    if caught == 0 {
+                        blind.lock().unwrap().push(format!("{} ({} changes tried)", e.name, wrong.len()));
+                    }
+                    assert!(judged(one("return function() end\n").unwrap()).is_err(), "{}: an example that draws nothing passes", e.name);
+                    assert!(one("return function() gfx.nothing() end\n").is_err(), "{}: a script error passes", e.name);
                 }
-                Err(_) => caught += 1,
-            }
+            });
         }
-        if caught == 0 {
-            blind.push(format!("{} ({} changes tried)", e.name, wrong.len()));
-        }
-        assert!(judged(one("return function() end\n").unwrap()).is_err(), "{}: an example that draws nothing passes", e.name);
-        assert!(one("return function() gfx.nothing() end\n").is_err(), "{}: a script error passes", e.name);
-    }
+    });
+    let blind = blind.into_inner().unwrap();
     assert!(blind.is_empty(), "nothing wrong is caught in: {}", blind.join(", "));
 
     // what a whole game needs of an example, on one of them: the right picture is not enough
@@ -470,6 +484,10 @@ fn the_book_is_whole() {
         if e.size == (0, 0) {
             wrong.push(format!("{}: its picture has no size", e.name));
         }
+        // (the server, which hands the book out as well, takes no longer title)
+        if e.title.chars().count() > 60 {
+            wrong.push(format!("{}: its title has more than 60 letters", e.name));
+        }
         // nothing of this machine, nothing of the old sources' layout, none of the words the binaries must not carry
         // (nor the site the games were first on: an example's game is played at pixelart.studio/games/<slug>)
         for bad in ["/home/", "/Users/", "C:\\", "file://", "packages/px-", "tools/book", "art.ts", "game.ts", "minigames"] {
@@ -556,6 +574,41 @@ fn dump() {
             std::fs::write(PathBuf::from(&dir).join(format!("{name}.engine.png")), got.image().to_png()).expect("the dump");
             std::fs::write(PathBuf::from(&dir).join(format!("{name}.original.png")), want.image().to_png()).expect("the dump");
         }
+    }
+}
+
+/// `BOOK_APPROVE=<game>/<name>,<game>/<name>` writes the picture of examples whose original is the Engine's own drawing
+/// (`"original": "engine"` in the `.json`, with `calls`, `surface` and `background` written by hand): the box of what
+/// differs from the background as `<name>.png`, and its place into the `.json`. Only after looking at it. An example
+/// that has a photographed original is refused: its picture is never the port's own. Reads the folder and not the
+/// embedded book, which does not have an example before its picture is there.
+#[test]
+fn approve() {
+    let Ok(names) = std::env::var("BOOK_APPROVE") else { return };
+    for name in names.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+        let path = |ext: &str| book().join(format!("{name}.{ext}"));
+        let v = read_json(&path("json")).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(v["original"], "engine", "{name} has an original of its own: it is held to that picture");
+        assert!(v["also"].is_null(), "{name}: a further call of an example of this kind goes into its one picture");
+        let source = std::fs::read_to_string(path("lua")).unwrap_or_else(|e| panic!("{name}.lua: {e}"));
+        let (w, h) = (v["surface"][0].as_u64().expect("the surface") as u32, v["surface"][1].as_u64().expect("the surface") as u32);
+        let calls = v["calls"].as_array().cloned().expect("the calls");
+        let f = Fixture { surface: (w, h), background: v["background"].as_str().expect("the background").to_string(), shots: vec![] };
+        let got = draw(&source, &f, &Shot { calls: calls.clone(), at: (0, 0), size: (w, h), png: vec![] }).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let empty = pxs_runtime::gfx::parse_hex(&f.background).expect("a colour").rgb;
+        let drawn: Vec<(u32, u32)> = got.px.iter().enumerate().filter(|(_, p)| **p != empty).map(|(i, _)| (i as u32 % w, i as u32 / w)).collect();
+        let (x0, x1) = (drawn.iter().map(|p| p.0).min().expect("it draws nothing"), drawn.iter().map(|p| p.0).max().unwrap());
+        let (y0, y1) = (drawn.iter().map(|p| p.1).min().unwrap(), drawn.iter().map(|p| p.1).max().unwrap());
+        let (bw, bh) = (x1 - x0 + 1, y1 - y0 + 1);
+        std::fs::write(path("png"), larger(&got, x0, y0, bw, bh, 1).image().to_png()).expect("the picture");
+        let calls: Vec<String> = calls.iter().map(|c| format!("    {c}")).collect();
+        let json = format!(
+            "{{\n  \"example\": \"{name}\",\n  \"original\": \"engine\",\n  \"calls\": [\n{}\n  ],\n  \"surface\": [{w}, {h}],\n  \"background\": {},\n  \"at\": [{x0}, {y0}],\n  \"size\": [{bw}, {bh}]\n}}\n",
+            calls.join(",\n"),
+            v["background"]
+        );
+        std::fs::write(path("json"), json).expect("its place");
+        println!("{name}: {bw} x {bh} at {x0}, {y0}");
     }
 }
 

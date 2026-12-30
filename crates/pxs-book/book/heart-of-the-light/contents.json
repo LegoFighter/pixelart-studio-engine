@@ -1,0 +1,8 @@
+{
+  "game": { "slug": "heart-of-the-light", "title": "Heart of the Light", "url": "https://pixelart.studio/games/heart-of-the-light" },
+  "original": "engine",
+  "examples": [
+    { "name": "burning-round" },
+    { "name": "castle-hall" }
+  ]
+}

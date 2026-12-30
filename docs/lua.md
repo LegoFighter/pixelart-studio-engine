@@ -109,7 +109,7 @@ own changes of game.json. The labels stand on the Share page, the idea card on t
   rules, that only this game has. `like`: up to five known games it resembles; the list may be empty. `differs`:
   needed as soon as `like` names a game: one sentence on where this game's rules depart from theirs. The Engine
   refuses a card that does not hold, and says which part is missing. `unique`: how new the game is, as its maker's AI
-  judges it (the next part).
+  judges it (the next part); pixelart.studio takes no game without it.
 
 ### How new the game is
 
@@ -133,9 +133,11 @@ The points mean the same in every part:
   for as long as it hangs there: twist 20.
 Every whole number between them counts too.
 
-Be strict: new names and new pictures leave action, rules and twist at 0. Most first games are at 30 to 60. Below 40,
-change the twist before you build on. A high number wins nothing: players see it as your own judgement, with the
-closest games beside it, and no list is ordered by it.
+Be strict: new names and new pictures leave action, rules and twist at 0. Most first games are at 30 to 60. At 50
+or below, change the twist before you build on.
+A posted game stands on the first page of Community only when this number is above 50; the others stand beside it under
+"All games". It follows the game: only a change in the game lifts it, judged anew. Beyond that a high number wins
+nothing: players see it as your own judgement, with the closest games beside it, and no list is ordered by it.
 
 Compare twice: before you build (compare_game, with the idea card you have in mind) and again before the game is
 posted. compare_game knows the games on pixelart.studio and a few famous ones. Think of the games you know yourself as
@@ -2118,6 +2120,10 @@ before the newest day here: read what is newer than the game, change what applie
   large: is each a face, or a jumble of pixels? A figure below 40 pixels that was reckoned from round bodies is worth drawing anew with it.
 - `recipes.figure` lays its tones in whole steps now, without the pattern of dots it had on every surface. A game that uses it is
   calmer without a change of its own; look at its figures once.
+- `gfx.blend("erase")` takes as much away with a large block as with a small one. A rectangle of 1200 pixels and more left
+  black behind before; a game that went around that with strips keeps working and needs them no longer.
+- A posted game stands on the first page of Community with a uniqueness score above 50 in its idea card, and under "All
+  games" without. Every post needs the score since today: compare the game, judge it, write `unique` into the card.
 - `look` with sprites on pixelart.studio names the figures whose pixels stand alone.
 
 ### 2026-12-28

@@ -875,7 +875,8 @@ impl Target for Image {
             one(&mut c);
             return (y0..y1).for_each(|y| px[y * w + x0..y * w + x1].fill(c));
         }
-        if (x1 - x0) * (y1 - y0) < BY_TABLE {
+        // (to erase changes how much of a pixel is there, which no table of colours knows)
+        if blend == Blend::Erase || (x1 - x0) * (y1 - y0) < BY_TABLE {
             return each(x0, x1, y0, y1, w, |i| one(&mut px[i]));
         }
         // (what each of the 256 values of a solid pixel becomes, once for the whole block)
@@ -2436,6 +2437,18 @@ mod tests {
         g.pen().px(0, 0, Rgba { rgb: 0xfa1464, a: 71 }, 1.0);
         g.pen().px(0, 0, Rgba { rgb: 0xfa1464, a: 71 }, 1.0);
         assert_ne!(g.px[0], f.px[1]);
+    }
+
+    #[test]
+    fn erasing_takes_away_as_much_from_a_large_place_as_from_a_small_one() {
+        for side in [10, 60] {
+            let mut img = Image { w: side, h: side, rgba: [200, 100, 50, 255].repeat((side * side) as usize) };
+            Pen::new(&mut img, 0, 0, Blend::Erase).rect(0, 0, side as i32, side as i32 - 1, Rgba::WHITE);
+            assert_eq!(img.rgba[..4], [0; 4], "{side}: nothing is left, and nothing black either");
+            assert_eq!(img.rgba[img.rgba.len() - 4..], [200, 100, 50, 255], "{side}: the last row was not touched");
+            Pen::new(&mut img, 0, 0, Blend::Erase).rect(0, 0, side as i32, side as i32, c("#ffffff80"));
+            assert_eq!(img.rgba[img.rgba.len() - 1], 127, "{side}: half of it is taken");
+        }
     }
 
     #[test]

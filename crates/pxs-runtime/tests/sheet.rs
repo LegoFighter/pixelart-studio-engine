@@ -482,12 +482,76 @@ fn the_figure_of_the_reference_draws() {
     }
 }
 
+/// The one drawn on the grid: nothing in the log, its feet on the ground, and clean from near: hardly a pixel stands alone.
+#[test]
+fn the_scout_of_the_reference_is_clean() {
+    let md = include_str!("../../../docs/lua.md");
+    let code = md.split("```lua\n").filter(|c| c.starts_with("-- scripts/sprites.lua\n")).nth(1).expect("the example on the grid").split("```").next().unwrap();
+    let show = Show::of(&[("sprites.lua", code)]);
+    assert_eq!(show.0.take_log(), Vec::<String>::new());
+    let all = show.0.sprites();
+    assert_eq!((all.len(), all[0].dirs), (1, 4));
+    for a in &all[0].anims {
+        let on: Vec<_> = shown(&all[0], &a.name).iter().map(|p| (p.0 / 24, p.1 / 30, p.1 % 30)).collect();
+        for (side, k) in (0..4).flat_map(|s| (0..a.frames).map(move |k| (s, k))) {
+            assert!(on.contains(&(k, side, 28)), "{}, side {side}, frame {}: off the ground", a.name, k + 1);
+        }
+    }
+}
+
+/// What recipes.grid reckons: rows from dark to light, shapes joined and cut, single pixels taken in and counted, one line
+/// round everything, a drawing as letters that says the same.
+#[test]
+fn a_drawing_on_the_grid_is_clean() {
+    let mut rt = game(
+        r##"
+        local grid = require("recipes.grid")
+        function init()
+          local r = grid.ramp("#3c6cd0")
+          assert(#r == 5 and r[4] == "#3c6cd0")
+          local c = grid.canvas(20, 20)
+          local round, hole = c:oval(10, 10, 7, 7), c:box(8, 8, 4, 4)
+          assert(round:has(10, 4) and not round:has(1, 1) and not (round - hole):has(9, 9) and (round * hole):has(9, 9))
+          c:fill(round, r)
+          assert(c:colour(10, 3) == r[1] and c:colour(8, 8) ~= r[1] and c:colour(0, 0) == nil)
+          -- a pixel alone among others of its row is taken in, and counted while it is there
+          c:fill(round, r, { level = 4, line = false })
+          c:put(10, 10, { "x" }, { x = { r, 2 } })
+          local share, where = c:alone()
+          assert(#where == 1 and where[1][1] == 10 and share > 0 and share < 1)
+          c:tidy()
+          assert(c:alone() == 0 and c:colour(10, 10) == r[4])
+          c:outline()
+          assert(c:colour(10, 3) == r[1] and c:colour(10, 10) == r[4])
+          -- a line has no doubled corners: no three of its pixels stand round a corner
+          local line = c:stroke({ { 2, 2 }, { 17, 9 } }, true)
+          line:each(function(x, y) assert(not ((line:has(x + 1, y) or line:has(x - 1, y)) and (line:has(x, y + 1) or line:has(x, y - 1)))) end)
+          -- laid from the other side, and written down as letters
+          local b = grid.canvas(20, 20)
+          b:put(2, 3, { "ab" }, { a = "#ff0000", b = "#00ff00" })
+          local d = grid.canvas(20, 20)
+          d:lay(b, 0, 0, true)
+          assert(d:colour(17, 3) == "#ff0000" and d:colour(16, 3) == "#00ff00")
+          local rows, colours = d:art()
+          assert(#rows == 20 and rows[1] == (".") :rep(20) and colours[rows[4]:sub(18, 18)] == "#ff0000")
+          for _, f in ipairs { grid.egg(10, 10, 6, 6), grid.pillar(10, 6), grid.puff(round, 4) } do assert(f(7, 7) > f(13, 13)) end
+          assert(#c:blob { { 4, 4 }, { 12, 4 }, { 12, 12 }, { 4, 12 } }:shrink():grow():edge() >= 0 and c:strand { { 3, 3, 2 }, { 9, 9, 1 } }:move(1, 0):has(4, 3))
+          c:tint(c:of(r), 3) c:shade(c:painted():side(-1, 0), 1) c:wipe(hole)
+          assert(c:colour(9, 9) == nil and c:colour(10, 5) == r[3])
+          print("all of it")
+        end
+        "##,
+    );
+    rt.step(1.0 / 60.0, &Input::default());
+    assert_eq!(rt.take_log(), vec!["all of it".to_string()], "{:?}", rt.error);
+}
+
 /// The larger one, built of the parts of recipes.figure: nothing in the log, nothing cut off, and in the walk the foot
 /// that stands goes back evenly under the body.
 #[test]
 fn the_knight_of_the_reference_draws() {
     let md = include_str!("../../../docs/lua.md");
-    let code = md.split("```lua\n").filter(|c| c.starts_with("-- scripts/sprites.lua\n")).nth(1).expect("the second example").split("```").next().unwrap();
+    let code = md.split("```lua\n").filter(|c| c.starts_with("-- scripts/sprites.lua\n")).nth(2).expect("the second example").split("```").next().unwrap();
     let show = Show::of(&[("sprites.lua", code)]);
     assert_eq!(show.0.take_log(), Vec::<String>::new());
     let all = show.0.sprites();

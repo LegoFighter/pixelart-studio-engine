@@ -876,6 +876,104 @@ Calling `sprite.sheet` again with the same name replaces the asset. A game makes
 most 64 animations. What is wrong in the table is an error that says what to write instead, and the log says when something
 is cut off at the edge of a frame, when an animation is empty, and when left looks exactly like right.
 
+### Clean from near (`recipes.grid`)
+
+What tells pixel art from a small photo is seen from near: **every pixel belongs to a surface or to a line, and none stands alone
+by accident.** A figure reckoned from round bodies, with a tone of its own for every pixel, looks fine from afar and falls into a
+jumble when somebody looks at it. Below about 40 pixels draw a figure on the grid instead:
+
+1. **The outline first.** In black alone one can tell who it is. A head a third of the height, so that there is room for a face.
+2. **Few surfaces, each closed.** Hair, face, coat, legs: one row of colours for each, three to five steps, no two nearly the same.
+   Light falls from the upper left in whole steps: the middle step has the most room, the shaded side less, the lightest is one small
+   glint. No dots, no soft blending.
+3. **One dark line, one pixel wide**, in a dark step of what it goes round, never doubled at its corners.
+4. **The face by hand, last:** eyes on whole pixels, two wide and three high with a white glint, a cheek, a mouth.
+5. **Then look at it enlarged**, frame by frame, as hard as somebody would who draws for a living.
+
+`recipes.grid` has what that takes. This scout is made of nothing else:
+
+```lua
+-- scripts/sprites.lua
+local grid = require("recipes.grid")
+local SKIN, HAIR, COAT = grid.ramp("#f2b48c"), grid.ramp("#c8553a"), grid.ramp("#3f9480")
+local LEGS, BOOTS, BAG = grid.ramp("#5f5a9c"), grid.ramp("#8f5f40"), grid.ramp("#e6ae3e")
+local BY_HAND = { e = "#241a3c", w = "#ffffff", c = "#ee8a78" }
+
+-- What is drawn with letters: a skull, and the hair as one sees it from before, from the side and from behind.
+local SKULL = { "...SSSSSS...", ".SSSSSSSSSS.", "SSSSSSSSSSSS", "SSSSSSSSSSSS", "SSSSSSSSSSSS", "SSSSSSSSSSSS",
+  "SSSSSSSSSSSS", "SSSSSSSSSSSS", ".SSSSSSSSSS.", "..SSSSSSSS.." }
+local LOCKS = {
+  [0] = { "....HHHHH...", "..HHHHHHHHH.", ".HHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHH.HHH.HHH", "HH....H...HH", "HH........HH", "H..........H" },
+  { "....HHHHH...", "..HHHHHHHHH.", ".HHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHH.HHH.", "HHHHHH...H..", "HHHHH.......", "HHHHH.......", ".HHH........" },
+  { "....HHHHH...", "..HHHHHHHHH.", ".HHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "HHHHHHHHHHHH", ".HHHHHHHHHH." },
+}
+local EYES = { [0] = { 8, { "ee....ee", "we....we", "ee....ee", "c......c" } }, { 13, { "ee..", "we.e", "ee.e", "c..." } } }
+
+local function scout(f)
+  local c = grid.canvas(24, 30)
+  local swing, lift, up = 0, 0, 0
+  if f.anim == "walk" then
+    local turn = f.t * 2 * math.pi
+    swing, lift = math.sin(turn), math.cos(turn)
+    up = math.abs(lift) > 0.7 and 1 or 0                 -- highest over the leg that stands
+  elseif f.frame > 2 then up = 1 end                     -- a breath
+  local side, back, y = f.dir == 1, f.dir == 2, 17 - up
+  local function leg(way)                                -- way: -1 the far one, 1 the near one
+    local x = side and 11 + swing * way * 4 or 11.5 + way * 2.5
+    local foot = 27 - math.floor(math.max(0, lift * way) * 2 + 0.5)
+    c:fill(c:strand { { side and 12 or x, y + 6, 1.6 }, { x, foot, 1.6 } }, LEGS, { level = way < 0 and 3 or 4, line = false })
+    c:fill(c:box(math.floor(x) - 1, foot, side and 4 or 3, 2), BOOTS, { level = way < 0 and 3 or 4, line = false })
+  end
+  local function arm(way)
+    local x, hand = side and 12 or 12 + way * 5, side and 12 - swing * way * 4 or 12 + way * 5.5
+    c:fill(c:strand { { x, y + 2, 1.6 }, { hand, y + 6 + (side and 0 or swing * way), 1.4 } }, COAT, { level = way < 0 and 3 or 4, line = false, apart = true })
+    c:fill(c:box(math.floor(hand) - 1, math.floor(y + 6.5 + (side and 0 or swing * way)), 2, 2), SKIN, { level = 4, line = false })
+  end
+  leg(-1) leg(1)
+  arm(-1)
+  local coat = c:poly { { 9, y }, { 15, y }, { 17, y + 8 }, { 7, y + 8 } }
+  c:fill(coat, COAT, { form = grid.pillar(12, 7), from = 2, to = 4, line = false })
+  c:fill(c:stroke({ { 9, y }, { 16, y + 7 } }, true) * coat, BAG, { level = 4, line = false })
+  arm(1)
+  -- the head comes last: hair over the skull, and its small shadow on the brow
+  local top = y - 10
+  local skull, locks = c:drawn(6, top, SKULL), c:drawn(6, top - 1, LOCKS[f.dir])
+  c:fill(skull, SKIN, { level = 4, line = false })
+  c:fill(locks, HAIR, { form = grid.egg(12, y - 5, 9, 9), from = 2, to = 4, line = false })
+  c:shade(c:stroke { { 8, top + 3 }, { 10, top + 1 }, { 13, top + 1 } }, 1)       -- one glint, where the light comes from
+  c:shade(locks:move(0, 1) * skull - locks, -1)
+  c:tidy()
+  c:outline()
+  if not back then c:put(EYES[f.dir][1], top + 4, EYES[f.dir][2], BY_HAND) end
+  return c
+end
+
+sprite.sheet("scout", {
+  w = 24, h = 30, anchor = { 12, 28 }, dirs = 4, mirror = true,
+  anims = { idle = { frames = 4, fps = 4 }, walk = { frames = 8, fps = 11 } },
+  draw = function(f) scout(f):draw(0, 0) end,
+})
+```
+
+- `grid.ramp(colour)`: five steps of one colour: a dark line, two cool shades, the colour, its warm light. Or a list of your own, the
+  darkest first. A colour alone is a row of one step.
+- `grid.canvas(w, h)`: an empty drawing. **Shapes** are masks, laid out before anything is painted: `c:oval(cx, cy, rx, ry, degrees)`,
+  `c:box(x, y, w, h)`, `c:poly(points)`, `c:blob(points)` (a soft closed shape), `c:strand(points)` (each `{x, y, half its width}`: an arm, a
+  tail, a lock), `c:stroke(points, straight)` (a line one pixel wide without doubled corners), `c:drawn(x, y, rows, letters)` (the pixels of a
+  drawing of letters). `a + b`, `a - b`, `a * b` join them, cut one out of the other, keep what both have; `m:move(dx, dy)`, `m:grow(n)`,
+  `m:shrink(n)`, `m:edge()`, `m:side(dx, dy)` (its rim on one side), `m:has(x, y)`, `m:where(function(x, y) … end)`.
+- `c:fill(mask, ramp, opts)` paints one. `level`: one step for all of it; or `form`: how the light falls: `grid.egg(cx, cy, rx, ry)` for what is round,
+  `grid.pillar(cx, rx)` for what stands upright, `grid.puff(mask, r)` or just a number for any shape, puffed up that far (default 4). `from`, `to`: the steps
+  used; `bias`: lighter or darker; `line`: the step of its own outline (`false`: none); `soft`: the step of that line where the light comes
+  from; `apart = true`: what lies round it already gets dark there, so that an arm shows before a coat of the same colour.
+- `c:tint(mask, level, ramp)` one step over a line or a shape; `c:shade(mask, n)` so many steps darker or lighter: a shadow, a fold.
+- `c:tidy()` takes in every pixel that stands alone among other steps of its row. Then `c:outline(soft)`, one dark line round all of it, and
+  `c:put(x, y, rows, key)` for what is set by hand: a letter is a colour, `{ ramp, step }`, or a number of steps darker or lighter.
+- `c:draw(x, y)` in the `draw` of a sheet; `c:art(colours)` gives rows and colours for `sprite.art` and `gfx.art`. `c:lay(other, dx, dy, flip)` lays one
+  drawing on another, `c:of(ramp)` and `c:painted()` say what lies where, `c:wipe(mask)` takes it away.
+- `c:alone()`: how many of 100 pixels stand alone, and which. Below 8 is clean; a figure of 20 is a jumble. It counts; whether the face is a
+  face, only looking tells.
+
 ### A larger figure, built of parts (`recipes.figure`)
 
 From about 40 pixels on a figure wants limbs with light and shade, and every part a dark line of its own, so that an arm shows
@@ -1856,6 +1954,7 @@ their own colours from the palette when it names them (`hudBg`, `hudBorder`, `hu
 | `recipes.camera` | a camera that follows smoothly, with a dead zone and look-ahead, held in the level |
 | `recipes.hud` | the game's own screen: panels, bars, shards or hearts, a score with its best, a boss bar, banners |
 | `recipes.story` | the dialogues of `data/story.json` with their answers, and which quests are open and done |
+| `recipes.grid` | drawing on the pixel grid, so that a figure is clean from near: shapes, rows of colours, one outline, single pixels taken in |
 | `recipes.figure` | what a drawn figure is built of: limbs and bodies with light and shade, knees, steps, the trail of a blade |
 | `recipes.write` | a field for a name or a word: typed, or with letters to tap |
 
@@ -2011,6 +2110,16 @@ There is one Engine, the newest, and every game runs on it. New things are added
 could not be kept, it stands here by its day, newest first, with what to change. Take up a game that was last worked on
 before the newest day here: read what is newer than the game, change what applies, and play it once.
 
+### 2026-12-30
+
+**What makes a game better:**
+
+- `recipes.grid` draws a figure on the pixel grid, clean from near (see "Clean from near"). Look at the people of your game six times as
+  large: is each a face, or a jumble of pixels? A figure below 40 pixels that was reckoned from round bodies is worth drawing anew with it.
+- `recipes.figure` lays its tones in whole steps now, without the pattern of dots it had on every surface. A game that uses it is
+  calmer without a change of its own; look at its figures once.
+- `look` with sprites on pixelart.studio names the figures whose pixels stand alone.
+
 ### 2026-12-28
 
 **What a game has to do.** Each only where it applies:
@@ -2089,7 +2198,8 @@ draws the light, the sky and the screens around them.
   (`gfx.layer(-100)`, `-90`, …) with parallax: the far canvas moves at a tenth of the camera, the near one at a third.
 - **Light.** `gfx.glow` on every light source and every shot (a halo under the bullet, a lamp, an engine, an eye);
   `gfx.blend("add")` for beams and sparks; at night (`game.light`) the models' lamps glow by themselves.
-- **Sprites.** A dark outline on characters and shots (`s.outline`), the white blink of a hit
+- **Sprites.** Clean from near: closed surfaces of three to five steps, no pixel alone, eyes on whole pixels (`recipes.grid`, see
+  "Clean from near"). A dark outline on characters and shots (`s.outline`), the white blink of a hit
   (`juice.blink`, or `s.tint` for 0.06 to 0.11 s), squash and stretch on jumps and landings (`s.sx`, `s.sy` 0.8 to
   1.25, back within 0.15 s).
 - **HUD.** `recipes.hud`: panels a little see-through, 5 × 7 text with a shadow, the tiny font for small labels, the

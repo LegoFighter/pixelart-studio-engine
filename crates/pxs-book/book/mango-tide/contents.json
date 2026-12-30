@@ -1,0 +1,7 @@
+{
+  "game": { "slug": "mango-tide", "title": "Mango Tide", "url": "https://pixelart.studio/games/mango-tide" },
+  "original": "engine",
+  "examples": [
+    { "name": "harbour-folk" }
+  ]
+}

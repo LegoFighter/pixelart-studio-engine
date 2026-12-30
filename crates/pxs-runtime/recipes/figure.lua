@@ -43,7 +43,7 @@ end
 local function shade(x, y, nx, ny, ramp, tone)
   local l = F.light
   local lit = nx * l[1] + ny * l[2] + sqrt(max(0, 1 - nx * nx - ny * ny)) * l[3]
-  local i = tone + (l[3] - lit) * (lit > l[3] and 3.4 or 2.1) + (gfx.bayer(x, y) - 0.5) * 0.4
+  local i = tone + (l[3] - lit) * (lit > l[3] and 3.4 or 2.1)
   gfx.pixel(x, y, ramp[max(1, min(#ramp, floor(i + 0.5)))])
 end
 

@@ -574,6 +574,8 @@ mod tests {
         tongue::set("en");
         let a = attempt(game(main), "").answer;
         assert_eq!(a["runs"], true, "{a}");
+        // (looking at the other languages leaves the one it began with; asked here, before the next test may set its own)
+        assert_eq!(tongue::now(), "en");
         a["words"].clone()
     }
 
@@ -669,7 +671,6 @@ mod tests {
         let w = said(&main("words[game.language] or words.en"));
         let e = &w["empty"][0];
         assert_eq!((e["language"].as_str(), e["script"].as_str(), e["line"].as_str()), (Some("ka"), Some("Georgian"), Some("scripts/main.lua:4")), "{w}");
-        assert_eq!(tongue::now(), "en");
         // Words that nobody is shown are nobody's trouble.
         fine(&main("words.en"));
         fine("-- აიღე თევზი\nfunction draw() gfx.clear('#203050') gfx.text(20, 20, game.language) end");
